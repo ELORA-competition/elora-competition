@@ -2,325 +2,324 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>مدیریت ELORA</title>
-  <link rel="stylesheet" href="styles.css">
-  <style>
-    .manager-box {
-      max-width: 500px;
-      margin: 70px auto;
-      padding: 28px;
-      background: #151e39;
-      border: 1px solid #b99a50;
-      border-radius: 18px;
-      text-align: center;
-    }
-    input, button {
-      width: 100%;
-      padding: 14px;
-      margin: 10px 0;
-      border-radius: 9px;
-      font: inherit;
-      box-sizing: border-box;
-    }
-    input {
-      background: #080d20;
-      color: white;
-      border: 1px solid #655532;
-    }
-    button {
-      background: #d9b866;
-      color: #080d20;
-      border: 0;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    #managerPanel { display: none; }
-    #message { color: #e9d8a6; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدیریت ELORA</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.manager-box{max-width:850px;margin:35px auto;padding:24px;background:#151e39;border:1px solid #b99a50;border-radius:18px}
+input,select,textarea,button{width:100%;padding:12px;margin:7px 0;border-radius:8px;box-sizing:border-box;font:inherit}
+input,select,textarea{background:#080d20;color:white;border:1px solid #655532}
+button{background:#d9b866;color:#080d20;border:0;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
+section{margin-bottom:25px}
+.card{border:1px solid #655532;border-radius:12px;padding:15px;margin:12px 0}
+small,.hint{color:#e9d8a6}
+#managerPanel,#resetBox{display:none}
+textarea{min-height:110px;direction:ltr;text-align:left}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">☾ ELORA</a>
-    <a class="manager-link" href="index.html">صفحه اصلی</a>
-  </header>
+<header class="topbar">
+<a class="brand" href="index.html">☾ ELORA</a>
+<a class="manager-link" href="index.html">صفحه اصلی</a>
+</header>
 
-  <main class="manager-box">
-    <section id="loginBox">
-      <h1>ورود مدیر ELORA</h1>
-      <input id="email" type="email"
-        placeholder="ایمیل مدیر" autocomplete="username">
-      <input id="password" type="password"
-        placeholder="رمز عبور" autocomplete="current-password">
-      <button id="loginButton">ورود</button>
-      <p id="message"></p>
-    </section>
+<main class="manager-box">
+<section id="loginBox">
+<h1>ورود مدیر ELORA</h1>
+<input id="email" type="email" placeholder="ایمیل مدیر">
+<input id="password" type="password" placeholder="رمز عبور">
+<button id="loginButton">ورود</button>
+<p id="message"></p>
+</section>
 
-    <section id="managerPanel">
-      <h1>پنل مدیریت ELORA</h1>
-      <div id="nights"></div>
-      <button id="logoutButton">خروج از حساب</button>
-    </section>
-  </main>
-<div id="resetBox" style="display:none">
-  <h2>تغییر رمز عبور</h2>
-  <input id="newPassword" type="password"
-    placeholder="رمز عبور جدید">
-  <button id="savePassword">ذخیره رمز جدید</button>
-  <p id="resetMessage"></p>
+<section id="resetBox">
+<h2>تغییر رمز عبور</h2>
+<input id="newPassword" type="password" placeholder="رمز جدید">
+<button id="savePassword">ذخیره رمز</button>
+<p id="resetMessage"></p>
+</section>
+
+<section id="managerPanel">
+<h1>پنل مدیریت ELORA</h1>
+<div id="nights"></div>
+
+<div class="card">
+<h2>ثبت و ویرایش محتوای مسابقه</h2>
+
+<label>شب مسابقه</label>
+<select id="day">
+<option value="1">شب ۱</option>
+<option value="2">شب ۲</option>
+<option value="3">شب ۳</option>
+<option value="4">شب ۴</option>
+<option value="5">شب ۵</option>
+<option value="6">شب ۶</option>
+<option value="7">شب ۷</option>
+</select>
+
+<div class="grid">
+<div>
+<label>شماره مرحله</label>
+<input id="step" type="number" min="1" value="1">
 </div>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
+<div>
+<label>زمان پاسخ (ثانیه)</label>
+<input id="timeLimit" type="number" min="1" max="3600" value="30">
+</div>
+</div>
 
-  
+<label>نوع چالش</label>
+<select id="contentType">
+<option value="audio_guess">حدس خواننده از کلیپ صوتی</option>
+<option value="multiple_choice">سؤال چهارگزینه‌ای</option>
+<option value="word_scramble">جورچین کلمات</option>
+<option value="image_puzzle">پازل تصویری</option>
+<option value="blurred_image">حدس تصویر تار</option>
+<option value="song_continuation">حدس ادامه آهنگ</option>
+</select>
+
+<p class="hint">
+محتوای سؤال را به صورت JSON وارد کن. پاسخ صحیح جداگانه ذخیره می‌شود و نباید داخل محتوای عمومی سؤال قرار بگیرد.
+</p>
+
+<label>محتوای سؤال (JSON)</label>
+<textarea id="content" spellcheck="false"
+placeholder='{"question":"نام خواننده چیست؟","options":["گزینه ۱","گزینه ۲","گزینه ۳","گزینه ۴"]}'></textarea>
+
+<label>پاسخ صحیح (JSON محرمانه)</label>
+<textarea id="answerKey" spellcheck="false"
+placeholder='{"correct_index":0}'></textarea>
+
+<button id="saveContent">ذخیره سؤال</button>
+<p id="contentMessage"></p>
+</div>
+
+<div class="card">
+<h2>بارگذاری فایل رسانه‌ای</h2>
+<p class="hint">فایل‌ها در bucket خصوصی elora-media ذخیره می‌شوند.</p>
+<input id="mediaFile" type="file" accept="image/*,audio/*">
+<button id="uploadMedia">بارگذاری فایل</button>
+<p id="uploadMessage"></p>
+</div>
+
+<button id="logoutButton">خروج از حساب</button>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <script>
-(async function () {
-  const config = window.ELORA_CONFIG;
-  const message = document.getElementById("message");
-  const loginBox = document.getElementById("loginBox");
-  const managerPanel = document.getElementById("managerPanel");
-  const resetBox = document.getElementById("resetBox");
-  const resetMessage = document.getElementById("resetMessage");
+(async function(){
+const $ = id => document.getElementById(id);
+const config = window.ELORA_CONFIG;
+const message = $("message");
 
-  if (!config || !config.SUPABASE_URL ||
-      !config.SUPABASE_PUBLISHABLE_KEY) {
-    message.textContent = "تنظیمات اتصال کامل نیست.";
-    document.getElementById("loginButton").disabled = true;
-    return;
-  }
-
-  const client = window.supabase.createClient(
-    config.SUPABASE_URL,
-    config.SUPABASE_PUBLISHABLE_KEY
-  );
-
-  const params = new URLSearchParams(
-    window.location.hash.substring(1)
-  );
-
-  const accessToken = params.get("access_token");
-  const refreshToken = params.get("refresh_token");
-  const recoveryType = params.get("type");
-  const authError = params.get("error_description");
-
-  if (authError) {
-    message.textContent = "خطای بازیابی: " +
-      decodeURIComponent(authError.replace(/\+/g, " "));
-  }
-
-  if (recoveryType === "recovery" &&
-      accessToken && refreshToken) {
-    const { error } = await client.auth.setSession({
-      access_token: accessToken,
-      refresh_token: refreshToken
-    });
-
-    if (error) {
-      resetMessage.textContent = error.message;
-    } else {
-      loginBox.style.display = "none";
-      managerPanel.style.display = "none";
-      resetBox.style.display = "block";
-      history.replaceState(
-        null, "",
-        window.location.pathname + window.location.search
-      );
-    }
-  }
-
-  document.getElementById("savePassword")
-    .addEventListener("click", async () => {
-      const newPassword =
-        document.getElementById("newPassword").value;
-
-      if (newPassword.length < 8) {
-        resetMessage.textContent =
-          "رمز عبور باید حداقل ۸ کاراکتر باشد.";
-        return;
-      }
-
-      resetMessage.textContent = "در حال ذخیره...";
-
-      const { error } = await client.auth.updateUser({
-        password: newPassword
-      });
-
-      if (error) {
-        resetMessage.textContent = error.message;
-        return;
-      }
-
-      resetMessage.textContent =
-        "رمز با موفقیت تغییر کرد. حالا وارد شو.";
-
-      await client.auth.signOut();
-      resetBox.style.display = "none";
-      loginBox.style.display = "block";
-    });
-
-  
-async function showManager() {
-  const { data: { user } } = await client.auth.getUser();
-
-  if (!user) {
-    loginBox.style.display = "block";
-    managerPanel.style.display = "none";
-    return;
-  }
-
-  const { data: isAdmin, error: adminError } =
-    await client.rpc("elora_is_admin");
-
-  if (adminError || !isAdmin) {
-    message.textContent = "این حساب دسترسی مدیریت ندارد.";
-    await client.auth.signOut();
-    return;
-  }
-
-  const { data, error } = await client
-    .from("elora_challenges")
-    .select("day_no,title,status,duration_minutes,started_at,ends_at")
-    .order("day_no");
-
-  if (error) {
-    message.textContent = "خطا: " + error.message;
-    return;
-  }
-
-  loginBox.style.display = "none";
-  managerPanel.style.display = "block";
-
-  const nights = document.getElementById("nights");
-  nights.innerHTML = "";
-
-  data.forEach(night => {
-    const card = document.createElement("article");
-    card.className = "night-card";
-
-    const heading = document.createElement("h2");
-    heading.textContent = "شب " + night.day_no + " - " + night.title;
-
-    const status = document.createElement("p");
-    status.textContent = "وضعیت: " + night.status;
-
-    const durationLabel = document.createElement("label");
-    durationLabel.textContent = "مدت مسابقه (دقیقه):";
-
-    const durationInput = document.createElement("input");
-    durationInput.type = "number";
-    durationInput.min = "1";
-    durationInput.max = "1440";
-    durationInput.value = night.duration_minutes || 30;
-
-    const startButton = document.createElement("button");
-
-const alreadyStarted = night.started_at !== null;
-
-startButton.textContent = alreadyStarted
-  ? "مسابقه قبلاً شروع شده"
-  : "شروع مسابقه";
-
-startButton.disabled = alreadyStarted;
-
-    const result = document.createElement("p");
-
-    if (night.started_at && night.ends_at) {
-      result.textContent =
-        "شروع: " + new Date(night.started_at).toLocaleString("fa-IR") +
-        " | پایان: " + new Date(night.ends_at).toLocaleString("fa-IR");
-    } else {
-      result.textContent = "هنوز شروع نشده است.";
-    }
-
-    startButton.addEventListener("click", async () => {
-      const minutes = Number(durationInput.value);
-
-      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
-        result.textContent = "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
-        return;
-      }
-
-      if (!confirm("مسابقه این شب شروع شود؟")) return;
-
-      startButton.disabled = true;
-      result.textContent = "در حال شروع...";
-
-      const { data: startData, error: startError } =
-        await client.rpc("elora_start_challenge", {
-          p_day: night.day_no,
-          p_duration_minutes: minutes
-        });
-
-      startButton.disabled = false;
-
-      if (startError) {
-        result.textContent = "خطا: " + startError.message;
-        return;
-      }
-
-      result.textContent =
-        "مسابقه شروع شد. پایان: " +
-        new Date(startData.ends_at).toLocaleString("fa-IR");
-
-    });
-
-    card.append(
-      heading,
-      status,
-      durationLabel,
-      durationInput,
-      startButton,
-      result
-    );
-
-    nights.append(card);
-  });
+if(!config || !config.SUPABASE_URL || !config.SUPABASE_PUBLISHABLE_KEY){
+message.textContent="تنظیمات اتصال کامل نیست.";
+$("loginButton").disabled=true;
+return;
 }
 
-  document.getElementById("loginButton")
-    .addEventListener("click", async () => {
-      const email =
-        document.getElementById("email").value.trim();
-      const password =
-        document.getElementById("password").value;
+const client=window.supabase.createClient(
+config.SUPABASE_URL,
+config.SUPABASE_PUBLISHABLE_KEY
+);
 
-      if (!email || !password) {
-        message.textContent =
-          "ایمیل و رمز عبور را وارد کن.";
-        return;
-      }
+async function showManager(){
+const {data:{user}}=await client.auth.getUser();
 
-      message.textContent = "در حال بررسی...";
-
-      const { error } = await client.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) {
-  message.textContent = "خطای ورود: " + error.message;
-  return;
+if(!user){
+$("loginBox").style.display="block";
+$("managerPanel").style.display="none";
+return;
 }
 
-      message.textContent = "";
-      await showManager();
-    });
+const {data:isAdmin,error:adminError}=await client.rpc("elora_is_admin");
 
-  document.getElementById("logoutButton")
-    .addEventListener("click", async () => {
-      await client.auth.signOut();
-      managerPanel.style.display = "none";
-      loginBox.style.display = "block";
-      document.getElementById("password").value = "";
-      document.getElementById("email").value = "";
-    });
+if(adminError || !isAdmin){
+message.textContent="این حساب دسترسی مدیریت ندارد.";
+await client.auth.signOut();
+return;
+}
 
-  if (recoveryType !== "recovery") {
-    await showManager();
-  }
+$("loginBox").style.display="none";
+$("managerPanel").style.display="block";
+await loadNights();
+}
+
+async function loadNights(){
+const {data,error}=await client.from("elora_challenges")
+.select("day_no,title,status,duration_minutes,started_at,ends_at")
+.order("day_no");
+
+if(error){
+message.textContent="خطا: "+error.message;
+return;
+}
+
+const nights=$("nights");
+nights.replaceChildren();
+
+data.forEach(night=>{
+const card=document.createElement("article");
+card.className="card";
+
+const title=document.createElement("h3");
+title.textContent="شب "+night.day_no+" - "+night.title;
+
+const status=document.createElement("p");
+status.textContent="وضعیت: "+night.status;
+
+const duration=document.createElement("input");
+duration.type="number";
+duration.min="1";
+duration.max="1440";
+duration.value=night.duration_minutes||30;
+
+const start=document.createElement("button");
+start.textContent=night.started_at?"مسابقه قبلاً شروع شده":"شروع مسابقه";
+start.disabled=!!night.started_at;
+
+const result=document.createElement("p");
+result.textContent=night.ends_at
+?"پایان: "+new Date(night.ends_at).toLocaleString("fa-IR")
+:"هنوز شروع نشده است.";
+
+start.addEventListener("click",async()=>{
+const minutes=Number(duration.value);
+if(!Number.isInteger(minutes)||minutes<1||minutes>1440){
+result.textContent="مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
+return;
+}
+if(!confirm("مسابقه این شب شروع شود؟"))return;
+
+start.disabled=true;
+result.textContent="در حال شروع...";
+
+const {data,error}=await client.rpc("elora_start_challenge",{
+p_day:night.day_no,
+p_duration_minutes:minutes
+});
+
+if(error){
+result.textContent="خطا: "+error.message;
+start.disabled=false;
+return;
+}
+
+result.textContent="مسابقه شروع شد. پایان: "+
+new Date(data.ends_at).toLocaleString("fa-IR");
+start.textContent="مسابقه شروع شده";
+});
+
+card.append(title,status,duration,start,result);
+nights.append(card);
+});
+}
+
+$("saveContent").addEventListener("click",async()=>{
+const day=Number($("day").value);
+const step=Number($("step").value);
+const time=Number($("timeLimit").value);
+const type=$("contentType").value;
+let content,answer;
+
+try{
+content=JSON.parse($("content").value);
+answer=JSON.parse($("answerKey").value);
+}catch(e){
+$("contentMessage").textContent="JSON نامعتبر است؛ ساختار را بررسی کن.";
+return;
+}
+
+if(!Number.isInteger(step)||step<1||!Number.isInteger(time)||time<1||time>3600){
+$("contentMessage").textContent="شماره مرحله یا زمان نامعتبر است.";
+return;
+}
+
+$("saveContent").disabled=true;
+$("contentMessage").textContent="در حال ذخیره...";
+
+const {data,error}=await client.rpc("elora_save_content",{
+p_day:day,
+p_step:step,
+p_content_type:type,
+p_content:content,
+p_answer_key:answer,
+p_time_limit:time
+});
+
+$("saveContent").disabled=false;
+
+if(error){
+$("contentMessage").textContent="خطا: "+error.message;
+return;
+}
+
+$("contentMessage").textContent="مرحله با موفقیت ذخیره شد.";
+});
+
+$("uploadMedia").addEventListener("click",async()=>{
+const file=$("mediaFile").files[0];
+if(!file){
+$("uploadMessage").textContent="ابتدا یک فایل انتخاب کن.";
+return;
+}
+
+const day=$("day").value;
+const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+const path=day+"/"+crypto.randomUUID()+"-"+safeName;
+
+$("uploadMedia").disabled=true;
+$("uploadMessage").textContent="در حال بارگذاری...";
+
+const {error}=await client.storage.from("elora-media")
+.upload(path,file,{upsert:false});
+
+$("uploadMedia").disabled=false;
+
+if(error){
+$("uploadMessage").textContent="خطا: "+error.message;
+return;
+}
+
+$("uploadMessage").textContent="فایل بارگذاری شد. مسیر فایل: "+path+
+" — این مسیر را در JSON محتوای سؤال قرار بده.";
+});
+
+$("loginButton").addEventListener("click",async()=>{
+const email=$("email").value.trim();
+const password=$("password").value;
+
+if(!email||!password){
+message.textContent="ایمیل و رمز را وارد کن.";
+return;
+}
+
+message.textContent="در حال بررسی...";
+const {error}=await client.auth.signInWithPassword({email,password});
+
+if(error){
+message.textContent="خطای ورود: "+error.message;
+return;
+}
+message.textContent="";
+await showManager();
+});
+
+$("logoutButton").addEventListener("click",async()=>{
+await client.auth.signOut();
+$("managerPanel").style.display="none";
+$("loginBox").style.display="block";
+$("password").value="";
+$("email").value="";
+});
+
+await showManager();
 })();
 </script>
-
 </body>
 </html>
