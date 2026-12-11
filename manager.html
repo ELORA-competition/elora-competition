@@ -214,7 +214,14 @@ async function showManager() {
     durationInput.value = night.duration_minutes || 30;
 
     const startButton = document.createElement("button");
-    startButton.textContent = "شروع مسابقه";
+
+const alreadyStarted = night.started_at !== null;
+
+startButton.textContent = alreadyStarted
+  ? "مسابقه قبلاً شروع شده"
+  : "شروع مسابقه";
+
+startButton.disabled = alreadyStarted;
 
     const result = document.createElement("p");
 
@@ -256,7 +263,6 @@ async function showManager() {
         "مسابقه شروع شد. پایان: " +
         new Date(startData.ends_at).toLocaleString("fa-IR");
 
-      startButton.textContent = "شروع مجدد مسابقه";
     });
 
     card.append(
