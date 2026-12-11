@@ -73,176 +73,188 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
 
-  <script>
-    const config = window.ELORA_CONFIG;
-    const message = document.getElementById("message");
-    const loginBox = document.getElementById("loginBox");
-    const managerPanel = document.getElementById("managerPanel");
-    const resetBox = document.getElementById("resetBox");
-const resetMessage = document.getElementById("resetMessage");
+  
+<script>
+(async function () {
+  const config = window.ELORA_CONFIG;
+  const message = document.getElementById("message");
+  const loginBox = document.getElementById("loginBox");
+  const managerPanel = document.getElementById("managerPanel");
+  const resetBox = document.getElementById("resetBox");
+  const resetMessage = document.getElementById("resetMessage");
 
-const params = new URLSearchParams(
-  window.location.hash.substring(1)
-);
-
-const accessToken = params.get("access_token");
-const refreshToken = params.get("refresh_token");
-const recoveryType = params.get("type");
-
-if (
-  recoveryType === "recovery" &&
-  accessToken &&
-  refreshToken
-) {
-  const { error } = await client.auth.setSession({
-    access_token: accessToken,
-    refresh_token: refreshToken
-  });
-
-  if (error) {
-    resetMessage.textContent = error.message;
-  } else {
-    loginBox.style.display = "none";
-    managerPanel.style.display = "none";
-    resetBox.style.display = "block";
+  if (!config || !config.SUPABASE_URL ||
+      !config.SUPABASE_PUBLISHABLE_KEY) {
+    message.textContent = "تنظیمات اتصال کامل نیست.";
+    document.getElementById("loginButton").disabled = true;
+    return;
   }
-}
 
-if (params.get("type") === "recovery") {
-  loginBox.style.display = "none";
-  managerPanel.style.display = "none";
-  resetBox.style.display = "block";
-}
-    
+  const client = window.supabase.createClient(
+    config.SUPABASE_URL,
+    config.SUPABASE_PUBLISHABLE_KEY
+  );
 
-    if (!config || !config.SUPABASE_URL ||
-        !config.SUPABASE_PUBLISHABLE_KEY) {
-      message.textContent = "تنظیمات اتصال کامل نیست.";
-      document.getElementById("loginButton").disabled = true;
-    } else {
-      const client = window.supabase.createClient(
-        config.SUPABASE_URL,
-        config.SUPABASE_PUBLISHABLE_KEY
-      );
-      document.getElementById("savePassword")
-  .addEventListener("click", async () => {
-    const newPassword =
-      document.getElementById("newPassword").value;
+  const params = new URLSearchParams(
+    window.location.hash.substring(1)
+  );
 
-    if (newPassword.length < 8) {
-      resetMessage.textContent =
-        "رمز عبور باید حداقل ۸ کاراکتر باشد.";
-      return;
-    }
+  const accessToken = params.get("access_token");
+  const refreshToken = params.get("refresh_token");
+  const recoveryType = params.get("type");
+  const authError = params.get("error_description");
 
-    resetMessage.textContent = "در حال ذخیره...";
+  if (authError) {
+    message.textContent = "خطای بازیابی: " +
+      decodeURIComponent(authError.replace(/\+/g, " "));
+  }
 
-    const { error } = await client.auth.updateUser({
-      password: newPassword
+  if (recoveryType === "recovery" &&
+      accessToken && refreshToken) {
+    const { error } = await client.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken
     });
 
     if (error) {
       resetMessage.textContent = error.message;
-        "خطا در تغییر رمز. دوباره تلاش کن.";
+    } else {
+      loginBox.style.display = "none";
+      managerPanel.style.display = "none";
+      resetBox.style.display = "block";
+      history.replaceState(
+        null, "",
+        window.location.pathname + window.location.search
+      );
+    }
+  }
+
+  document.getElementById("savePassword")
+    .addEventListener("click", async () => {
+      const newPassword =
+        document.getElementById("newPassword").value;
+
+      if (newPassword.length < 8) {
+        resetMessage.textContent =
+          "رمز عبور باید حداقل ۸ کاراکتر باشد.";
+        return;
+      }
+
+      resetMessage.textContent = "در حال ذخیره...";
+
+      const { error } = await client.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) {
+        resetMessage.textContent = error.message;
+        return;
+      }
+
+      resetMessage.textContent =
+        "رمز با موفقیت تغییر کرد. حالا وارد شو.";
+
+      await client.auth.signOut();
+      resetBox.style.display = "none";
+      loginBox.style.display = "block";
+    });
+
+  async function showManager() {
+    const { data: { user } } = await client.auth.getUser();
+
+    if (!user) {
+      loginBox.style.display = "block";
+      managerPanel.style.display = "none";
       return;
     }
 
-    resetMessage.textContent =
-      "رمز با موفقیت تغییر کرد. حالا وارد شو.";
+    const { data: isAdmin, error: adminError } =
+      await client.rpc("elora_is_admin");
 
-    resetBox.style.display = "none";
-    loginBox.style.display = "block";
-  });
+    if (adminError || !isAdmin) {
+      message.textContent =
+        "این حساب دسترسی مدیریت ندارد.";
+      await client.auth.signOut();
+      return;
+    }
 
-      async function showManager() {
-        const { data: { user } } = await client.auth.getUser();
+    const { data, error } = await client
+      .from("elora_challenges")
+      .select("day_no,title,status")
+      .order("day_no");
 
-        if (!user) {
-          loginBox.style.display = "block";
-          managerPanel.style.display = "none";
-          return;
-        }
+    if (error) {
+      message.textContent =
+        "خطا در دریافت اطلاعات: " + error.message;
+      return;
+    }
 
-        const { data: isAdmin, error: adminError } =
-          await client.rpc("elora_is_admin");
+    loginBox.style.display = "none";
+    managerPanel.style.display = "block";
 
-        if (adminError || !isAdmin) {
-          message.textContent = "این حساب دسترسی مدیریت ندارد.";
-          await client.auth.signOut();
-          return;
-        }
+    const nights = document.getElementById("nights");
+    nights.innerHTML = "";
 
-        const { data, error } = await client
-          .from("elora_challenges")
-          .select("day_no,title,status")
-          .order("day_no");
+    data.forEach(night => {
+      const card = document.createElement("article");
+      card.className = "night-card";
 
-        if (error) {
-          message.textContent = "خطا در دریافت اطلاعات.";
-          return;
-        }
+      const heading = document.createElement("h2");
+      heading.textContent =
+        "شب " + night.day_no + " - " + night.title;
 
-        loginBox.style.display = "none";
-        managerPanel.style.display = "block";
+      const status = document.createElement("p");
+      status.textContent = "وضعیت: " + night.status;
 
-        const nights = document.getElementById("nights");
-        nights.innerHTML = "";
+      card.append(heading, status);
+      nights.append(card);
+    });
+  }
 
-        data.forEach(night => {
-          const card = document.createElement("article");
-          card.className = "night-card";
+  document.getElementById("loginButton")
+    .addEventListener("click", async () => {
+      const email =
+        document.getElementById("email").value.trim();
+      const password =
+        document.getElementById("password").value;
 
-          const heading = document.createElement("h2");
-          heading.textContent =
-            "شب " + night.day_no + " - " + night.title;
-
-          const status = document.createElement("p");
-          status.textContent = "وضعیت: " + night.status;
-
-          card.append(heading, status);
-          nights.append(card);
-        });
+      if (!email || !password) {
+        message.textContent =
+          "ایمیل و رمز عبور را وارد کن.";
+        return;
       }
 
-      document.getElementById("loginButton")
-        .addEventListener("click", async () => {
-          const email =
-            document.getElementById("email").value.trim();
-          const password =
-            document.getElementById("password").value;
+      message.textContent = "در حال بررسی...";
 
-          if (!email || !password) {
-            message.textContent = "ایمیل و رمز عبور را وارد کن.";
-            return;
-          }
+      const { error } = await client.auth.signInWithPassword({
+        email,
+        password
+      });
 
-          message.textContent = "در حال بررسی...";
+      if (error) {
+        message.textContent =
+          "ورود ناموفق بود. اطلاعات را بررسی کن.";
+        return;
+      }
 
-          const { error } = await client.auth.signInWithPassword({
-            email,
-            password
-          });
+      message.textContent = "";
+      await showManager();
+    });
 
-          if (error) {
-            message.textContent = "ورود ناموفق بود. اطلاعات را بررسی کن.";
-            return;
-          }
+  document.getElementById("logoutButton")
+    .addEventListener("click", async () => {
+      await client.auth.signOut();
+      managerPanel.style.display = "none";
+      loginBox.style.display = "block";
+      document.getElementById("password").value = "";
+      document.getElementById("email").value = "";
+    });
 
-          message.textContent = "";
-          await showManager();
-        });
+  if (recoveryType !== "recovery") {
+    await showManager();
+  }
+})();
+</script>
 
-      document.getElementById("logoutButton")
-        .addEventListener("click", async () => {
-          await client.auth.signOut();
-          managerPanel.style.display = "none";
-          loginBox.style.display = "block";
-          document.getElementById("password").value = "";
-          document.getElementById("email").value = "";
-        });
-
-      showManager();
-    }
-  </script>
 </body>
 </html>
