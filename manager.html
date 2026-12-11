@@ -22,6 +22,7 @@
       margin: 10px 0;
       border-radius: 9px;
       font: inherit;
+      box-sizing: border-box;
     }
     input {
       background: #080d20;
@@ -35,7 +36,6 @@
       cursor: pointer;
       font-weight: bold;
     }
-    .night-card { margin: 12px 0; }
     #managerPanel { display: none; }
     #message { color: #e9d8a6; }
   </style>
@@ -48,8 +48,9 @@
 
   <main class="manager-box">
     <section id="loginBox">
-      <h1>ورود مدیر</h1>
-      <p>رمز عبور مدیریت را وارد کن.</p>
+      <h1>ورود مدیر ELORA</h1>
+      <input id="email" type="email"
+        placeholder="ایمیل مدیر" autocomplete="username">
       <input id="password" type="password"
         placeholder="رمز عبور" autocomplete="current-password">
       <button id="loginButton">ورود</button>
@@ -58,9 +59,7 @@
 
     <section id="managerPanel">
       <h1>پنل مدیریت ELORA</h1>
-      <p>ورود مدیر موفق بود.</p>
       <div id="nights"></div>
-      <p id="panelMessage"></p>
       <button id="logoutButton">خروج از حساب</button>
     </section>
   </main>
@@ -75,10 +74,8 @@
     const managerPanel = document.getElementById("managerPanel");
 
     if (!config || !config.SUPABASE_URL ||
-        !config.SUPABASE_PUBLISHABLE_KEY ||
-        !config.MANAGER_EMAIL ||
-        config.MANAGER_EMAIL.includes("REPLACE_WITH")) {
-      message.textContent = "تنظیمات config.js کامل نیست.";
+        !config.SUPABASE_PUBLISHABLE_KEY) {
+      message.textContent = "تنظیمات اتصال کامل نیست.";
       document.getElementById("loginButton").disabled = true;
     } else {
       const client = window.supabase.createClient(
@@ -89,10 +86,18 @@
       async function showManager() {
         const { data: { user } } = await client.auth.getUser();
 
-        if (!user || user.email.toLowerCase() !==
-            config.MANAGER_EMAIL.toLowerCase()) {
+        if (!user) {
           loginBox.style.display = "block";
           managerPanel.style.display = "none";
+          return;
+        }
+
+        const { data: isAdmin, error: adminError } =
+          await client.rpc("elora_is_admin");
+
+        if (adminError || !isAdmin) {
+          message.textContent = "این حساب دسترسی مدیریت ندارد.";
+          await client.auth.signOut();
           return;
         }
 
@@ -102,46 +107,53 @@
           .order("day_no");
 
         if (error) {
-          message.textContent = "خطا در دریافت اطلاعات: " + error.message;
+          message.textContent = "خطا در دریافت اطلاعات.";
           return;
         }
 
         loginBox.style.display = "none";
         managerPanel.style.display = "block";
 
-        document.getElementById("nights").innerHTML = "";
+        const nights = document.getElementById("nights");
+        nights.innerHTML = "";
 
         data.forEach(night => {
           const card = document.createElement("article");
           card.className = "night-card";
+
           const heading = document.createElement("h2");
-          heading.textContent = "شب " + night.day_no + " - " + night.title;
+          heading.textContent =
+            "شب " + night.day_no + " - " + night.title;
+
           const status = document.createElement("p");
           status.textContent = "وضعیت: " + night.status;
+
           card.append(heading, status);
-          document.getElementById("nights").append(card);
+          nights.append(card);
         });
       }
 
       document.getElementById("loginButton")
         .addEventListener("click", async () => {
+          const email =
+            document.getElementById("email").value.trim();
           const password =
             document.getElementById("password").value;
 
-          if (!password) {
-            message.textContent = "رمز عبور را وارد کن.";
+          if (!email || !password) {
+            message.textContent = "ایمیل و رمز عبور را وارد کن.";
             return;
           }
 
           message.textContent = "در حال بررسی...";
 
           const { error } = await client.auth.signInWithPassword({
-            email: config.MANAGER_EMAIL,
+            email,
             password
           });
 
           if (error) {
-            message.textContent = "ورود ناموفق بود. رمز را بررسی کن.";
+            message.textContent = "ورود ناموفق بود. اطلاعات را بررسی کن.";
             return;
           }
 
@@ -155,6 +167,7 @@
           managerPanel.style.display = "none";
           loginBox.style.display = "block";
           document.getElementById("password").value = "";
+          document.getElementById("email").value = "";
         });
 
       showManager();
