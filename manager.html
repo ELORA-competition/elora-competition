@@ -232,10 +232,9 @@
       });
 
       if (error) {
-        message.textContent =
-          "ورود ناموفق بود. اطلاعات را بررسی کن.";
-        return;
-      }
+  message.textContent = "خطای ورود: " + error.message;
+  return;
+}
 
       message.textContent = "";
       await showManager();
