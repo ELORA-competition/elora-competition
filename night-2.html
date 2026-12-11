@@ -16,7 +16,8 @@
       border-radius: 18px;
       text-align: center;
     }
-    .game-box input, .game-box button {
+    .game-box input,
+    .game-box button {
       width: 100%;
       padding: 13px;
       margin: 10px 0;
@@ -68,13 +69,15 @@
       <div id="options"></div>
     </section>
 
-    <p id="message"></p>
+    <p id="message" aria-live="polite"></p>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+
   <script>
     const config = window.ELORA_CONFIG;
+
     const message = document.getElementById("message");
     const entry = document.getElementById("entry");
     const challenge = document.getElementById("challenge");
@@ -83,17 +86,22 @@
     const optionsBox = document.getElementById("options");
     const enterButton = document.getElementById("enterButton");
 
-    let client;
+    let client = null;
     let attemptId = null;
     let accessToken = null;
     let currentStep = 1;
     let deadline = null;
     let timerInterval = null;
     let busy = false;
+    let finished = false;
 
-    if (!config || !config.SUPABASE_URL ||
-        !config.SUPABASE_PUBLISHABLE_KEY) {
+    if (
+      !config ||
+      !config.SUPABASE_URL ||
+      !config.SUPABASE_PUBLISHABLE_KEY
+    ) {
       message.textContent = "تنظیمات اتصال کامل نیست.";
+      enterButton.disabled = true;
     } else {
       client = window.supabase.createClient(
         config.SUPABASE_URL,
@@ -102,165 +110,218 @@
     }
 
     async function rpc(name, args) {
+      if (!client) {
+        throw new Error("اتصال به سامانه برقرار نیست.");
+      }
+
       const { data, error } = await client.rpc(name, args);
+
       if (error) throw error;
+
       return data;
     }
 
     function showError(error) {
-      message.textContent = error?.message || "خطایی رخ داد.";
+      const errorText = error?.message || "";
+
+      if (errorText.includes("مسابقه فعال نیست")) {
+        message.textContent = "مسابقه هنوز شروع نشده است.";
+      } else if (errorText.includes("مهلت شرکت تمام شده است")) {
+        message.textContent = "مهلت شرکت در مسابقه تمام شده است.";
+      } else if (
+        errorText.includes("JWT") ||
+        errorText.includes("permission denied")
+      ) {
+        message.textContent = "خطای دسترسی به سامانه.";
+      } else {
+        message.textContent =
+          errorText || "خطایی رخ داد. دوباره تلاش کن.";
+      }
     }
 
     function stopTimer() {
-      if (timerInterval) clearInterval(timerInterval);
+      if (timerInterval) {
+        clearInterval(timerInterval);
+      }
+
       timerInterval = null;
     }
 
     function startTimer() {
-  stopTimer();
-
-  function tick() {
-    const remaining = Math.max(
-      0,
-      Math.ceil((new Date(deadline).getTime() - Date.now()) / 1000)
-    );
-
-    timer.textContent = "زمان باقی‌مانده: " + remaining + " ثانیه";
-    timer.style.color = remaining < 5 ? "#ff5555" : "#e9d8a6";
-
-    if (remaining > 0 && remaining < 5) {
-      message.textContent = "سریع‌تر انتخاب کن!";
-      message.style.color = "#ff5555";
-    } else {
-      message.textContent = "";
-    }
-
-    if (remaining <= 0) {
       stopTimer();
-      handleTimeout();
-    }
-  }
 
-  tick();
-  timerInterval = setInterval(tick, 250);
-}
+      function tick() {
+        const remaining = Math.max(
+          0,
+          Math.ceil(
+            (new Date(deadline).getTime() - Date.now()) / 1000
+          )
+        );
+
+        timer.textContent =
+          "زمان باقی‌مانده: " + remaining + " ثانیه";
+
+        timer.style.color =
+          remaining < 5 ? "#ff5555" : "#e9d8a6";
+
+        if (remaining > 0 && remaining < 5) {
+          message.textContent = "سریع‌تر انتخاب کن!";
+          message.style.color = "#ff5555";
+        } else if (remaining > 0) {
+          message.textContent = "";
+          message.style.color = "#e9d8a6";
+        }
+
+        if (remaining <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }
+
+      tick();
+      timerInterval = setInterval(tick, 250);
+    }
 
     async function loadQuestion() {
-  if (busy) return;
-  busy = true;
-  optionsBox.innerHTML = "";
-  message.textContent = "در حال بارگذاری سؤال...";
+      if (busy || finished) return;
 
-  try {
-    const count = await rpc("elora_get_question_count", {
-      p_attempt_id: attemptId,
-      p_access_token: accessToken
-    });
+      busy = true;
+      stopTimer();
+      optionsBox.innerHTML = "";
+      message.textContent = "در حال بارگذاری سؤال...";
 
-    if (currentStep > count) {
-      busy = false;
-      await finishAttempt();
-      return;
+      try {
+        const count = await rpc("elora_get_question_count", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken
+        });
+
+        if (currentStep > Number(count)) {
+          busy = false;
+          await finishAttempt();
+          return;
+        }
+
+        const started = await rpc("elora_start_question", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step: currentStep
+        });
+
+        const data = await rpc("elora_get_current_question", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step: currentStep
+        });
+
+        if (
+          !data ||
+          !data.content ||
+          !Array.isArray(data.content.options)
+        ) {
+          throw new Error("محتوای سؤال کامل دریافت نشد.");
+        }
+
+        deadline = started.deadline_at;
+
+        question.textContent =
+          data.content.question || "سؤال";
+
+        optionsBox.innerHTML = "";
+
+        data.content.options.forEach((option, index) => {
+          const button = document.createElement("button");
+
+          button.textContent = option;
+
+          button.addEventListener("click", () => {
+            submitAnswer(index);
+          });
+
+          optionsBox.appendChild(button);
+        });
+
+        message.textContent = "";
+        startTimer();
+
+      } catch (error) {
+        showError(error);
+      } finally {
+        busy = false;
+      }
     }
-
-    const started = await rpc("elora_start_question", {
-      p_attempt_id: attemptId,
-      p_access_token: accessToken,
-      p_step: currentStep
-    });
-
-    const data = await rpc("elora_get_current_question", {
-      p_attempt_id: attemptId,
-      p_access_token: accessToken,
-      p_step: currentStep
-    });
-
-    if (!data || !data.content) {
-      throw new Error("محتوای سؤال دریافت نشد.");
-    }
-
-    deadline = started.deadline_at;
-    question.textContent = data.content.question || "سؤال";
-    optionsBox.innerHTML = "";
-
-    data.content.options.forEach((option, index) => {
-      const button = document.createElement("button");
-      button.textContent = option;
-      button.addEventListener("click", () => submitAnswer(index));
-      optionsBox.appendChild(button);
-    });
-
-    message.textContent = "";
-    startTimer();
-
-  } catch (error) {
-    showError(error);
-  } finally {
-    busy = false;
-  }
-}
 
     async function submitAnswer(index) {
-  if (busy) return;
-  busy = true;
-  stopTimer();
+      if (busy || finished) return;
 
-  const buttons = optionsBox.querySelectorAll("button");
-  buttons.forEach(button => button.disabled = true);
+      busy = true;
+      stopTimer();
 
-  try {
-    const result = await rpc("elora_submit_answer", {
-      p_attempt_id: attemptId,
-      p_access_token: accessToken,
-      p_step_index: currentStep,
-      p_answer_index: index
-    });
+      optionsBox.querySelectorAll("button").forEach(button => {
+        button.disabled = true;
+      });
 
-    message.textContent = result.correct
-      ? "آفرین! ۲ امتیاز گرفتی."
-      : "این پاسخ درست نبود؛ امتیازی نگرفتی.";
+      try {
+        const result = await rpc("elora_submit_answer", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step_index: currentStep,
+          p_answer_index: index
+        });
 
-    currentStep = result.next_step;
-    busy = false;
+        message.style.color = "#e9d8a6";
 
-    setTimeout(() => {
-      loadQuestion();
-    }, 900);
+        message.textContent = result.correct
+          ? "آفرین! ۲ امتیاز گرفتی."
+          : "این پاسخ درست نبود؛ امتیازی نگرفتی.";
 
-  } catch (error) {
-    showError(error);
-    busy = false;
-  }
-}
+        currentStep = Number(result.next_step);
+
+        busy = false;
+
+        setTimeout(() => {
+          loadQuestion();
+        }, 900);
+
+      } catch (error) {
+        showError(error);
+        busy = false;
+      }
+    }
 
     async function handleTimeout() {
-  if (busy) return;
-  busy = true;
+      if (busy || finished) return;
 
-  optionsBox.querySelectorAll("button").forEach(
-    button => button.disabled = true
-  );
+      busy = true;
 
-  try {
-    const result = await rpc("elora_timeout_question", {
-      p_attempt_id: attemptId,
-      p_access_token: accessToken,
-      p_step: currentStep
-    });
+      optionsBox.querySelectorAll("button").forEach(button => {
+        button.disabled = true;
+      });
 
-    message.textContent = "زمان تمام شد؛ امتیازی نگرفتی.";
-    currentStep = result.next_step;
-    busy = false;
+      try {
+        const result = await rpc("elora_timeout_question", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step: currentStep
+        });
 
-    setTimeout(() => {
-      loadQuestion();
-    }, 900);
+        message.style.color = "#e9d8a6";
+        message.textContent =
+          "زمان تمام شد؛ امتیازی نگرفتی.";
 
-  } catch (error) {
-    showError(error);
-    busy = false;
-  }
-}
+        currentStep = Number(result.next_step);
+
+        busy = false;
+
+        setTimeout(() => {
+          loadQuestion();
+        }, 900);
+
+      } catch (error) {
+        showError(error);
+        busy = false;
+      }
+    }
 
     async function finishAttempt() {
       stopTimer();
@@ -271,28 +332,34 @@
           p_access_token: accessToken
         });
 
+        finished = true;
+
         question.textContent = "مسابقه به پایان رسید!";
         optionsBox.innerHTML = "";
         timer.textContent = "";
+
         message.textContent =
           "امتیاز نهایی: " + result.total_points;
+
       } catch (error) {
         showError(error);
       }
     }
 
     async function enterChallenge() {
-      if (!client) return;
+      if (!client || busy) return;
 
-      enterButton.disabled = true;
-      const id = document.getElementById("platoId").value.trim();
+      const id = document
+        .getElementById("platoId")
+        .value.trim();
 
       if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
         message.textContent = "شناسه Plato معتبر نیست.";
-        enterButton.disabled = false;
         return;
       }
 
+      enterButton.disabled = true;
+      busy = true;
       message.textContent = "در حال بررسی مسابقه...";
 
       try {
@@ -308,14 +375,19 @@
           throw new Error("اطلاعات ورود کامل دریافت نشد.");
         }
 
-        entry.style.display = "none";
-        challenge.style.display = "block";
         currentStep = Number(result.current_step);
 
+        entry.style.display = "none";
+        challenge.style.display = "block";
+
+        busy = false;
+
         await loadQuestion();
+
       } catch (error) {
         showError(error);
         enterButton.disabled = false;
+        busy = false;
       }
     }
 
