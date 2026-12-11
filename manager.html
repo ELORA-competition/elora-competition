@@ -85,6 +85,29 @@ const params = new URLSearchParams(
   window.location.hash.substring(1)
 );
 
+const accessToken = params.get("access_token");
+const refreshToken = params.get("refresh_token");
+const recoveryType = params.get("type");
+
+if (
+  recoveryType === "recovery" &&
+  accessToken &&
+  refreshToken
+) {
+  const { error } = await client.auth.setSession({
+    access_token: accessToken,
+    refresh_token: refreshToken
+  });
+
+  if (error) {
+    resetMessage.textContent = error.message;
+  } else {
+    loginBox.style.display = "none";
+    managerPanel.style.display = "none";
+    resetBox.style.display = "block";
+  }
+}
+
 if (params.get("type") === "recovery") {
   loginBox.style.display = "none";
   managerPanel.style.display = "none";
