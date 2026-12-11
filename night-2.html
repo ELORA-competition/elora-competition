@@ -310,7 +310,7 @@
 
         entry.style.display = "none";
         challenge.style.display = "block";
-        currentStep = 1;
+        currentStep = Number(result.current_step);
 
         await loadQuestion();
       } catch (error) {
