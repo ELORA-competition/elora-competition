@@ -35,8 +35,16 @@
       cursor: pointer;
       font-weight: bold;
     }
+    .game-box button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
     #challenge { display: none; }
     #message { color: #e9d8a6; }
+    #options { margin-top: 20px; }
+    #options button { display: block; }
+    #timer { font-size: 20px; }
+    .result { color: #e9d8a6; }
   </style>
 </head>
 <body>
@@ -54,9 +62,9 @@
       <button id="enterButton">ورود به مسابقه</button>
     </section>
 
-    <section id="challenge" style="display:none">
+    <section id="challenge">
       <p id="timer">زمان باقی‌مانده: --</p>
-      <h2 id="question">سؤال هنوز بارگذاری نشده است.</h2>
+      <h2 id="question"></h2>
       <div id="options"></div>
     </section>
 
@@ -68,42 +76,241 @@
   <script>
     const config = window.ELORA_CONFIG;
     const message = document.getElementById("message");
+    const entry = document.getElementById("entry");
+    const challenge = document.getElementById("challenge");
+    const timer = document.getElementById("timer");
+    const question = document.getElementById("question");
+    const optionsBox = document.getElementById("options");
+    const enterButton = document.getElementById("enterButton");
+
+    let client;
+    let attemptId = null;
+    let accessToken = null;
+    let currentStep = 1;
+    let deadline = null;
+    let timerInterval = null;
+    let busy = false;
 
     if (!config || !config.SUPABASE_URL ||
         !config.SUPABASE_PUBLISHABLE_KEY) {
       message.textContent = "تنظیمات اتصال کامل نیست.";
     } else {
-      const client = window.supabase.createClient(
+      client = window.supabase.createClient(
         config.SUPABASE_URL,
         config.SUPABASE_PUBLISHABLE_KEY
       );
-
-      document.getElementById("enterButton")
-        .addEventListener("click", async () => {
-          const id = document.getElementById("platoId").value.trim();
-
-          if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
-            message.textContent = "شناسه Plato معتبر نیست.";
-            return;
-          }
-
-          message.textContent = "در حال بررسی مسابقه...";
-
-          const { data, error } = await client.rpc(
-            "elora_start_attempt",
-            { p_plato_id: id, p_day: 2 }
-          );
-
-          if (error) {
-            message.textContent = error.message;
-            return;
-          }
-
-          document.getElementById("entry").style.display = "none";
-          document.getElementById("challenge").style.display = "block";
-          message.textContent = "ورود موفق بود.";
-        });
     }
+
+    async function rpc(name, args) {
+      const { data, error } = await client.rpc(name, args);
+      if (error) throw error;
+      return data;
+    }
+
+    function showError(error) {
+      message.textContent = error?.message || "خطایی رخ داد.";
+    }
+
+    function stopTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    function startTimer() {
+      stopTimer();
+
+      function tick() {
+        const remaining = Math.max(
+          0,
+          Math.ceil((new Date(deadline).getTime() - Date.now()) / 1000)
+        );
+
+        timer.textContent = "زمان باقی‌مانده: " + remaining + " ثانیه";
+        timer.style.color = remaining < 5 ? "#ff5555" : "#e9d8a6";
+
+        if (remaining <= 0) {
+          stopTimer();
+          handleTimeout();
+        }
+      }
+
+      tick();
+      timerInterval = setInterval(tick, 250);
+    }
+
+    async function loadQuestion() {
+  if (busy) return;
+  busy = true;
+  optionsBox.innerHTML = "";
+  message.textContent = "در حال بارگذاری سؤال...";
+
+  try {
+    const count = await rpc("elora_get_question_count", {
+      p_attempt_id: attemptId,
+      p_access_token: accessToken
+    });
+
+    if (currentStep > count) {
+      busy = false;
+      await finishAttempt();
+      return;
+    }
+
+    const started = await rpc("elora_start_question", {
+      p_attempt_id: attemptId,
+      p_access_token: accessToken,
+      p_step: currentStep
+    });
+
+    const data = await rpc("elora_get_current_question", {
+      p_attempt_id: attemptId,
+      p_access_token: accessToken,
+      p_step: currentStep
+    });
+
+    if (!data || !data.content) {
+      throw new Error("محتوای سؤال دریافت نشد.");
+    }
+
+    deadline = started.deadline_at;
+    question.textContent = data.content.question || "سؤال";
+    optionsBox.innerHTML = "";
+
+    data.content.options.forEach((option, index) => {
+      const button = document.createElement("button");
+      button.textContent = option;
+      button.addEventListener("click", () => submitAnswer(index));
+      optionsBox.appendChild(button);
+    });
+
+    message.textContent = "";
+    startTimer();
+
+  } catch (error) {
+    showError(error);
+  } finally {
+    busy = false;
+  }
+}
+
+    async function submitAnswer(index) {
+      if (busy) return;
+      busy = true;
+      stopTimer();
+
+      const buttons = optionsBox.querySelectorAll("button");
+      buttons.forEach(button => button.disabled = true);
+
+      try {
+        const result = await rpc("elora_submit_answer", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step_index: currentStep,
+          p_answer_index: index
+        });
+
+        message.textContent = result.correct
+          ? "آفرین! ۲ امتیاز گرفتی."
+          : "این پاسخ درست نبود؛ امتیازی نگرفتی.";
+
+        currentStep = result.next_step;
+        busy = false;
+
+        setTimeout(() => {
+          if (!busy) loadQuestion();
+        }, 900);
+      } catch (error) {
+        showError(error);
+        busy = false;
+      }
+    }
+
+    async function handleTimeout() {
+      if (busy) return;
+      busy = true;
+
+      optionsBox.querySelectorAll("button").forEach(
+        button => button.disabled = true
+      );
+
+      try {
+        const result = await rpc("elora_timeout_question", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step: currentStep
+        });
+
+        message.textContent = "زمان تمام شد؛ امتیازی نگرفتی.";
+        currentStep = result.next_step;
+        busy = false;
+
+        setTimeout(() => {
+          if (!busy) loadQuestion();
+        }, 900);
+      } catch (error) {
+        showError(error);
+        busy = false;
+      }
+    }
+
+    async function finishAttempt() {
+      stopTimer();
+
+      try {
+        const result = await rpc("elora_complete_attempt", {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken
+        });
+
+        question.textContent = "مسابقه به پایان رسید!";
+        optionsBox.innerHTML = "";
+        timer.textContent = "";
+        message.textContent =
+          "امتیاز نهایی: " + result.total_points;
+      } catch (error) {
+        showError(error);
+      }
+    }
+
+    async function enterChallenge() {
+      if (!client) return;
+
+      enterButton.disabled = true;
+      const id = document.getElementById("platoId").value.trim();
+
+      if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
+        message.textContent = "شناسه Plato معتبر نیست.";
+        enterButton.disabled = false;
+        return;
+      }
+
+      message.textContent = "در حال بررسی مسابقه...";
+
+      try {
+        const result = await rpc("elora_start_attempt", {
+          p_plato_id: id,
+          p_day: 2
+        });
+
+        attemptId = result.attempt_id;
+        accessToken = result.access_token;
+
+        if (!attemptId || !accessToken) {
+          throw new Error("اطلاعات ورود کامل دریافت نشد.");
+        }
+
+        entry.style.display = "none";
+        challenge.style.display = "block";
+        currentStep = 1;
+
+        await loadQuestion();
+      } catch (error) {
+        showError(error);
+        enterButton.disabled = false;
+      }
+    }
+
+    enterButton.addEventListener("click", enterChallenge);
   </script>
 </body>
 </html>
