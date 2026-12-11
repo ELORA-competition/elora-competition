@@ -83,23 +83,17 @@ textarea{
 
 <section id="loginBox">
   <h1>ورود مدیر ELORA</h1>
-
   <input id="email" type="email" placeholder="ایمیل مدیر">
   <input id="password" type="password" placeholder="رمز عبور">
-
   <button id="loginButton">ورود</button>
   <button id="forgotPassword" type="button">فراموشی رمز عبور</button>
-
   <p id="message" class="status-text"></p>
 </section>
 
 <section id="resetBox">
   <h2>تغییر رمز عبور</h2>
-
   <input id="newPassword" type="password" placeholder="رمز جدید">
-
   <button id="savePassword">ذخیره رمز جدید</button>
-
   <p id="resetMessage" class="status-text"></p>
 </section>
 
@@ -110,7 +104,6 @@ textarea{
 <div id="nights"></div>
 
 <div class="card">
-
 <h2>ثبت سؤال مسابقه</h2>
 
 <label>شب مسابقه</label>
@@ -128,8 +121,8 @@ textarea{
   <div>
     <label>شماره سؤال</label>
     <input id="step" type="number" min="1" value="1">
+    <small>شماره بعدی به‌صورت خودکار تنظیم می‌شود.</small>
   </div>
-
   <div>
     <label>زمان پاسخ (ثانیه)</label>
     <input id="timeLimit" type="number" min="1" max="3600" value="30">
@@ -137,7 +130,6 @@ textarea{
 </div>
 
 <label>نوع چالش</label>
-
 <select id="contentType">
   <option value="audio_guess">حدس خواننده از کلیپ صوتی</option>
   <option value="multiple_choice">سؤال چهارگزینه‌ای</option>
@@ -154,19 +146,14 @@ textarea{
 
 <div id="optionsGroup" class="field-group">
   <h3>گزینه‌های پاسخ</h3>
-
   <label>گزینه A</label>
   <input id="optionA" placeholder="گزینه A">
-
   <label>گزینه B</label>
   <input id="optionB" placeholder="گزینه B">
-
   <label>گزینه C</label>
   <input id="optionC" placeholder="گزینه C">
-
   <label>گزینه D</label>
   <input id="optionD" placeholder="گزینه D">
-
   <label>پاسخ صحیح</label>
   <select id="correctOption">
     <option value="0">A</option>
@@ -179,14 +166,12 @@ textarea{
 <div id="wordGroup" class="field-group" style="display:none">
   <label>کلمه صحیح</label>
   <input id="correctWord" placeholder="کلمه صحیح را بنویس">
-
   <p class="hint">سیستم باید حروف این کلمه را به‌هم بریزد.</p>
 </div>
 
 <div id="imageGroup" class="field-group" style="display:none">
   <label>مسیر فایل تصویر</label>
   <input id="imagePath" placeholder="مسیر فایل در elora-media">
-
   <label>تعداد قطعات پازل</label>
   <select id="puzzlePieces">
     <option value="9">۹ قطعه</option>
@@ -199,7 +184,6 @@ textarea{
 <div id="blurGroup" class="field-group" style="display:none">
   <label>مسیر تصویر</label>
   <input id="blurImagePath" placeholder="مسیر تصویر در elora-media">
-
   <label>شدت تاری</label>
   <input id="blurAmount" type="number" min="1" max="30" value="8">
 </div>
@@ -212,34 +196,23 @@ textarea{
 <div id="songGroup" class="field-group" style="display:none">
   <label>زمان شروع پخش (ثانیه)</label>
   <input id="audioStart" type="number" min="0" value="0">
-
   <label>زمان پایان پخش (ثانیه)</label>
   <input id="audioEnd" type="number" min="1" value="10">
 </div>
 
 <button id="saveContent">ذخیره سؤال</button>
-
 <p id="contentMessage" class="status-text"></p>
-
 </div>
 
 <div class="card">
-
 <h2>بارگذاری فایل رسانه‌ای</h2>
-
-<p class="hint">
-فایل‌ها در فضای خصوصی elora-media ذخیره می‌شوند.
-</p>
-
+<p class="hint">فایل‌ها در فضای خصوصی elora-media ذخیره می‌شوند.</p>
 <input id="mediaFile" type="file" accept="image/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,audio/*">
 <button id="uploadMedia">بارگذاری فایل</button>
-
 <p id="uploadMessage" class="status-text"></p>
-
 </div>
 
 <button id="logoutButton">خروج از حساب</button>
-
 </section>
 </main>
 
@@ -250,7 +223,6 @@ textarea{
 (async function(){
 
 const $ = id => document.getElementById(id);
-
 const config = window.ELORA_CONFIG;
 const message = $("message");
 
@@ -268,6 +240,43 @@ const client = window.supabase.createClient(
   config.SUPABASE_URL,
   config.SUPABASE_PUBLISHABLE_KEY
 );
+
+// --------------------
+// شماره‌گذاری خودکار
+// --------------------
+
+async function loadNextStep(day){
+
+  const stepInput = $("step");
+  stepInput.disabled = true;
+
+  const {data,error} = await client
+    .from("elora_content")
+    .select("step_index")
+    .eq("day_no",day)
+    .order("step_index",{ascending:false})
+    .limit(1)
+    .maybeSingle();
+
+  stepInput.disabled = false;
+
+  if(error){
+    $("contentMessage").textContent =
+      "خطا در دریافت شماره سؤال بعدی: " + error.message;
+    return false;
+  }
+
+  stepInput.value = data
+    ? Number(data.step_index) + 1
+    : 1;
+
+  return true;
+}
+
+$("day").addEventListener("change",async()=>{
+  $("contentMessage").textContent = "";
+  await loadNextStep(Number($("day").value));
+});
 
 // --------------------
 // ورود و بررسی مدیر
@@ -288,9 +297,7 @@ async function showManager(){
     await client.rpc("elora_is_admin");
 
   if(adminError || !isAdmin){
-    message.textContent =
-      "این حساب دسترسی مدیریت ندارد.";
-
+    message.textContent = "این حساب دسترسی مدیریت ندارد.";
     await client.auth.signOut();
     return;
   }
@@ -300,6 +307,7 @@ async function showManager(){
   $("managerPanel").style.display = "block";
 
   await loadNights();
+  await loadNextStep(Number($("day").value));
 }
 
 // --------------------
@@ -321,18 +329,16 @@ async function loadNights(){
   const nights = $("nights");
   nights.replaceChildren();
 
-  data.forEach(night => {
+  data.forEach(night=>{
 
     const card = document.createElement("article");
     card.className = "card";
 
     const title = document.createElement("h3");
-    title.textContent =
-      "شب " + night.day_no + " - " + night.title;
+    title.textContent = "شب " + night.day_no + " - " + night.title;
 
     const status = document.createElement("p");
-    status.textContent =
-      "وضعیت: " + night.status;
+    status.textContent = "وضعیت: " + night.status;
 
     const duration = document.createElement("input");
     duration.type = "number";
@@ -341,7 +347,6 @@ async function loadNights(){
     duration.value = night.duration_minutes || 30;
 
     const start = document.createElement("button");
-
     start.textContent = night.started_at
       ? "مسابقه قبلاً شروع شده"
       : "شروع مسابقه";
@@ -349,13 +354,11 @@ async function loadNights(){
     start.disabled = !!night.started_at;
 
     const result = document.createElement("p");
-
     result.textContent = night.ends_at
-      ? "پایان: " +
-        new Date(night.ends_at).toLocaleString("fa-IR")
+      ? "پایان: " + new Date(night.ends_at).toLocaleString("fa-IR")
       : "هنوز شروع نشده است.";
 
-    start.addEventListener("click", async () => {
+    start.addEventListener("click",async()=>{
 
       const minutes = Number(duration.value);
 
@@ -364,21 +367,58 @@ async function loadNights(){
         minutes < 1 ||
         minutes > 1440
       ){
-        result.textContent =
-          "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
+        result.textContent = "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
         return;
       }
 
       if(!confirm("مسابقه این شب شروع شود؟")) return;
 
       start.disabled = true;
-      result.textContent = "در حال شروع...";
+      result.textContent = "در حال بررسی سؤال‌ها...";
+
+      // بررسی وجود سؤال‌ها و پیوستگی شماره‌ها
+      const {data:questions,error:questionError} = await client
+        .from("elora_content")
+        .select("step_index")
+        .eq("day_no",night.day_no)
+        .order("step_index",{ascending:true});
+
+      if(questionError){
+        result.textContent = "خطا در بررسی سؤال‌ها: " + questionError.message;
+        start.disabled = false;
+        return;
+      }
+
+      if(!questions || questions.length === 0){
+        result.textContent = "برای این شب هنوز سؤالی ثبت نشده است.";
+        start.disabled = false;
+        return;
+      }
+
+      const hasGap = questions.some(
+        (question,index)=>Number(question.step_index) !== index + 1
+      );
+
+      if(hasGap){
+        result.textContent =
+          "شماره سؤال‌ها پیوسته نیست. ابتدا شماره‌گذاری را اصلاح کن.";
+        start.disabled = false;
+        return;
+      }
+
+      if(!confirm("سؤال‌ها بررسی شدند. مسابقه شروع شود؟")) {
+        start.disabled = false;
+        result.textContent = "شروع مسابقه لغو شد.";
+        return;
+      }
+
+      result.textContent = "در حال شروع مسابقه...";
 
       const {data,error} = await client.rpc(
         "elora_start_challenge",
         {
-          p_day: night.day_no,
-          p_duration_minutes: minutes
+          p_day:night.day_no,
+          p_duration_minutes:minutes
         }
       );
 
@@ -397,7 +437,6 @@ async function loadNights(){
 
     card.append(title,status,duration,start,result);
     nights.append(card);
-
   });
 }
 
@@ -408,9 +447,10 @@ async function loadNights(){
 function showFields(){
 
   const type = $("contentType").value;
-  if (!["audio_guess", "song_continuation"].includes(type)) {
-  $("audioPath").value = "";
-}
+
+  if(!["audio_guess","song_continuation"].includes(type)){
+    $("audioPath").value = "";
+  }
 
   $("questionGroup").style.display =
     ["multiple_choice","word_scramble"].includes(type)
@@ -422,8 +462,7 @@ function showFields(){
       "audio_guess",
       "blurred_image",
       "song_continuation"
-    ].includes(type)
-      ? "block" : "none";
+    ].includes(type) ? "block" : "none";
 
   $("wordGroup").style.display =
     type === "word_scramble" ? "block" : "none";
@@ -443,7 +482,6 @@ function showFields(){
 }
 
 $("contentType").addEventListener("change",showFields);
-
 showFields();
 
 // --------------------
@@ -451,7 +489,6 @@ showFields();
 // --------------------
 
 function getOptions(){
-
   return [
     $("optionA").value.trim(),
     $("optionB").value.trim(),
@@ -464,7 +501,7 @@ function validateOptions(){
 
   const options = getOptions();
 
-  if(options.some(option => !option)){
+  if(options.some(option=>!option)){
     return {
       valid:false,
       message:"هر چهار گزینه را کامل وارد کن."
@@ -502,14 +539,12 @@ $("saveContent").addEventListener("click",async()=>{
     return;
   }
 
-  // سؤال چهارگزینه‌ای
   if(type === "multiple_choice"){
 
     const checked = validateOptions();
 
     if(!question){
-      $("contentMessage").textContent =
-        "متن سؤال را وارد کن.";
+      $("contentMessage").textContent = "متن سؤال را وارد کن.";
       return;
     }
 
@@ -519,24 +554,22 @@ $("saveContent").addEventListener("click",async()=>{
     }
 
     content = {
-      question: question,
-      options: checked.options
+      question,
+      options:checked.options
     };
 
     answer = {
-      correct_index: Number($("correctOption").value)
+      correct_index:Number($("correctOption").value)
     };
   }
 
-  // حدس خواننده از کلیپ صوتی
   else if(type === "audio_guess"){
 
     const checked = validateOptions();
     const path = $("audioPath").value.trim();
 
     if(!path){
-      $("contentMessage").textContent =
-        "مسیر فایل صوتی را وارد کن.";
+      $("contentMessage").textContent = "فایل صوتی را بارگذاری کن.";
       return;
     }
 
@@ -546,55 +579,46 @@ $("saveContent").addEventListener("click",async()=>{
     }
 
     content = {
-      audio_path: path,
-      options: checked.options
+      audio_path:path,
+      options:checked.options
     };
 
     answer = {
-      correct_index: Number($("correctOption").value)
+      correct_index:Number($("correctOption").value)
     };
   }
 
-  // جورچین کلمات
   else if(type === "word_scramble"){
 
     const word = $("correctWord").value.trim();
 
     if(!word){
-      $("contentMessage").textContent =
-        "کلمه صحیح را وارد کن.";
+      $("contentMessage").textContent = "کلمه صحیح را وارد کن.";
       return;
     }
 
-    content = {
-      question: question
-    };
+    content = {question};
 
-    answer = {
-      correct_word: word
-    };
+    answer = {correct_word:word};
   }
 
-  // پازل تصویری
   else if(type === "image_puzzle"){
 
     const path = $("imagePath").value.trim();
 
     if(!path){
-      $("contentMessage").textContent =
-        "مسیر تصویر را وارد کن.";
+      $("contentMessage").textContent = "تصویر را بارگذاری کن.";
       return;
     }
 
     content = {
-      image_path: path,
-      pieces: Number($("puzzlePieces").value)
+      image_path:path,
+      pieces:Number($("puzzlePieces").value)
     };
 
     answer = {};
   }
 
-  // تصویر تار
   else if(type === "blurred_image"){
 
     const path = $("blurImagePath").value.trim();
@@ -602,14 +626,12 @@ $("saveContent").addEventListener("click",async()=>{
     const checked = validateOptions();
 
     if(!path){
-      $("contentMessage").textContent =
-        "مسیر تصویر را وارد کن.";
+      $("contentMessage").textContent = "تصویر را بارگذاری کن.";
       return;
     }
 
     if(!Number.isInteger(blur) || blur < 1 || blur > 30){
-      $("contentMessage").textContent =
-        "شدت تاری باید بین ۱ تا ۳۰ باشد.";
+      $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
       return;
     }
 
@@ -619,17 +641,16 @@ $("saveContent").addEventListener("click",async()=>{
     }
 
     content = {
-      image_path: path,
-      blur_amount: blur,
-      options: checked.options
+      image_path:path,
+      blur_amount:blur,
+      options:checked.options
     };
 
     answer = {
-      correct_index: Number($("correctOption").value)
+      correct_index:Number($("correctOption").value)
     };
   }
 
-  // حدس ادامه آهنگ
   else if(type === "song_continuation"){
 
     const path = $("audioPath").value.trim();
@@ -638,8 +659,7 @@ $("saveContent").addEventListener("click",async()=>{
     const checked = validateOptions();
 
     if(!path){
-      $("contentMessage").textContent =
-        "مسیر فایل صوتی را وارد کن.";
+      $("contentMessage").textContent = "فایل صوتی را بارگذاری کن.";
       return;
     }
 
@@ -649,8 +669,7 @@ $("saveContent").addEventListener("click",async()=>{
       start < 0 ||
       end <= start
     ){
-      $("contentMessage").textContent =
-        "بازه زمانی پخش معتبر نیست.";
+      $("contentMessage").textContent = "بازه زمانی پخش معتبر نیست.";
       return;
     }
 
@@ -660,39 +679,37 @@ $("saveContent").addEventListener("click",async()=>{
     }
 
     content = {
-      audio_path: path,
-      start_seconds: start,
-      end_seconds: end,
-      options: checked.options
+      audio_path:path,
+      start_seconds:start,
+      end_seconds:end,
+      options:checked.options
     };
 
     answer = {
-      correct_index: Number($("correctOption").value)
+      correct_index:Number($("correctOption").value)
     };
   }
 
   else{
-    $("contentMessage").textContent =
-      "نوع چالش معتبر نیست.";
+    $("contentMessage").textContent = "نوع چالش معتبر نیست.";
     return;
   }
 
   const saveButton = $("saveContent");
   saveButton.disabled = true;
-
   $("contentMessage").textContent = "در حال ذخیره سؤال...";
 
   try{
 
-    const {data,error} = await client.rpc(
+    const {error} = await client.rpc(
       "elora_save_content",
       {
-        p_day: day,
-        p_step: step,
-        p_content_type: type,
-        p_content: content,
-        p_answer_key: answer,
-        p_time_limit: time
+        p_day:day,
+        p_step:step,
+        p_content_type:type,
+        p_content:content,
+        p_answer_key:answer,
+        p_time_limit:time
       }
     );
 
@@ -706,17 +723,17 @@ $("saveContent").addEventListener("click",async()=>{
       "سؤال با موفقیت ذخیره شد. شب " +
       day + "، سؤال " + step;
 
+    // دریافت شماره سؤال بعدی از پایگاه داده
+    await loadNextStep(day);
+
   }catch(error){
 
     $("contentMessage").textContent =
       "خطای غیرمنتظره: " + error.message;
 
   }finally{
-
     saveButton.disabled = false;
-
   }
-
 });
 
 // --------------------
@@ -728,37 +745,36 @@ $("uploadMedia").addEventListener("click",async()=>{
   const file = $("mediaFile").files[0];
 
   if(!file){
-    $("uploadMessage").textContent =
-      "ابتدا یک فایل انتخاب کن.";
+    $("uploadMessage").textContent = "ابتدا یک فایل انتخاب کن.";
     return;
   }
 
   const isImage = file.type.startsWith("image/");
 
-const audioExtensions = [
-  ".mp3", ".wav", ".m4a", ".aac",
-  ".ogg", ".flac", ".webm"
-];
+  const audioExtensions = [
+    ".mp3",".wav",".m4a",".aac",
+    ".ogg",".flac",".webm"
+  ];
 
-const fileName = file.name.toLowerCase();
+  const fileName = file.name.toLowerCase();
 
-const isAudio =
-  file.type.startsWith("audio/") ||
-  audioExtensions.some(ext => fileName.endsWith(ext));
+  const isAudio =
+    file.type.startsWith("audio/") ||
+    audioExtensions.some(ext=>fileName.endsWith(ext));
 
   if(!isImage && !isAudio){
-  $("uploadMessage").textContent =
-    "فرمت فایل پشتیبانی نمی‌شود. تصویر یا فایل صوتی مجاز انتخاب کن.";
-  $("mediaFile").value = "";
-  return;
-}
+    $("uploadMessage").textContent =
+      "فرمت فایل پشتیبانی نمی‌شود. تصویر یا فایل صوتی انتخاب کن.";
+    $("mediaFile").value = "";
+    return;
+  }
 
-if(isAudio && file.size > 50 * 1024 * 1024){
-  $("uploadMessage").textContent =
-    "حجم فایل صوتی نباید بیشتر از ۵۰ مگابایت باشد.";
-  $("mediaFile").value = "";
-  return;
-}
+  if(isAudio && file.size > 50 * 1024 * 1024){
+    $("uploadMessage").textContent =
+      "حجم فایل صوتی نباید بیشتر از ۵۰ مگابایت باشد.";
+    $("mediaFile").value = "";
+    return;
+  }
 
   const day = $("day").value;
 
@@ -772,9 +788,7 @@ if(isAudio && file.size > 50 * 1024 * 1024){
 
   const button = $("uploadMedia");
   button.disabled = true;
-
-  $("uploadMessage").textContent =
-    "در حال بارگذاری فایل...";
+  $("uploadMessage").textContent = "در حال بارگذاری فایل...";
 
   try{
 
@@ -783,12 +797,10 @@ if(isAudio && file.size > 50 * 1024 * 1024){
       .upload(path,file,{upsert:false});
 
     if(error){
-      $("uploadMessage").textContent =
-        "خطا: " + error.message;
+      $("uploadMessage").textContent = "خطا: " + error.message;
       return;
     }
 
-    // مسیر را در فیلد مربوط به نوع سؤال قرار بده
     const type = $("contentType").value;
 
     if(isImage && type === "image_puzzle"){
@@ -800,9 +812,14 @@ if(isAudio && file.size > 50 * 1024 * 1024){
     else if(isAudio && ["audio_guess","song_continuation"].includes(type)){
       $("audioPath").value = path;
     }
+    else{
+      $("uploadMessage").textContent =
+        "فایل بارگذاری شد، اما نوع آن با چالش انتخاب‌شده مطابقت ندارد.";
+      return;
+    }
 
     $("uploadMessage").textContent =
-  "فایل با موفقیت بارگذاری شد و به سؤال متصل شد.";
+      "فایل با موفقیت بارگذاری شد و به سؤال متصل شد.";
 
   }catch(error){
 
@@ -810,11 +827,8 @@ if(isAudio && file.size > 50 * 1024 * 1024){
       "خطای بارگذاری: " + error.message;
 
   }finally{
-
     button.disabled = false;
-
   }
-
 });
 
 // --------------------
@@ -845,7 +859,6 @@ $("loginButton").addEventListener("click",async()=>{
 
   message.textContent = "";
   await showManager();
-
 });
 
 // --------------------
@@ -857,15 +870,14 @@ $("forgotPassword").addEventListener("click",async()=>{
   const email = $("email").value.trim();
 
   if(!email){
-    message.textContent =
-      "ابتدا ایمیل مدیر را وارد کن.";
+    message.textContent = "ابتدا ایمیل مدیر را وارد کن.";
     return;
   }
 
   message.textContent = "در حال ارسال درخواست...";
 
-  const redirectTo = window.location.origin +
-    window.location.pathname;
+  const redirectTo =
+    window.location.origin + window.location.pathname;
 
   const {error} = await client.auth.resetPasswordForEmail(
     email,
@@ -873,8 +885,7 @@ $("forgotPassword").addEventListener("click",async()=>{
   );
 
   if(error){
-    message.textContent =
-      "خطا: " + error.message;
+    message.textContent = "خطا: " + error.message;
     return;
   }
 
@@ -893,7 +904,6 @@ client.auth.onAuthStateChange((event,session)=>{
     $("managerPanel").style.display = "none";
     $("resetBox").style.display = "block";
   }
-
 });
 
 // --------------------
@@ -913,15 +923,12 @@ $("savePassword").addEventListener("click",async()=>{
   $("savePassword").disabled = true;
   $("resetMessage").textContent = "در حال ذخیره...";
 
-  const {error} = await client.auth.updateUser({
-    password
-  });
+  const {error} = await client.auth.updateUser({password});
 
   $("savePassword").disabled = false;
 
   if(error){
-    $("resetMessage").textContent =
-      "خطا: " + error.message;
+    $("resetMessage").textContent = "خطا: " + error.message;
     return;
   }
 
@@ -932,7 +939,6 @@ $("savePassword").addEventListener("click",async()=>{
 
   $("resetBox").style.display = "none";
   $("loginBox").style.display = "block";
-
 });
 
 // --------------------
@@ -949,7 +955,6 @@ $("logoutButton").addEventListener("click",async()=>{
   $("password").value = "";
   $("email").value = "";
   message.textContent = "";
-
 });
 
 await showManager();
