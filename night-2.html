@@ -117,26 +117,33 @@
     }
 
     function startTimer() {
-      stopTimer();
+  stopTimer();
 
-      function tick() {
-        const remaining = Math.max(
-          0,
-          Math.ceil((new Date(deadline).getTime() - Date.now()) / 1000)
-        );
+  function tick() {
+    const remaining = Math.max(
+      0,
+      Math.ceil((new Date(deadline).getTime() - Date.now()) / 1000)
+    );
 
-        timer.textContent = "زمان باقی‌مانده: " + remaining + " ثانیه";
-        timer.style.color = remaining < 5 ? "#ff5555" : "#e9d8a6";
+    timer.textContent = "زمان باقی‌مانده: " + remaining + " ثانیه";
+    timer.style.color = remaining < 5 ? "#ff5555" : "#e9d8a6";
 
-        if (remaining <= 0) {
-          stopTimer();
-          handleTimeout();
-        }
-      }
-
-      tick();
-      timerInterval = setInterval(tick, 250);
+    if (remaining > 0 && remaining < 5) {
+      message.textContent = "سریع‌تر انتخاب کن!";
+      message.style.color = "#ff5555";
+    } else {
+      message.textContent = "";
     }
+
+    if (remaining <= 0) {
+      stopTimer();
+      handleTimeout();
+    }
+  }
+
+  tick();
+  timerInterval = setInterval(tick, 250);
+}
 
     async function loadQuestion() {
   if (busy) return;
