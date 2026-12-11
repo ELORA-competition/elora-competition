@@ -205,8 +205,8 @@ textarea{
 </div>
 
 <div id="audioGroup" class="field-group" style="display:none">
-  <label>مسیر فایل صوتی</label>
-  <input id="audioPath" placeholder="مسیر فایل صوتی در elora-media">
+  <input id="audioPath" type="hidden">
+  <p class="hint">فایل صوتی را از قسمت بارگذاری فایل رسانه‌ای انتخاب و بارگذاری کن.</p>
 </div>
 
 <div id="songGroup" class="field-group" style="display:none">
@@ -231,8 +231,7 @@ textarea{
 فایل‌ها در فضای خصوصی elora-media ذخیره می‌شوند.
 </p>
 
-<input id="mediaFile" type="file" accept="image/*,audio/*">
-
+<input id="mediaFile" type="file" accept="image/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm,audio/*">
 <button id="uploadMedia">بارگذاری فایل</button>
 
 <p id="uploadMessage" class="status-text"></p>
@@ -409,6 +408,9 @@ async function loadNights(){
 function showFields(){
 
   const type = $("contentType").value;
+  if (!["audio_guess", "song_continuation"].includes(type)) {
+  $("audioPath").value = "";
+}
 
   $("questionGroup").style.display =
     ["multiple_choice","word_scramble"].includes(type)
@@ -732,13 +734,31 @@ $("uploadMedia").addEventListener("click",async()=>{
   }
 
   const isImage = file.type.startsWith("image/");
-  const isAudio = file.type.startsWith("audio/");
+
+const audioExtensions = [
+  ".mp3", ".wav", ".m4a", ".aac",
+  ".ogg", ".flac", ".webm"
+];
+
+const fileName = file.name.toLowerCase();
+
+const isAudio =
+  file.type.startsWith("audio/") ||
+  audioExtensions.some(ext => fileName.endsWith(ext));
 
   if(!isImage && !isAudio){
-    $("uploadMessage").textContent =
-      "فقط فایل تصویر یا صوت مجاز است.";
-    return;
-  }
+  $("uploadMessage").textContent =
+    "فرمت فایل پشتیبانی نمی‌شود. تصویر یا فایل صوتی مجاز انتخاب کن.";
+  $("mediaFile").value = "";
+  return;
+}
+
+if(isAudio && file.size > 50 * 1024 * 1024){
+  $("uploadMessage").textContent =
+    "حجم فایل صوتی نباید بیشتر از ۵۰ مگابایت باشد.";
+  $("mediaFile").value = "";
+  return;
+}
 
   const day = $("day").value;
 
@@ -782,7 +802,7 @@ $("uploadMedia").addEventListener("click",async()=>{
     }
 
     $("uploadMessage").textContent =
-      "فایل بارگذاری شد.\nمسیر فایل:\n" + path;
+  "فایل با موفقیت بارگذاری شد و به سؤال متصل شد.";
 
   }catch(error){
 
