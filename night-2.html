@@ -201,36 +201,37 @@
 }
 
     async function submitAnswer(index) {
-      if (busy) return;
-      busy = true;
-      stopTimer();
+  if (busy) return;
+  busy = true;
+  stopTimer();
 
-      const buttons = optionsBox.querySelectorAll("button");
-      buttons.forEach(button => button.disabled = true);
+  const buttons = optionsBox.querySelectorAll("button");
+  buttons.forEach(button => button.disabled = true);
 
-      try {
-        const result = await rpc("elora_submit_answer", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken,
-          p_step_index: currentStep,
-          p_answer_index: index
-        });
+  try {
+    const result = await rpc("elora_submit_answer", {
+      p_attempt_id: attemptId,
+      p_access_token: accessToken,
+      p_step_index: currentStep,
+      p_answer_index: index
+    });
 
-        message.textContent = result.correct
-          ? "آفرین! ۲ امتیاز گرفتی."
-          : "این پاسخ درست نبود؛ امتیازی نگرفتی.";
+    message.textContent = result.correct
+      ? "آفرین! ۲ امتیاز گرفتی."
+      : "این پاسخ درست نبود؛ امتیازی نگرفتی.";
 
-        currentStep = result.next_step;
-        busy = false;
+    currentStep = result.next_step;
+    busy = false;
 
-        setTimeout(() => {
-          if (!busy) loadQuestion();
-        }, 900);
-      } catch (error) {
-        showError(error);
-        busy = false;
-      }
-    }
+    setTimeout(() => {
+      loadQuestion();
+    }, 900);
+
+  } catch (error) {
+    showError(error);
+    busy = false;
+  }
+}
 
     async function handleTimeout() {
       if (busy) return;
