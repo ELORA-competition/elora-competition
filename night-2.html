@@ -234,32 +234,33 @@
 }
 
     async function handleTimeout() {
-      if (busy) return;
-      busy = true;
+  if (busy) return;
+  busy = true;
 
-      optionsBox.querySelectorAll("button").forEach(
-        button => button.disabled = true
-      );
+  optionsBox.querySelectorAll("button").forEach(
+    button => button.disabled = true
+  );
 
-      try {
-        const result = await rpc("elora_timeout_question", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken,
-          p_step: currentStep
-        });
+  try {
+    const result = await rpc("elora_timeout_question", {
+      p_attempt_id: attemptId,
+      p_access_token: accessToken,
+      p_step: currentStep
+    });
 
-        message.textContent = "زمان تمام شد؛ امتیازی نگرفتی.";
-        currentStep = result.next_step;
-        busy = false;
+    message.textContent = "زمان تمام شد؛ امتیازی نگرفتی.";
+    currentStep = result.next_step;
+    busy = false;
 
-        setTimeout(() => {
-          if (!busy) loadQuestion();
-        }, 900);
-      } catch (error) {
-        showError(error);
-        busy = false;
-      }
-    }
+    setTimeout(() => {
+      loadQuestion();
+    }, 900);
+
+  } catch (error) {
+    showError(error);
+    busy = false;
+  }
+}
 
     async function finishAttempt() {
       stopTimer();
