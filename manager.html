@@ -63,7 +63,13 @@
       <button id="logoutButton">خروج از حساب</button>
     </section>
   </main>
-
+<div id="resetBox" style="display:none">
+  <h2>تغییر رمز عبور</h2>
+  <input id="newPassword" type="password"
+    placeholder="رمز عبور جدید">
+  <button id="savePassword">ذخیره رمز جدید</button>
+  <p id="resetMessage"></p>
+</div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
 
@@ -72,6 +78,19 @@
     const message = document.getElementById("message");
     const loginBox = document.getElementById("loginBox");
     const managerPanel = document.getElementById("managerPanel");
+    const resetBox = document.getElementById("resetBox");
+const resetMessage = document.getElementById("resetMessage");
+
+const params = new URLSearchParams(
+  window.location.hash.substring(1)
+);
+
+if (params.get("type") === "recovery") {
+  loginBox.style.display = "none";
+  managerPanel.style.display = "none";
+  resetBox.style.display = "block";
+}
+    
 
     if (!config || !config.SUPABASE_URL ||
         !config.SUPABASE_PUBLISHABLE_KEY) {
@@ -82,6 +101,35 @@
         config.SUPABASE_URL,
         config.SUPABASE_PUBLISHABLE_KEY
       );
+      document.getElementById("savePassword")
+  .addEventListener("click", async () => {
+    const newPassword =
+      document.getElementById("newPassword").value;
+
+    if (newPassword.length < 8) {
+      resetMessage.textContent =
+        "رمز عبور باید حداقل ۸ کاراکتر باشد.";
+      return;
+    }
+
+    resetMessage.textContent = "در حال ذخیره...";
+
+    const { error } = await client.auth.updateUser({
+      password: newPassword
+    });
+
+    if (error) {
+      resetMessage.textContent =
+        "خطا در تغییر رمز. دوباره تلاش کن.";
+      return;
+    }
+
+    resetMessage.textContent =
+      "رمز با موفقیت تغییر کرد. حالا وارد شو.";
+
+    resetBox.style.display = "none";
+    loginBox.style.display = "block";
+  });
 
       async function showManager() {
         const { data: { user } } = await client.auth.getUser();
