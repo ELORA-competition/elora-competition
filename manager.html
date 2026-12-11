@@ -1,0 +1,164 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>مدیریت ELORA</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .manager-box {
+      max-width: 500px;
+      margin: 70px auto;
+      padding: 28px;
+      background: #151e39;
+      border: 1px solid #b99a50;
+      border-radius: 18px;
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      padding: 14px;
+      margin: 10px 0;
+      border-radius: 9px;
+      font: inherit;
+    }
+    input {
+      background: #080d20;
+      color: white;
+      border: 1px solid #655532;
+    }
+    button {
+      background: #d9b866;
+      color: #080d20;
+      border: 0;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .night-card { margin: 12px 0; }
+    #managerPanel { display: none; }
+    #message { color: #e9d8a6; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">☾ ELORA</a>
+    <a class="manager-link" href="index.html">صفحه اصلی</a>
+  </header>
+
+  <main class="manager-box">
+    <section id="loginBox">
+      <h1>ورود مدیر</h1>
+      <p>رمز عبور مدیریت را وارد کن.</p>
+      <input id="password" type="password"
+        placeholder="رمز عبور" autocomplete="current-password">
+      <button id="loginButton">ورود</button>
+      <p id="message"></p>
+    </section>
+
+    <section id="managerPanel">
+      <h1>پنل مدیریت ELORA</h1>
+      <p>ورود مدیر موفق بود.</p>
+      <div id="nights"></div>
+      <p id="panelMessage"></p>
+      <button id="logoutButton">خروج از حساب</button>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+
+  <script>
+    const config = window.ELORA_CONFIG;
+    const message = document.getElementById("message");
+    const loginBox = document.getElementById("loginBox");
+    const managerPanel = document.getElementById("managerPanel");
+
+    if (!config || !config.SUPABASE_URL ||
+        !config.SUPABASE_PUBLISHABLE_KEY ||
+        !config.MANAGER_EMAIL ||
+        config.MANAGER_EMAIL.includes("REPLACE_WITH")) {
+      message.textContent = "تنظیمات config.js کامل نیست.";
+      document.getElementById("loginButton").disabled = true;
+    } else {
+      const client = window.supabase.createClient(
+        config.SUPABASE_URL,
+        config.SUPABASE_PUBLISHABLE_KEY
+      );
+
+      async function showManager() {
+        const { data: { user } } = await client.auth.getUser();
+
+        if (!user || user.email.toLowerCase() !==
+            config.MANAGER_EMAIL.toLowerCase()) {
+          loginBox.style.display = "block";
+          managerPanel.style.display = "none";
+          return;
+        }
+
+        const { data, error } = await client
+          .from("elora_challenges")
+          .select("day_no,title,status")
+          .order("day_no");
+
+        if (error) {
+          message.textContent = "خطا در دریافت اطلاعات: " + error.message;
+          return;
+        }
+
+        loginBox.style.display = "none";
+        managerPanel.style.display = "block";
+
+        document.getElementById("nights").innerHTML = "";
+
+        data.forEach(night => {
+          const card = document.createElement("article");
+          card.className = "night-card";
+          const heading = document.createElement("h2");
+          heading.textContent = "شب " + night.day_no + " - " + night.title;
+          const status = document.createElement("p");
+          status.textContent = "وضعیت: " + night.status;
+          card.append(heading, status);
+          document.getElementById("nights").append(card);
+        });
+      }
+
+      document.getElementById("loginButton")
+        .addEventListener("click", async () => {
+          const password =
+            document.getElementById("password").value;
+
+          if (!password) {
+            message.textContent = "رمز عبور را وارد کن.";
+            return;
+          }
+
+          message.textContent = "در حال بررسی...";
+
+          const { error } = await client.auth.signInWithPassword({
+            email: config.MANAGER_EMAIL,
+            password
+          });
+
+          if (error) {
+            message.textContent = "ورود ناموفق بود. رمز را بررسی کن.";
+            return;
+          }
+
+          message.textContent = "";
+          await showManager();
+        });
+
+      document.getElementById("logoutButton")
+        .addEventListener("click", async () => {
+          await client.auth.signOut();
+          managerPanel.style.display = "none";
+          loginBox.style.display = "block";
+          document.getElementById("password").value = "";
+        });
+
+      showManager();
+    }
+  </script>
+</body>
+</html>
