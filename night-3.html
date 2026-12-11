@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ELORA | شب سوم</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .game-box {
+      max-width: 550px;
+      margin: 50px auto;
+      padding: 25px;
+      background: #151e39;
+      border: 1px solid #b99a50;
+      border-radius: 18px;
+      text-align: center;
+    }
+    .game-box input, .game-box button {
+      width: 100%;
+      padding: 13px;
+      margin: 10px 0;
+      border-radius: 9px;
+      font: inherit;
+      box-sizing: border-box;
+    }
+    .game-box input {
+      background: #080d20;
+      color: white;
+      border: 1px solid #655532;
+    }
+    .game-box button {
+      background: #d9b866;
+      border: 0;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    #challenge { display: none; }
+    #message { color: #e9d8a6; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">☾ ELORA</a>
+    <a class="manager-link" href="index.html">صفحه اصلی</a>
+  </header>
+
+  <main class="game-box">
+    <h1>شب سوم | جابه‌جایی حروف</h1>
+    <p>حروف به‌هم‌ریخته را مرتب کن و کلمه درست را پیدا کن.</p>
+
+    <section id="entry">
+      <input id="platoId" maxlength="32" placeholder="شناسه Plato">
+      <button id="enterButton">ورود به مسابقه</button>
+    </section>
+
+    <section id="challenge" style="display:none">
+      <p id="timer">زمان باقی‌مانده: --</p>
+      <h2 id="scrambledWord">کلمه هنوز بارگذاری نشده است.</h2>
+      <input id="answer" placeholder="پاسخ تو">
+      <button id="submitButton">ثبت پاسخ</button>
+    </section>
+
+    <p id="message"></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script>
+    const config = window.ELORA_CONFIG;
+    const message = document.getElementById("message");
+
+    if (!config || !config.SUPABASE_URL ||
+        !config.SUPABASE_PUBLISHABLE_KEY) {
+      message.textContent = "تنظیمات اتصال کامل نیست.";
+    } else {
+      const client = window.supabase.createClient(
+        config.SUPABASE_URL,
+        config.SUPABASE_PUBLISHABLE_KEY
+      );
+
+      document.getElementById("enterButton")
+        .addEventListener("click", async () => {
+          const id = document.getElementById("platoId").value.trim();
+
+          if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
+            message.textContent = "شناسه Plato معتبر نیست.";
+            return;
+          }
+
+          message.textContent = "در حال بررسی مسابقه...";
+
+          const { error } = await client.rpc(
+            "elora_start_attempt",
+            { p_plato_id: id, p_day: 3 }
+          );
+
+          if (error) {
+            message.textContent = error.message;
+            return;
+          }
+
+          document.getElementById("entry").style.display = "none";
+          document.getElementById("challenge").style.display = "block";
+          message.textContent = "ورود موفق بود.";
+        });
+    }
+  </script>
+</body>
+</html>
