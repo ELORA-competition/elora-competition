@@ -159,118 +159,118 @@
       loginBox.style.display = "block";
     });
 
-  async function showManager() {
-    const { data: { user } } = await client.auth.getUser();
+  
+async function showManager() {
+  const { data: { user } } = await client.auth.getUser();
 
-    if (!user) {
-      loginBox.style.display = "block";
-      managerPanel.style.display = "none";
-      return;
-    }
-
-    const { data: isAdmin, error: adminError } =
-      await client.rpc("elora_is_admin");
-
-    if (adminError || !isAdmin) {
-      message.textContent =
-        "این حساب دسترسی مدیریت ندارد.";
-      await client.auth.signOut();
-      return;
-    }
-
-    const { data, error } = await client
-      .from("elora_challenges")
-      .select("day_no,title,status")
-      .order("day_no");
-
-    if (error) {
-      message.textContent =
-        "خطا در دریافت اطلاعات: " + error.message;
-      return;
-    }
-
-    loginBox.style.display = "none";
-    managerPanel.style.display = "block";
-
-    const nights = document.getElementById("nights");
-    nights.innerHTML = "";
-
-    data.forEach(night => {
-      const card = document.createElement("article");
-      card.className = "night-card";
-
-      const heading = document.createElement("h2");
-heading.textContent =
-  "شب " + night.day_no + " - " + night.title;
-
-const status = document.createElement("p");
-status.textContent = "وضعیت: " + night.status;
-
-const openLabel = document.createElement("label");
-openLabel.textContent = "زمان باز شدن ورود:";
-
-const openInput = document.createElement("input");
-openInput.type = "datetime-local";
-openInput.value = night.entry_opens_at
-  ? new Date(night.entry_opens_at).toISOString().slice(0,16)
-  : "";
-
-const closeLabel = document.createElement("label");
-closeLabel.textContent = "زمان بسته شدن ورود:";
-
-const closeInput = document.createElement("input");
-closeInput.type = "datetime-local";
-closeInput.value = night.entry_closes_at
-  ? new Date(night.entry_closes_at).toISOString().slice(0,16)
-  : "";
-
-const saveButton = document.createElement("button");
-saveButton.textContent = "ذخیره زمان‌بندی";
-
-const result = document.createElement("p");
-
-saveButton.addEventListener("click", async () => {
-  if (!openInput.value || !closeInput.value) {
-    result.textContent = "هر دو زمان را وارد کن.";
+  if (!user) {
+    loginBox.style.display = "block";
+    managerPanel.style.display = "none";
     return;
   }
 
-  if (new Date(closeInput.value) <= new Date(openInput.value)) {
-    result.textContent = "زمان پایان باید بعد از شروع باشد.";
+  const { data: isAdmin, error: adminError } =
+    await client.rpc("elora_is_admin");
+
+  if (adminError || !isAdmin) {
+    message.textContent = "این حساب دسترسی مدیریت ندارد.";
+    await client.auth.signOut();
     return;
   }
 
-  saveButton.disabled = true;
-  result.textContent = "در حال ذخیره...";
-
-  const { error } = await client
+  const { data, error } = await client
     .from("elora_challenges")
-    .update({
-      entry_opens_at: new Date(openInput.value).toISOString(),
-      entry_closes_at: new Date(closeInput.value).toISOString()
-    })
-    .eq("day_no", night.day_no);
+    .select("day_no,title,status,duration_minutes,started_at,ends_at")
+    .order("day_no");
 
-  saveButton.disabled = false;
-
-  result.textContent = error
-    ? "خطا: " + error.message
-    : "زمان‌بندی ذخیره شد.";
-});
-
-card.append(
-  heading,
-  status,
-  openLabel,
-  openInput,
-  closeLabel,
-  closeInput,
-  saveButton,
-  result
-);
-      nights.append(card);
-    });
+  if (error) {
+    message.textContent = "خطا: " + error.message;
+    return;
   }
+
+  loginBox.style.display = "none";
+  managerPanel.style.display = "block";
+
+  const nights = document.getElementById("nights");
+  nights.innerHTML = "";
+
+  data.forEach(night => {
+    const card = document.createElement("article");
+    card.className = "night-card";
+
+    const heading = document.createElement("h2");
+    heading.textContent = "شب " + night.day_no + " - " + night.title;
+
+    const status = document.createElement("p");
+    status.textContent = "وضعیت: " + night.status;
+
+    const durationLabel = document.createElement("label");
+    durationLabel.textContent = "مدت مسابقه (دقیقه):";
+
+    const durationInput = document.createElement("input");
+    durationInput.type = "number";
+    durationInput.min = "1";
+    durationInput.max = "1440";
+    durationInput.value = night.duration_minutes || 30;
+
+    const startButton = document.createElement("button");
+    startButton.textContent = "شروع مسابقه";
+
+    const result = document.createElement("p");
+
+    if (night.started_at && night.ends_at) {
+      result.textContent =
+        "شروع: " + new Date(night.started_at).toLocaleString("fa-IR") +
+        " | پایان: " + new Date(night.ends_at).toLocaleString("fa-IR");
+    } else {
+      result.textContent = "هنوز شروع نشده است.";
+    }
+
+    startButton.addEventListener("click", async () => {
+      const minutes = Number(durationInput.value);
+
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+        result.textContent = "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
+        return;
+      }
+
+      if (!confirm("مسابقه این شب شروع شود؟")) return;
+
+      startButton.disabled = true;
+      result.textContent = "در حال شروع...";
+
+      const { data: startData, error: startError } =
+        await client.rpc("elora_start_challenge", {
+          p_day: night.day_no,
+          p_duration_minutes: minutes
+        });
+
+      startButton.disabled = false;
+
+      if (startError) {
+        result.textContent = "خطا: " + startError.message;
+        return;
+      }
+
+      result.textContent =
+        "مسابقه شروع شد. پایان: " +
+        new Date(startData.ends_at).toLocaleString("fa-IR");
+
+      startButton.textContent = "شروع مجدد مسابقه";
+    });
+
+    card.append(
+      heading,
+      status,
+      durationLabel,
+      durationInput,
+      startButton,
+      result
+    );
+
+    nights.append(card);
+  });
+}
 
   document.getElementById("loginButton")
     .addEventListener("click", async () => {
