@@ -119,7 +119,7 @@ if (params.get("type") === "recovery") {
     });
 
     if (error) {
-      resetMessage.textContent =
+      resetMessage.textContent = error.message;
         "خطا در تغییر رمز. دوباره تلاش کن.";
       return;
     }
