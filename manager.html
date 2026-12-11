@@ -200,13 +200,74 @@
       card.className = "night-card";
 
       const heading = document.createElement("h2");
-      heading.textContent =
-        "شب " + night.day_no + " - " + night.title;
+heading.textContent =
+  "شب " + night.day_no + " - " + night.title;
 
-      const status = document.createElement("p");
-      status.textContent = "وضعیت: " + night.status;
+const status = document.createElement("p");
+status.textContent = "وضعیت: " + night.status;
 
-      card.append(heading, status);
+const openLabel = document.createElement("label");
+openLabel.textContent = "زمان باز شدن ورود:";
+
+const openInput = document.createElement("input");
+openInput.type = "datetime-local";
+openInput.value = night.entry_opens_at
+  ? new Date(night.entry_opens_at).toISOString().slice(0,16)
+  : "";
+
+const closeLabel = document.createElement("label");
+closeLabel.textContent = "زمان بسته شدن ورود:";
+
+const closeInput = document.createElement("input");
+closeInput.type = "datetime-local";
+closeInput.value = night.entry_closes_at
+  ? new Date(night.entry_closes_at).toISOString().slice(0,16)
+  : "";
+
+const saveButton = document.createElement("button");
+saveButton.textContent = "ذخیره زمان‌بندی";
+
+const result = document.createElement("p");
+
+saveButton.addEventListener("click", async () => {
+  if (!openInput.value || !closeInput.value) {
+    result.textContent = "هر دو زمان را وارد کن.";
+    return;
+  }
+
+  if (new Date(closeInput.value) <= new Date(openInput.value)) {
+    result.textContent = "زمان پایان باید بعد از شروع باشد.";
+    return;
+  }
+
+  saveButton.disabled = true;
+  result.textContent = "در حال ذخیره...";
+
+  const { error } = await client
+    .from("elora_challenges")
+    .update({
+      entry_opens_at: new Date(openInput.value).toISOString(),
+      entry_closes_at: new Date(closeInput.value).toISOString()
+    })
+    .eq("day_no", night.day_no);
+
+  saveButton.disabled = false;
+
+  result.textContent = error
+    ? "خطا: " + error.message
+    : "زمان‌بندی ذخیره شد.";
+});
+
+card.append(
+  heading,
+  status,
+  openLabel,
+  openInput,
+  closeLabel,
+  closeInput,
+  saveButton,
+  result
+);
       nights.append(card);
     });
   }
