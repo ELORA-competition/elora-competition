@@ -150,14 +150,21 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 </div>
 
 <div id="blurGroup" class="field-group" style="display:none">
+  <h3>تنظیم تصویر تار شب ششم</h3>
+
   <label>مسیر تصویر</label>
-  <input id="blurImagePath" placeholder="مسیر تصویر در elora-media">
+  <input id="blurImagePath" placeholder="مسیر تصویر در elora-media" readonly>
 
   <label>شدت تاری</label>
   <input id="blurAmount" type="number" min="1" max="30" value="8">
 
+  <label>متن سؤال مخصوص این تصویر</label>
+  <textarea id="blurQuestion" placeholder="مثلاً نام حیوان داخل تصویر را حدس بزن"></textarea>
+
   <label>پاسخ صحیح تصویر</label>
-  <input id="correctWord" type="text" placeholder="مثلاً گربه یا برج">
+  <input id="blurCorrectWord" type="text" placeholder="مثلاً اردک">
+
+  <p class="hint">چهار گزینه این سؤال را در بخش گزینه‌های پاسخ وارد کن.</p>
 </div>
 
 <div id="audioGroup" class="field-group" style="display:none">
@@ -491,7 +498,8 @@ function showFields(){
     ["multiple_choice","word_scramble","reverse_words"].includes(type) ? "block" : "none";
 
   $("optionsGroup").style.display =
-    ["multiple_choice","reverse_words","audio_guess","song_continuation"].includes(type) ? "block" : "none";
+    ["multiple_choice","reverse_words","audio_guess","blurred_image","song_continuation"].includes(type) ? "block" : "none";
+
   $("wordGroup").style.display = type === "word_scramble" ? "block" : "none";
   $("imageGroup").style.display = type === "image_puzzle" ? "block" : "none";
   $("blurGroup").style.display = type === "blurred_image" ? "block" : "none";
@@ -578,6 +586,7 @@ $("saveContent").addEventListener("click",async()=>{
   else if(type === "word_scramble"){
     const word = $("correctWord").value.trim();
     if(!word){$("contentMessage").textContent="کلمه صحیح را وارد کن.";return;}
+    if(!question){$("contentMessage").textContent="متن سؤال یا راهنما را وارد کن.";return;}
     content = {question};
     answer = {correct_word:word};
   }
@@ -595,39 +604,53 @@ $("saveContent").addEventListener("click",async()=>{
   }
 
   else if(type === "blurred_image"){
-  const path = $("blurImagePath").value.trim();
-  const blur = Number($("blurAmount").value);
-  const correctWord = $("correctWord").value.trim();
+    const path = $("blurImagePath").value.trim();
+    const blur = Number($("blurAmount").value);
+    const blurQuestion = $("blurQuestion").value.trim();
+    const correctWord = $("blurCorrectWord").value.trim();
+    const checked = validateOptions();
 
-  if(day !== 6){
-    $("contentMessage").textContent = "تصویر تار فقط برای شب ششم فعال است.";
-    return;
+    if(day !== 6){
+      $("contentMessage").textContent = "تصویر تار فقط برای شب ششم فعال است.";
+      return;
+    }
+
+    if(!path){
+      $("contentMessage").textContent = "تصویر را بارگذاری کن.";
+      return;
+    }
+
+    if(!Number.isInteger(blur) || blur < 1 || blur > 30){
+      $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
+      return;
+    }
+
+    if(!blurQuestion){
+      $("contentMessage").textContent = "متن سؤال را وارد کن.";
+      return;
+    }
+
+    if(!correctWord){
+      $("contentMessage").textContent = "پاسخ صحیح تصویر را وارد کن.";
+      return;
+    }
+
+    if(!checked.valid){
+      $("contentMessage").textContent = checked.message;
+      return;
+    }
+
+    content = {
+      image_path:path,
+      blur_amount:blur,
+      question:blurQuestion,
+      options:checked.options
+    };
+
+    answer = {
+      correct_index:Number($("correctOption").value)
+    };
   }
-
-  if(!path){
-    $("contentMessage").textContent = "تصویر را بارگذاری کن.";
-    return;
-  }
-
-  if(!Number.isInteger(blur) || blur < 1 || blur > 30){
-    $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
-    return;
-  }
-
-  if(!correctWord){
-    $("contentMessage").textContent = "پاسخ صحیح تصویر را وارد کن.";
-    return;
-  }
-
-  content = {
-    image_path: path,
-    blur_amount: blur
-  };
-
-  answer = {
-    correct_word: correctWord
-  };
-}
 
   else if(type === "song_continuation"){
     const path = $("audioPath").value.trim();
@@ -704,8 +727,8 @@ $("uploadMedia").addEventListener("click",async()=>{
     return;
   }
 
-  if(type === "blurred_image" && !isImage){
-    $("uploadMessage").textContent = "برای این چالش باید تصویر انتخاب کنی.";
+  if(type === "blurred_image" && (!isImage || Number($("day").value) !== 6)){
+    $("uploadMessage").textContent = "برای تصویر تار شب ششم باید یک تصویر انتخاب کنی.";
     return;
   }
 
@@ -724,7 +747,7 @@ $("uploadMedia").addEventListener("click",async()=>{
     return;
   }
 
-  if(type === "image_puzzle" &&
+  if(["image_puzzle","blurred_image"].includes(type) &&
      !["image/png","image/jpeg","image/webp","image/gif"].includes(file.type)){
     $("uploadMessage").textContent = "فرمت تصویر باید PNG، JPG، WEBP یا GIF باشد.";
     return;
