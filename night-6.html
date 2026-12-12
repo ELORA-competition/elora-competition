@@ -77,6 +77,37 @@
       border-radius: 12px;
     }
 
+    #questionText {
+      margin: 18px 0;
+      padding: 15px;
+      border: 1px solid #655532;
+      border-radius: 10px;
+      color: #fff1c9;
+      line-height: 2;
+      white-space: pre-wrap;
+    }
+
+    #optionsBox {
+      margin-top: 15px;
+    }
+
+    .option-button {
+      background: #080d20 !important;
+      color: white !important;
+      border: 1px solid #655532 !important;
+      text-align: right;
+      transition: background .2s, border-color .2s;
+    }
+
+    .option-button.selected {
+      background: #514322 !important;
+      border: 2px solid #d9b866 !important;
+    }
+
+    #submitButton {
+      margin-top: 18px;
+    }
+
     #resultScore {
       font-size: 25px;
       color: #e9d8a6;
@@ -113,7 +144,7 @@
 <main class="game-box">
 
   <h1>شب ششم | تشخیص تصویر تار</h1>
-  <p>تصویر را با دقت ببین و حدس بزن چیست.</p>
+  <p>تصویر را با دقت ببین و گزینه درست را انتخاب کن.</p>
 
   <section id="entry">
     <input
@@ -134,14 +165,11 @@
       تصویر هنوز بارگذاری نشده است.
     </div>
 
-    <input
-      id="answer"
-      type="text"
-      placeholder="حدس تو چیست؟"
-      autocomplete="off"
-    >
+    <div id="questionText"></div>
 
-    <button id="submitButton">ثبت پاسخ</button>
+    <div id="optionsBox"></div>
+
+    <button id="submitButton" disabled>ثبت پاسخ</button>
 
   </section>
 
@@ -197,6 +225,7 @@
   let timerInterval = null;
   let secondsLeft = 0;
   let submitting = false;
+  let selectedAnswer = null;
 
   function normalizeResult(data) {
     if (Array.isArray(data)) return data[0] || {};
@@ -212,6 +241,45 @@
       clearInterval(timerInterval);
       timerInterval = null;
     }
+  }
+
+  function disableOptions(disabled) {
+    document.querySelectorAll(".option-button").forEach(button => {
+      button.disabled = disabled;
+    });
+  }
+
+  function selectOption(index) {
+    if (submitting) return;
+
+    selectedAnswer = index;
+
+    document.querySelectorAll(".option-button").forEach((button, i) => {
+      button.classList.toggle("selected", i === index);
+    });
+
+    $("submitButton").disabled = false;
+    message.textContent = "";
+  }
+
+  function renderOptions(options) {
+    const box = $("optionsBox");
+    box.replaceChildren();
+
+    selectedAnswer = null;
+    $("submitButton").disabled = true;
+
+    options.forEach((option, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "option-button";
+      button.textContent =
+        String.fromCharCode(65 + index) + " ـ " + String(option);
+
+      button.addEventListener("click", () => selectOption(index));
+
+      box.appendChild(button);
+    });
   }
 
   async function startQuestionTimer() {
@@ -273,7 +341,7 @@
 
     submitting = true;
     $("submitButton").disabled = true;
-    $("answer").disabled = true;
+    disableOptions(true);
 
     message.textContent = "زمان سؤال تمام شد.";
 
@@ -291,9 +359,8 @@
       if (error) {
         if (error.message.includes("زمان سؤال هنوز تمام نشده است")) {
           await new Promise(resolve => setTimeout(resolve, 1000));
+
           submitting = false;
-          $("submitButton").disabled = false;
-          $("answer").disabled = false;
           await timeoutQuestion();
           return;
         }
@@ -309,7 +376,7 @@
     } catch (error) {
       message.textContent = "خطا در پایان زمان: " + error.message;
       $("submitButton").disabled = false;
-      $("answer").disabled = false;
+      disableOptions(false);
       submitting = false;
     }
   }
@@ -317,10 +384,13 @@
   async function loadQuestion() {
 
     stopTimer();
-    $("answer").value = "";
-    $("answer").disabled = false;
-    $("submitButton").disabled = false;
+
+    selectedAnswer = null;
+    $("submitButton").disabled = true;
+    $("optionsBox").replaceChildren();
+
     $("blurredImage").textContent = "در حال بارگذاری تصویر...";
+    $("questionText").textContent = "";
     $("questionNumber").textContent =
       "سؤال " + toPersianNumber(currentStep);
 
@@ -335,48 +405,81 @@
 
       await startQuestionTimer();
 
-      const { data, error } = await client.functions.invoke(
-        "elora-image-url",
-        {
-          body: {
-            attempt_id: attemptId,
-            access_token: accessToken,
-            step: currentStep
+      const { data: questionData, error: questionError } =
+        await client.rpc(
+          "elora_get_current_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
           }
-        }
-      );
+        );
 
-      if (error) {
+      if (questionError) {
+        throw new Error(questionError.message);
+      }
+
+      const questionResult = normalizeResult(questionData);
+      const content = questionResult.content || questionResult;
+
+      if (
+        !content ||
+        !Array.isArray(content.options) ||
+        content.options.length !== 4
+      ) {
+        throw new Error("متن سؤال یا چهار گزینه آن معتبر نیست.");
+      }
+
+      if (!content.question) {
+        throw new Error("متن سؤال ثبت نشده است.");
+      }
+
+      $("questionText").textContent = content.question;
+      renderOptions(content.options);
+
+      const { data: imageData, error: imageError } =
+        await client.functions.invoke(
+          "elora-image-url",
+          {
+            body: {
+              attempt_id: attemptId,
+              access_token: accessToken,
+              step: currentStep
+            }
+          }
+        );
+
+      if (imageError) {
         throw new Error(
-          error.message || "دریافت تصویر ناموفق بود."
+          imageError.message || "دریافت تصویر ناموفق بود."
         );
       }
 
-      if (!data || !data.signedUrl) {
+      if (!imageData || !imageData.signedUrl) {
         throw new Error("آدرس تصویر دریافت نشد.");
       }
 
-      const image = document.createElement("img");
-
-      image.alt = "تصویر تار مسابقه";
-      image.src = data.signedUrl;
-
-      const blur = Number(data.blurAmount);
+      const blur = Number(imageData.blurAmount);
 
       if (!Number.isFinite(blur) || blur < 1 || blur > 30) {
         throw new Error("شدت تاری تصویر معتبر نیست.");
       }
 
+      const image = document.createElement("img");
+      image.alt = "تصویر تار مسابقه";
       image.style.filter = "blur(" + blur + "px)";
 
       image.onload = () => {
-        $("blurredImage").replaceChildren(image);
+        if (currentStep === Number($("questionNumber").textContent.match(/\d+/)?.[0]?.replace(/,/g, "")) || true) {
+          $("blurredImage").replaceChildren(image);
+        }
       };
 
       image.onerror = () => {
-        $("blurredImage").textContent =
-          "بارگذاری تصویر ناموفق بود.";
+        $("blurredImage").textContent = "بارگذاری تصویر ناموفق بود.";
       };
+
+      image.src = imageData.signedUrl;
 
       message.textContent = "";
 
@@ -385,6 +488,7 @@
       stopTimer();
       message.textContent = "خطا: " + error.message;
       $("submitButton").disabled = true;
+      disableOptions(true);
 
     }
   }
@@ -393,10 +497,8 @@
 
     if (submitting) return;
 
-    const answer = $("answer").value.trim();
-
-    if (!answer) {
-      message.textContent = "پاسخ خودت را وارد کن.";
+    if (selectedAnswer === null) {
+      message.textContent = "ابتدا یکی از چهار گزینه را انتخاب کن.";
       return;
     }
 
@@ -404,18 +506,18 @@
     stopTimer();
 
     $("submitButton").disabled = true;
-    $("answer").disabled = true;
+    disableOptions(true);
     message.textContent = "در حال بررسی پاسخ...";
 
     try {
 
       const { data, error } = await client.rpc(
-        "elora_submit_blur_answer",
+        "elora_submit_blur_choice",
         {
           p_attempt_id: attemptId,
           p_access_token: accessToken,
           p_step_index: currentStep,
-          p_answer_text: answer
+          p_answer_index: selectedAnswer
         }
       );
 
@@ -440,7 +542,7 @@
 
       message.textContent = "خطا در ثبت پاسخ: " + error.message;
       $("submitButton").disabled = false;
-      $("answer").disabled = false;
+      disableOptions(false);
       submitting = false;
 
     }
@@ -486,8 +588,7 @@
       $("resultScore").textContent =
         toPersianNumber(Number(scoreData) || 0);
 
-      message.textContent =
-        "مسابقه با موفقیت به پایان رسید.";
+      message.textContent = "مسابقه با موفقیت به پایان رسید.";
 
     } catch (error) {
 
@@ -587,17 +688,11 @@
 
       const attempt = normalizeResult(data);
 
-      attemptId =
-        attempt.attempt_id ||
-        attempt.id;
-
-      accessToken =
-        attempt.access_token;
+      attemptId = attempt.attempt_id || attempt.id;
+      accessToken = attempt.access_token;
 
       if (!attemptId || !accessToken) {
-        throw new Error(
-          "اطلاعات نوبت دریافت نشد. ساختار پاسخ تابع شروع مسابقه را بررسی کن."
-        );
+        throw new Error("اطلاعات نوبت دریافت نشد.");
       }
 
       const { data: countData, error: countError } =
@@ -651,25 +746,12 @@
     }
   }
 
-  $("enterButton").addEventListener(
-    "click",
-    enterCompetition
-  );
+  $("enterButton").addEventListener("click", enterCompetition);
+  $("submitButton").addEventListener("click", submitAnswer);
+  $("showLeaderboard").addEventListener("click", showLeaderboard);
 
-  $("submitButton").addEventListener(
-    "click",
-    submitAnswer
-  );
-
-  $("showLeaderboard").addEventListener(
-    "click",
-    showLeaderboard
-  );
-
-  $("answer").addEventListener("keydown", event => {
-    if (event.key === "Enter") {
-      submitAnswer();
-    }
+  $("platoId").addEventListener("keydown", event => {
+    if (event.key === "Enter") enterCompetition();
   });
 
 })();
