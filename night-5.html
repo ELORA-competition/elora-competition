@@ -475,11 +475,20 @@ $("enterButton").addEventListener("click",async()=>{
       return;
     }
 
-    const {data:attemptData,error:attemptError} = await client
-      .from("elora_attempts")
-      .select("current_step")
-      .eq("id",attemptId)
-      .maybeSingle();
+    const {data:attemptStep,error:attemptError} = await client.rpc(
+  "elora_get_attempt_step",
+  {
+    p_attempt_id: attemptId,
+    p_access_token: accessToken
+  }
+);
+
+if(attemptError){
+  showMessage("خطا در دریافت وضعیت مسابقه: "+attemptError.message);
+  return;
+}
+
+currentStep = Number(attemptStep) || 1;
 
     if(attemptError){
       showMessage("خطا در دریافت وضعیت مسابقه: "+attemptError.message);
