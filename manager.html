@@ -491,8 +491,7 @@ function showFields(){
     ["multiple_choice","word_scramble","reverse_words"].includes(type) ? "block" : "none";
 
   $("optionsGroup").style.display =
-    ["multiple_choice","reverse_words","audio_guess","blurred_image","song_continuation"].includes(type) ? "block" : "none";
-
+    ["multiple_choice","reverse_words","audio_guess","song_continuation"].includes(type) ? "block" : "none";
   $("wordGroup").style.display = type === "word_scramble" ? "block" : "none";
   $("imageGroup").style.display = type === "image_puzzle" ? "block" : "none";
   $("blurGroup").style.display = type === "blurred_image" ? "block" : "none";
