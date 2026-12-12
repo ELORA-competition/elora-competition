@@ -460,6 +460,7 @@
     }
 
     
+
 async function handleTimeout() {
   if (busy || finished) return;
 
@@ -477,11 +478,8 @@ async function handleTimeout() {
       }
     );
 
-    message.style.color = "#e9d8a6";
-
     currentStep = Number(result.next_step);
 
-    // بررسی وجود سؤال بعدی
     const count = await rpc(
       "elora_get_question_count",
       {
@@ -491,17 +489,7 @@ async function handleTimeout() {
     );
 
     if (currentStep > Number(count)) {
-      finished = true;
       stopTimer();
-
-      challenge.style.display = "none";
-      entry.style.display = "none";
-      leaderboardSection.style.display = "block";
-
-      finalScore.textContent = "امتیاز از این سؤال: ۰";
-
-      message.textContent = "تایم شما تموم شد.";
-      busy = false;
 
       await rpc(
         "elora_complete_attempt",
@@ -511,6 +499,15 @@ async function handleTimeout() {
         }
       );
 
+      finished = true;
+      challenge.style.display = "none";
+      entry.style.display = "none";
+      leaderboardSection.style.display = "block";
+
+      finalScore.textContent = "امتیاز از این سؤال: ۰";
+      message.textContent = "تایم شما تموم شد.";
+
+      busy = false;
       return;
     }
 
@@ -521,8 +518,18 @@ async function handleTimeout() {
     setTimeout(loadQuestion, 1000);
 
   } catch (error) {
-    showError(error);
     busy = false;
+
+    if (
+      error.message &&
+      error.message.includes("زمان سؤال هنوز تمام نشده است")
+    ) {
+      message.textContent = "در حال ثبت پایان زمان...";
+      setTimeout(handleTimeout, 1000);
+      return;
+    }
+
+    showError(error);
   }
 }
 
