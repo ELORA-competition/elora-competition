@@ -54,6 +54,9 @@ input{
   display:flex;justify-content:space-between;
   padding:12px;border-bottom:1px solid #655532;
 }
+.leaderboard-section{
+  margin-top:22px;
+}
 </style>
 </head>
 
@@ -620,38 +623,76 @@ async function finishAttempt(){
 }
 
 $("leaderboardButton").addEventListener("click",async()=>{
+  const button = $("leaderboardButton");
   const container = $("leaderboard");
+
+  button.disabled = true;
   container.textContent = "در حال دریافت جدول رتبه‌بندی...";
 
-  const {data,error} = await supabase.rpc("elora_get_leaderboard",{
-    p_day:7
-  });
+  try {
+    const {data:nightData,error:nightError} = await supabase.rpc(
+      "elora_get_leaderboard",
+      {p_day:7}
+    );
 
-  if(error){
+    if(nightError) throw nightError;
+
+    const {data:overallData,error:overallError} = await supabase.rpc(
+      "elora_get_overall_leaderboard",
+      {p_up_to_day:7}
+    );
+
+    if(overallError) throw overallError;
+
+    container.replaceChildren();
+
+    function renderSection(title,data){
+      const section = document.createElement("div");
+      section.className = "leaderboard-section";
+
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      section.appendChild(heading);
+
+      if(!data || data.length===0){
+        const empty = document.createElement("p");
+        empty.textContent = "هنوز رتبه‌ای ثبت نشده است.";
+        section.appendChild(empty);
+        container.appendChild(section);
+        return;
+      }
+
+      data.forEach((row,index)=>{
+        const item = document.createElement("div");
+        item.className = "leaderboard-row";
+
+        const name = document.createElement("span");
+        name.textContent =
+          (row.rank || index+1)+". "+row.display_id;
+
+        const score = document.createElement("strong");
+        score.textContent =
+          Number(row.total_points ?? 0)+" امتیاز";
+
+        item.append(name,score);
+        section.appendChild(item);
+      });
+
+      container.appendChild(section);
+    }
+
+    renderSection("رتبه‌بندی شب هفتم",nightData);
+
+    renderSection(
+      "رتبه‌بندی کلی تا پایان شب هفتم",
+      overallData
+    );
+
+  } catch(error) {
     container.textContent = "خطا: "+error.message;
-    return;
+  } finally {
+    button.disabled = false;
   }
-
-  container.replaceChildren();
-
-  if(!data || data.length===0){
-    container.textContent = "هنوز رتبه‌ای ثبت نشده است.";
-    return;
-  }
-
-  data.forEach((row,index)=>{
-    const item = document.createElement("div");
-    item.className = "leaderboard-row";
-
-    const name = document.createElement("span");
-    name.textContent = (row.rank || index+1)+". "+row.display_id;
-
-    const score = document.createElement("strong");
-    score.textContent = Number(row.total_points ?? 0)+" امتیاز";
-
-    item.append(name,score);
-    container.appendChild(item);
-  });
 });
 
 $("joinButton").addEventListener("click",startAttempt);
