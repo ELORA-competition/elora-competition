@@ -608,53 +608,56 @@
       target.appendChild(table);
     }
 
-    async function showLeaderboard() {
-      if (busy) return;
+    
+async function showLeaderboard() {
+  if (busy) return;
 
-      leaderboardButton.disabled = true;
-      leaderboardButton.textContent =
-        "در حال دریافت رتبه‌ها...";
+  leaderboardButton.disabled = true;
+  leaderboardButton.textContent =
+    "در حال دریافت رتبه‌ها...";
 
-      message.textContent = "";
+  message.textContent = "";
 
-      try {
-        const nightRows = await rpc(
-          "elora_get_leaderboard",
-          { p_day: 3 }
-        );
+  try {
+    // رتبه‌بندی اختصاصی شب سوم
+    const nightRows = await rpc(
+      "elora_get_leaderboard",
+      { p_day: 3 }
+    );
 
-        const overallRows = await rpc(
-          "elora_get_leaderboard",
-          { p_day: null }
-        );
+    // رتبه‌بندی کلی: مجموع شب‌های اول، دوم و سوم
+    const overallRows = await rpc(
+      "elora_get_overall_leaderboard",
+      { p_up_to_day: 3 }
+    );
 
-        renderRanking(
-          document.getElementById("nightRanking"),
-          nightRows
-        );
+    renderRanking(
+      document.getElementById("nightRanking"),
+      nightRows
+    );
 
-        renderRanking(
-          document.getElementById("overallRanking"),
-          overallRows
-        );
+    renderRanking(
+      document.getElementById("overallRanking"),
+      overallRows
+    );
 
-        leaderboardBox.style.display = "block";
+    leaderboardBox.style.display = "block";
 
-        leaderboardButton.textContent =
-          "به‌روزرسانی رتبه‌بندی";
+    leaderboardButton.textContent =
+      "به‌روزرسانی رتبه‌بندی";
 
-      } catch (error) {
-        message.textContent =
-          "دریافت رتبه‌بندی ناموفق بود: " +
-          (error.message || "خطای نامشخص");
+  } catch (error) {
+    message.textContent =
+      "دریافت رتبه‌بندی ناموفق بود: " +
+      (error.message || "خطای نامشخص");
 
-        leaderboardButton.textContent =
-          "تلاش دوباره برای دریافت رتبه‌بندی";
+    leaderboardButton.textContent =
+      "تلاش دوباره برای دریافت رتبه‌بندی";
 
-      } finally {
-        leaderboardButton.disabled = false;
-      }
-    }
+  } finally {
+    leaderboardButton.disabled = false;
+  }
+}
 
     async function enterChallenge() {
       if (!client || busy) return;
