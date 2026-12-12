@@ -6,16 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ELORA | شب دوم</title>
   <link rel="stylesheet" href="styles.css">
+
   <style>
     .game-box {
-      max-width: 550px;
-      margin: 50px auto;
+      max-width: 600px;
+      margin: 40px auto;
       padding: 25px;
       background: #151e39;
       border: 1px solid #b99a50;
       border-radius: 18px;
       text-align: center;
     }
+
     .game-box input,
     .game-box button {
       width: 100%;
@@ -25,29 +27,105 @@
       font: inherit;
       box-sizing: border-box;
     }
+
     .game-box input {
       background: #080d20;
       color: white;
       border: 1px solid #655532;
     }
+
     .game-box button {
       background: #d9b866;
+      color: #151e39;
       border: 0;
       cursor: pointer;
       font-weight: bold;
     }
+
     .game-box button:disabled {
       opacity: .5;
       cursor: not-allowed;
     }
-    #challenge { display: none; }
-    #message { color: #e9d8a6; }
-    #options { margin-top: 20px; }
-    #options button { display: block; }
-    #timer { font-size: 20px; }
-    .result { color: #e9d8a6; }
+
+    #challenge,
+    #leaderboardSection {
+      display: none;
+    }
+
+    #message {
+      color: #e9d8a6;
+      min-height: 25px;
+    }
+
+    #options {
+      margin-top: 20px;
+    }
+
+    #options button {
+      display: block;
+      background: #263354;
+      color: white;
+      border: 1px solid #b99a50;
+    }
+
+    #options button:hover:not(:disabled) {
+      background: #39496d;
+    }
+
+    #timer {
+      font-size: 20px;
+      color: #e9d8a6;
+    }
+
+    .final-score {
+      color: #d9b866;
+      font-size: 30px;
+      font-weight: bold;
+      margin: 20px 0;
+    }
+
+    .ranking-box {
+      margin-top: 25px;
+      padding: 15px;
+      background: #080d20;
+      border: 1px solid #655532;
+      border-radius: 12px;
+      overflow-x: auto;
+    }
+
+    .ranking-box h3 {
+      color: #d9b866;
+    }
+
+    .ranking-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+      color: white;
+    }
+
+    .ranking-table th,
+    .ranking-table td {
+      padding: 11px 6px;
+      border-bottom: 1px solid #39496d;
+      text-align: center;
+    }
+
+    .ranking-table th {
+      color: #d9b866;
+    }
+
+    .ranking-table tr:first-child td {
+      color: #d9b866;
+    }
+
+    .ranking-note {
+      color: #c5c9d5;
+      font-size: 13px;
+    }
   </style>
 </head>
+
 <body>
   <header class="topbar">
     <a class="brand" href="index.html">☾ ELORA</a>
@@ -55,11 +133,17 @@
   </header>
 
   <main class="game-box">
+
     <h1>شب دوم | سؤالات چهارگزینه‌ای</h1>
     <p>به سؤال‌ها پاسخ بده و امتیاز بگیر.</p>
 
     <section id="entry">
-      <input id="platoId" maxlength="32" placeholder="شناسه Plato">
+      <input
+        id="platoId"
+        maxlength="32"
+        placeholder="شناسه Plato"
+        autocomplete="off"
+      >
       <button id="enterButton">ورود به مسابقه</button>
     </section>
 
@@ -69,7 +153,36 @@
       <div id="options"></div>
     </section>
 
+    <section id="leaderboardSection">
+      <h2>مسابقه به پایان رسید!</h2>
+
+      <div class="final-score" id="finalScore"></div>
+
+      <button id="leaderboardButton">
+        نمایش رتبه‌بندی
+      </button>
+
+      <div id="leaderboardBox" style="display:none;">
+
+        <div class="ranking-box">
+          <h3>رتبه‌بندی شب دوم</h3>
+          <div id="nightRanking"></div>
+        </div>
+
+        <div class="ranking-box">
+          <h3>رتبه‌بندی کلی ELORA</h3>
+          <div id="overallRanking"></div>
+        </div>
+
+        <p class="ranking-note">
+          برای مشاهده امتیازهای جدید، دکمه به‌روزرسانی را بزن.
+        </p>
+
+      </div>
+    </section>
+
     <p id="message" aria-live="polite"></p>
+
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -85,6 +198,18 @@
     const question = document.getElementById("question");
     const optionsBox = document.getElementById("options");
     const enterButton = document.getElementById("enterButton");
+
+    const leaderboardSection =
+      document.getElementById("leaderboardSection");
+
+    const leaderboardButton =
+      document.getElementById("leaderboardButton");
+
+    const leaderboardBox =
+      document.getElementById("leaderboardBox");
+
+    const finalScore =
+      document.getElementById("finalScore");
 
     let client = null;
     let attemptId = null;
@@ -126,8 +251,11 @@
 
       if (errorText.includes("مسابقه فعال نیست")) {
         message.textContent = "مسابقه هنوز شروع نشده است.";
-      } else if (errorText.includes("مهلت شرکت تمام شده است")) {
-        message.textContent = "مهلت شرکت در مسابقه تمام شده است.";
+      } else if (
+        errorText.includes("مهلت شرکت تمام شده است")
+      ) {
+        message.textContent =
+          "مهلت شرکت در مسابقه تمام شده است.";
       } else if (
         errorText.includes("JWT") ||
         errorText.includes("permission denied")
@@ -191,10 +319,13 @@
       message.textContent = "در حال بارگذاری سؤال...";
 
       try {
-        const count = await rpc("elora_get_question_count", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken
-        });
+        const count = await rpc(
+          "elora_get_question_count",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken
+          }
+        );
 
         if (currentStep > Number(count)) {
           busy = false;
@@ -202,17 +333,23 @@
           return;
         }
 
-        const started = await rpc("elora_start_question", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken,
-          p_step: currentStep
-        });
+        const started = await rpc(
+          "elora_start_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
 
-        const data = await rpc("elora_get_current_question", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken,
-          p_step: currentStep
-        });
+        const data = await rpc(
+          "elora_get_current_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
 
         if (
           !data ||
@@ -262,12 +399,15 @@
       });
 
       try {
-        const result = await rpc("elora_submit_answer", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken,
-          p_step_index: currentStep,
-          p_answer_index: index
-        });
+        const result = await rpc(
+          "elora_submit_answer",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step_index: currentStep,
+            p_answer_index: index
+          }
+        );
 
         message.style.color = "#e9d8a6";
 
@@ -279,9 +419,7 @@
 
         busy = false;
 
-        setTimeout(() => {
-          loadQuestion();
-        }, 900);
+        setTimeout(loadQuestion, 900);
 
       } catch (error) {
         showError(error);
@@ -299,11 +437,14 @@
       });
 
       try {
-        const result = await rpc("elora_timeout_question", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken,
-          p_step: currentStep
-        });
+        const result = await rpc(
+          "elora_timeout_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
 
         message.style.color = "#e9d8a6";
         message.textContent =
@@ -313,9 +454,7 @@
 
         busy = false;
 
-        setTimeout(() => {
-          loadQuestion();
-        }, 900);
+        setTimeout(loadQuestion, 900);
 
       } catch (error) {
         showError(error);
@@ -327,22 +466,116 @@
       stopTimer();
 
       try {
-        const result = await rpc("elora_complete_attempt", {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken
-        });
+        const result = await rpc(
+          "elora_complete_attempt",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken
+          }
+        );
 
         finished = true;
 
-        question.textContent = "مسابقه به پایان رسید!";
-        optionsBox.innerHTML = "";
-        timer.textContent = "";
+        challenge.style.display = "none";
+        leaderboardSection.style.display = "block";
+
+        finalScore.textContent =
+          "امتیاز نهایی: " + result.total_points;
 
         message.textContent =
-          "امتیاز نهایی: " + result.total_points;
+          "مسابقه با موفقیت به پایان رسید.";
 
       } catch (error) {
         showError(error);
+      }
+    }
+
+    function renderRanking(target, rows) {
+      target.innerHTML = "";
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        target.textContent =
+          "هنوز رتبه‌ای ثبت نشده است.";
+        return;
+      }
+
+      const table = document.createElement("table");
+      table.className = "ranking-table";
+
+      const header = document.createElement("tr");
+
+      ["رتبه", "شناسه Plato", "امتیاز"].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        header.appendChild(th);
+      });
+
+      table.appendChild(header);
+
+      rows.forEach(row => {
+        const tr = document.createElement("tr");
+
+        [
+          row.rank,
+          row.display_id,
+          row.total_points
+        ].forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+
+        table.appendChild(tr);
+      });
+
+      target.appendChild(table);
+    }
+
+    async function showLeaderboard() {
+      if (busy) return;
+
+      leaderboardButton.disabled = true;
+      leaderboardButton.textContent =
+        "در حال دریافت رتبه‌ها...";
+
+      message.textContent = "";
+
+      try {
+        const nightRows = await rpc(
+          "elora_get_leaderboard",
+          { p_day: 2 }
+        );
+
+        const overallRows = await rpc(
+          "elora_get_leaderboard",
+          { p_day: null }
+        );
+
+        renderRanking(
+          document.getElementById("nightRanking"),
+          nightRows
+        );
+
+        renderRanking(
+          document.getElementById("overallRanking"),
+          overallRows
+        );
+
+        leaderboardBox.style.display = "block";
+
+        leaderboardButton.textContent =
+          "به‌روزرسانی رتبه‌بندی";
+
+      } catch (error) {
+        message.textContent =
+          "دریافت رتبه‌بندی ناموفق بود: " +
+          (error.message || "خطای نامشخص");
+
+        leaderboardButton.textContent =
+          "تلاش دوباره برای دریافت رتبه‌بندی";
+
+      } finally {
+        leaderboardButton.disabled = false;
       }
     }
 
@@ -363,16 +596,21 @@
       message.textContent = "در حال بررسی مسابقه...";
 
       try {
-        const result = await rpc("elora_start_attempt", {
-          p_plato_id: id,
-          p_day: 2
-        });
+        const result = await rpc(
+          "elora_start_attempt",
+          {
+            p_plato_id: id,
+            p_day: 2
+          }
+        );
 
         attemptId = result.attempt_id;
         accessToken = result.access_token;
 
         if (!attemptId || !accessToken) {
-          throw new Error("اطلاعات ورود کامل دریافت نشد.");
+          throw new Error(
+            "اطلاعات ورود کامل دریافت نشد."
+          );
         }
 
         currentStep = Number(result.current_step);
@@ -391,7 +629,16 @@
       }
     }
 
-    enterButton.addEventListener("click", enterChallenge);
+    enterButton.addEventListener(
+      "click",
+      enterChallenge
+    );
+
+    leaderboardButton.addEventListener(
+      "click",
+      showLeaderboard
+    );
+
   </script>
 </body>
 </html>
