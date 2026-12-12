@@ -149,7 +149,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <img id="imagePreview" class="preview-image" style="display:none" alt="پیش‌نمایش تصویر پازل">
 </div>
 
-<div id="blurGroup" class="field-group" style="display:none">
+  <div id="blurGroup" class="field-group" style="display:none">
   <h3>تنظیم تصویر تار شب ششم</h3>
 
   <label>مسیر تصویر</label>
@@ -158,13 +158,9 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <label>شدت تاری</label>
   <input id="blurAmount" type="number" min="1" max="30" value="8">
 
-  <label>متن سؤال مخصوص این تصویر</label>
-  <textarea id="blurQuestion" placeholder="مثلاً نام حیوان داخل تصویر را حدس بزن"></textarea>
-
-  <label>پاسخ صحیح تصویر</label>
-  <input id="blurCorrectWord" type="text" placeholder="مثلاً اردک">
-
-  <p class="hint">چهار گزینه این سؤال را در بخش گزینه‌های پاسخ وارد کن.</p>
+  <label>متن سؤال</label>
+  <textarea id="blurQuestion"
+    placeholder="مثلاً کدام حیوان در تصویر دیده می‌شود؟"></textarea>
 </div>
 
 <div id="audioGroup" class="field-group" style="display:none">
@@ -603,55 +599,48 @@ $("saveContent").addEventListener("click",async()=>{
     answer = {};
   }
 
-  else if(type === "blurred_image"){
-    const path = $("blurImagePath").value.trim();
-    const blur = Number($("blurAmount").value);
-    const blurQuestion = $("blurQuestion").value.trim();
-    const correctWord = $("blurCorrectWord").value.trim();
-    const checked = validateOptions();
+ else if(type === "blurred_image"){
+  const path = $("blurImagePath").value.trim();
+  const blur = Number($("blurAmount").value);
+  const blurQuestion = $("blurQuestion").value.trim();
+  const checked = validateOptions();
 
-    if(day !== 6){
-      $("contentMessage").textContent = "تصویر تار فقط برای شب ششم فعال است.";
-      return;
-    }
-
-    if(!path){
-      $("contentMessage").textContent = "تصویر را بارگذاری کن.";
-      return;
-    }
-
-    if(!Number.isInteger(blur) || blur < 1 || blur > 30){
-      $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
-      return;
-    }
-
-    if(!blurQuestion){
-      $("contentMessage").textContent = "متن سؤال را وارد کن.";
-      return;
-    }
-
-    if(!correctWord){
-      $("contentMessage").textContent = "پاسخ صحیح تصویر را وارد کن.";
-      return;
-    }
-
-    if(!checked.valid){
-      $("contentMessage").textContent = checked.message;
-      return;
-    }
-
-    content = {
-      image_path:path,
-      blur_amount:blur,
-      question:blurQuestion,
-      options:checked.options
-    };
-
-    answer = {
-      correct_index:Number($("correctOption").value)
-    };
+  if(day !== 6){
+    $("contentMessage").textContent = "تصویر تار فقط برای شب ششم است.";
+    return;
   }
 
+  if(!path){
+    $("contentMessage").textContent = "تصویر را بارگذاری کن.";
+    return;
+  }
+
+  if(!Number.isInteger(blur) || blur < 1 || blur > 30){
+    $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
+    return;
+  }
+
+  if(!blurQuestion){
+    $("contentMessage").textContent = "متن سؤال را وارد کن.";
+    return;
+  }
+
+  if(!checked.valid){
+    $("contentMessage").textContent = checked.message;
+    return;
+  }
+
+  content = {
+    image_path: path,
+    blur_amount: blur,
+    question: blurQuestion,
+    options: checked.options
+  };
+
+  answer = {
+    correct_index: Number($("correctOption").value)
+  };
+}
   else if(type === "song_continuation"){
     const path = $("audioPath").value.trim();
     const start = Number($("audioStart").value);
