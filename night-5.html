@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -111,7 +112,7 @@ let accessToken = null;
 let currentStep = 1;
 let questionCount = 0;
 let selectedIndex = null;
-let deadline = null;
+let answerDeadlinePerf = null;
 let timerInterval = null;
 let submitting = false;
 let finished = false;
@@ -127,17 +128,19 @@ function stopTimer(){
   }
 }
 
-function startTimer(seconds){
+function startTimer(){
   stopTimer();
 
-  deadline = Date.now() + seconds * 1000;
-
   function tick(){
+    if(answerDeadlinePerf === null) return;
+
     const remaining = Math.max(
-      0,Math.ceil((deadline-Date.now())/1000)
+      0,
+      Math.ceil((answerDeadlinePerf - performance.now()) / 1000)
     );
 
-    $("timer").textContent = "زمان باقی‌مانده: "+remaining+" ثانیه";
+    $("timer").textContent =
+      "زمان باقی‌مانده: " + remaining + " ثانیه";
 
     if(remaining <= 0){
       stopTimer();
@@ -146,48 +149,56 @@ function startTimer(seconds){
   }
 
   tick();
-  timerInterval = setInterval(tick,250);
+  timerInterval = setInterval(tick,100);
 }
 
 async function startQuestionTimer(){
-  const {error} = await client.rpc("elora_start_question",{
+  const {data,error} = await client.rpc("elora_start_question",{
     p_attempt_id:attemptId,
     p_access_token:accessToken,
     p_step:currentStep
   });
 
   if(error){
-    showMessage("خطا در شروع زمان سؤال: "+error.message);
+    showMessage("خطا در شروع زمان سؤال: " + error.message);
     return false;
   }
 
-  const {data,error:timeError} = await client.rpc(
-  "elora_get_question_time",
-  {p_day:5,p_step:currentStep}
-);
+  const startedAtPerf = performance.now();
+  const remainingSeconds = Number(data?.remaining_seconds);
 
-  if(timeError){
-    showMessage("خطا در دریافت زمان سؤال: "+timeError.message);
+  if(!Number.isFinite(remainingSeconds) || remainingSeconds < 0){
+    showMessage("زمان دریافتی از سرور معتبر نیست.");
     return false;
   }
 
-  startTimer(Number(data) || 30);
+  answerDeadlinePerf =
+    startedAtPerf + remainingSeconds * 1000;
+
   return true;
 }
 
 async function loadQuestion(){
   if(finished) return;
 
-if(currentStep > questionCount){
-  await finishAttempt();
-  return;
-}
+  if(currentStep > questionCount){
+    await finishAttempt();
+    return;
+  }
 
-submitting = false;
+  submitting = false;
   selectedIndex = null;
+  answerDeadlinePerf = null;
+
   $("submitButton").disabled = true;
   $("options").replaceChildren();
+  $("timer").textContent = "در حال شروع زمان سؤال...";
   showMessage("در حال دریافت سؤال...");
+
+  // ابتدا تایمر را از سمت سرور شروع می‌کنیم.
+  const timerStarted = await startQuestionTimer();
+
+  if(!timerStarted) return;
 
   const {data,error} = await client.rpc(
     "elora_get_current_question",
@@ -199,7 +210,7 @@ submitting = false;
   );
 
   if(error){
-    showMessage("خطا در دریافت سؤال: "+error.message);
+    showMessage("خطا در دریافت سؤال: " + error.message);
     return;
   }
 
@@ -218,7 +229,7 @@ submitting = false;
   }
 
   $("questionNumber").textContent =
-    "سؤال "+currentStep+" از "+questionCount;
+    "سؤال " + currentStep + " از " + questionCount;
 
   $("questionText").textContent = content.question;
 
@@ -227,7 +238,7 @@ submitting = false;
     button.type = "button";
     button.className = "option-button";
     button.textContent =
-      String.fromCharCode(65+index)+" ـ "+option;
+      String.fromCharCode(65+index) + " ـ " + option;
 
     button.addEventListener("click",()=>{
       if(submitting || finished) return;
@@ -249,7 +260,9 @@ submitting = false;
   $("challenge").style.display = "block";
   showMessage("");
 
-  await startQuestionTimer();
+  // زمان از لحظه شروع سروری محاسبه شده؛
+  // زمان دریافت سؤال نیز از آن کم می‌شود.
+  startTimer();
 }
 
 async function submitAnswer(){
@@ -271,10 +284,19 @@ async function submitAnswer(){
 
   if(error){
     submitting = false;
-    showMessage("خطا در ثبت پاسخ: "+error.message);
+    showMessage("خطا در ثبت پاسخ: " + error.message);
+
+    if(answerDeadlinePerf !== null &&
+       performance.now() < answerDeadlinePerf){
+      startTimer();
+      $("submitButton").disabled = selectedIndex === null;
+    }else{
+      timeoutQuestion();
+    }
     return;
   }
 
+  answerDeadlinePerf = null;
   currentStep++;
 
   if(data && data.is_correct){
@@ -312,10 +334,11 @@ async function timeoutQuestion(){
     }
 
     submitting = false;
-    showMessage("خطا در پایان زمان سؤال: "+error.message);
+    showMessage("خطا در پایان زمان سؤال: " + error.message);
     return;
   }
 
+  answerDeadlinePerf = null;
   currentStep++;
   setTimeout(loadQuestion,700);
 }
@@ -328,7 +351,7 @@ async function loadLeaderboards(){
 
   if(nightError){
     $("nightLeaderboard").textContent =
-      "خطا در دریافت رتبه‌بندی: "+nightError.message;
+      "خطا در دریافت رتبه‌بندی: " + nightError.message;
   }else{
     renderLeaderboard($("nightLeaderboard"),nightData);
   }
@@ -340,7 +363,7 @@ async function loadLeaderboards(){
 
   if(overallError){
     $("overallLeaderboard").textContent =
-      "خطا در دریافت رتبه‌بندی: "+overallError.message;
+      "خطا در دریافت رتبه‌بندی: " + overallError.message;
   }else{
     renderLeaderboard($("overallLeaderboard"),overallData);
   }
@@ -349,7 +372,7 @@ async function loadLeaderboards(){
 function renderLeaderboard(container,data){
   container.replaceChildren();
 
-  if(!data || data.length===0){
+  if(!data || data.length === 0){
     container.textContent = "هنوز رتبه‌بندی ثبت نشده است.";
     return;
   }
@@ -370,9 +393,13 @@ function renderLeaderboard(container,data){
   data.forEach(item=>{
     const row = document.createElement("tr");
 
-    [item.rank,item.display_id,item.points].forEach(value=>{
+    [
+      item.rank,
+      item.display_id,
+      item.total_points
+    ].forEach(value=>{
       const td = document.createElement("td");
-      td.textContent = value;
+      td.textContent = value ?? 0;
       row.appendChild(td);
     });
 
@@ -387,6 +414,8 @@ async function finishAttempt(){
 
   finished = true;
   stopTimer();
+  answerDeadlinePerf = null;
+
   $("challenge").style.display = "none";
   showMessage("در حال ثبت پایان مسابقه...");
 
@@ -399,25 +428,26 @@ async function finishAttempt(){
   );
 
   if(error){
-    showMessage("خطا در پایان مسابقه: "+error.message);
+    showMessage("خطا در پایان مسابقه: " + error.message);
+    finished = false;
     return;
   }
 
   const {data:scoreData,error:scoreError} = await client.rpc(
-  "elora_get_attempt_score",
-  {
-    p_attempt_id: attemptId,
-    p_access_token: accessToken
+    "elora_get_attempt_score",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(scoreError){
+    showMessage("خطا در دریافت امتیاز: " + scoreError.message);
+    return;
   }
-);
 
-if(scoreError){
-  showMessage("خطا در دریافت امتیاز: "+scoreError.message);
-  return;
-}
-
-$("finalScore").textContent =
-  "امتیاز نهایی: "+Number(scoreData || 0);
+  $("finalScore").textContent =
+    "امتیاز نهایی: " + Number(scoreData || 0);
 
   $("resultBox").style.display = "block";
   $("showLeaderboardButton").style.display = "block";
@@ -471,34 +501,27 @@ $("enterButton").addEventListener("click",async()=>{
     );
 
     if(countError){
-      showMessage("خطا در دریافت تعداد سؤال‌ها: "+countError.message);
+      showMessage("خطا در دریافت تعداد سؤال‌ها: " + countError.message);
       return;
     }
 
     questionCount = Number(countData);
 
-    if(!questionCount || questionCount<1){
+    if(!questionCount || questionCount < 1){
       showMessage("هنوز سؤالی برای شب پنجم ثبت نشده است.");
       return;
     }
 
     const {data:attemptStep,error:attemptError} = await client.rpc(
-  "elora_get_attempt_step",
-  {
-    p_attempt_id: attemptId,
-    p_access_token: accessToken
-  }
-);
-
-if(attemptError){
-  showMessage("خطا در دریافت وضعیت مسابقه: "+attemptError.message);
-  return;
-}
-
-currentStep = Number(attemptStep) || 1;
+      "elora_get_attempt_step",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
 
     if(attemptError){
-      showMessage("خطا در دریافت وضعیت مسابقه: "+attemptError.message);
+      showMessage("خطا در دریافت وضعیت مسابقه: " + attemptError.message);
       return;
     }
 
@@ -507,14 +530,14 @@ currentStep = Number(attemptStep) || 1;
     $("entry").style.display = "none";
     $("challenge").style.display = "block";
 
-    if(currentStep>questionCount){
+    if(currentStep > questionCount){
       await finishAttempt();
     }else{
       await loadQuestion();
     }
 
   }catch(error){
-    showMessage("خطای غیرمنتظره: "+error.message);
+    showMessage("خطای غیرمنتظره: " + error.message);
   }finally{
     $("enterButton").disabled = false;
   }
