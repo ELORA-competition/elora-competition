@@ -512,13 +512,13 @@ async function handleTimeout(){
     "زمان این سؤال تمام شد. در حال ثبت...";
 
   const {error} = await rpc(
-    "elora_timeout_question",
-    {
-      p_attempt_id:attemptId,
-      p_access_token:accessToken,
-      p_step_index:currentStep
-    }
-  );
+  "elora_timeout_question",
+  {
+    p_attempt_id:attemptId,
+    p_access_token:accessToken,
+    p_step:currentStep
+  }
+);
 
   if(error){
     busy = false;
