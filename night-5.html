@@ -403,19 +403,21 @@ async function finishAttempt(){
     return;
   }
 
-  const {data:scoreData,error:scoreError} = await client
-    .from("elora_attempts")
-    .select("score")
-    .eq("id",attemptId)
-    .maybeSingle();
-
-  if(scoreError){
-    showMessage("مسابقه پایان یافت، اما دریافت امتیاز ممکن نشد.");
-    return;
+  const {data:scoreData,error:scoreError} = await client.rpc(
+  "elora_get_attempt_score",
+  {
+    p_attempt_id: attemptId,
+    p_access_token: accessToken
   }
+);
 
-  $("finalScore").textContent =
-    "امتیاز نهایی: "+Number(scoreData.score || 0);
+if(scoreError){
+  showMessage("خطا در دریافت امتیاز: "+scoreError.message);
+  return;
+}
+
+$("finalScore").textContent =
+  "امتیاز نهایی: "+Number(scoreData || 0);
 
   $("resultBox").style.display = "block";
   $("showLeaderboardButton").style.display = "block";
