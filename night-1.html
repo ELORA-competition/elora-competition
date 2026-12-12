@@ -662,46 +662,46 @@
       target.appendChild(table);
     }
 
-    async function showLeaderboard() {
-      if (busy) return;
+    
+async function showLeaderboard() {
+  if (busy) return;
 
-      leaderboardButton.disabled = true;
-      leaderboardButton.textContent =
-        "در حال دریافت رتبه‌ها...";
+  leaderboardButton.disabled = true;
+  leaderboardButton.textContent = "در حال دریافت رتبه‌ها...";
+  message.textContent = "";
 
-      message.textContent = "";
+  try {
+    // رتبه‌بندی مخصوص شب اول
+    const nightRows = await rpc(
+      "elora_get_leaderboard",
+      { p_day: 1 }
+    );
 
-      try {
-        const nightRows = await rpc(
-          "elora_get_leaderboard",
-          { p_day: 1 }
-        );
+    // رتبه‌بندی کلی تا پایان شب اول
+    const overallRows = await rpc(
+      "elora_get_overall_leaderboard",
+      { p_up_to_day: 1 }
+    );
 
-        const overallRows = await rpc(
-          "elora_get_leaderboard",
-          { p_day: null }
-        );
+    renderRanking($("nightRanking"), nightRows);
+    renderRanking($("overallRanking"), overallRows);
 
-        renderRanking($("nightRanking"), nightRows);
-        renderRanking($("overallRanking"), overallRows);
+    leaderboardBox.style.display = "block";
+    leaderboardButton.textContent = "به‌روزرسانی رتبه‌بندی";
 
-        leaderboardBox.style.display = "block";
+  } catch (error) {
+    message.textContent =
+      "دریافت رتبه‌بندی ناموفق بود: " +
+      (error.message || "خطای نامشخص");
 
-        leaderboardButton.textContent =
-          "به‌روزرسانی رتبه‌بندی";
+    leaderboardButton.textContent =
+      "تلاش دوباره برای دریافت رتبه‌بندی";
 
-      } catch (error) {
-        message.textContent =
-          "دریافت رتبه‌بندی ناموفق بود: " +
-          (error.message || "خطای نامشخص");
+  } finally {
+    leaderboardButton.disabled = false;
+  }
+}
 
-        leaderboardButton.textContent =
-          "تلاش دوباره برای دریافت رتبه‌بندی";
-
-      } finally {
-        leaderboardButton.disabled = false;
-      }
-    }
 
     async function enterChallenge() {
       if (!client || busy) return;
