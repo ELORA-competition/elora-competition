@@ -40,6 +40,12 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   display:block;max-width:100%;max-height:260px;
   margin:12px auto;border-radius:10px;
 }
+.editing-banner{
+  display:none;background:#293b61;border:1px solid #d9b866;
+  padding:12px;border-radius:10px;margin:12px 0;
+}
+.cancel-button{background:#777;color:white}
+.danger-button{background:#a94444;color:white}
 </style>
 </head>
 
@@ -78,8 +84,14 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <button id="refreshQuestions" type="button">تازه‌سازی فهرست سؤال‌ها</button>
 </div>
 
-<div class="card">
-<h2>ثبت سؤال مسابقه</h2>
+<div class="card" id="editorCard">
+<h2>ثبت یا ویرایش سؤال مسابقه</h2>
+
+<div id="editingBanner" class="editing-banner">
+  <strong>حالت ویرایش فعال است.</strong>
+  <p id="editingText"></p>
+  <button id="cancelEdit" type="button" class="cancel-button">لغو ویرایش</button>
+</div>
 
 <label>شب مسابقه</label>
 <select id="day">
@@ -96,7 +108,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <div>
     <label>شماره سؤال</label>
     <input id="step" type="number" min="1" value="1">
-    <small>شماره بعدی خودکار تنظیم می‌شود.</small>
+    <small>در حالت ویرایش، شماره سؤال ثابت می‌ماند.</small>
   </div>
   <div>
     <label>زمان پاسخ (ثانیه)</label>
@@ -128,8 +140,10 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <label>گزینه D</label><input id="optionD" placeholder="گزینه D">
   <label>پاسخ صحیح</label>
   <select id="correctOption">
-    <option value="0">A</option><option value="1">B</option>
-    <option value="2">C</option><option value="3">D</option>
+    <option value="0">A</option>
+    <option value="1">B</option>
+    <option value="2">C</option>
+    <option value="3">D</option>
   </select>
 </div>
 
@@ -141,7 +155,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 
 <div id="imageGroup" class="field-group" style="display:none">
   <h3>تنظیم پازل تصویری شب چهارم</h3>
-  <p class="hint">تصویر را از قسمت بارگذاری فایل انتخاب کن. سیستم آن را به ۱۶ قطعه تقسیم می‌کند.</p>
+  <p class="hint">تصویر را از قسمت بارگذاری رسانه انتخاب کن.</p>
   <input id="imagePath" type="hidden">
   <label>تعداد قطعات</label>
   <input value="۱۶ قطعه (۴ × ۴)" disabled>
@@ -149,18 +163,14 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <img id="imagePreview" class="preview-image" style="display:none" alt="پیش‌نمایش تصویر پازل">
 </div>
 
-  <div id="blurGroup" class="field-group" style="display:none">
+<div id="blurGroup" class="field-group" style="display:none">
   <h3>تنظیم تصویر تار شب ششم</h3>
-
   <label>مسیر تصویر</label>
   <input id="blurImagePath" placeholder="مسیر تصویر در elora-media" readonly>
-
   <label>شدت تاری</label>
   <input id="blurAmount" type="number" min="1" max="30" value="8">
-
   <label>متن سؤال</label>
-  <textarea id="blurQuestion"
-    placeholder="مثلاً کدام حیوان در تصویر دیده می‌شود؟"></textarea>
+  <textarea id="blurQuestion" placeholder="مثلاً کدام حیوان در تصویر دیده می‌شود؟"></textarea>
 </div>
 
 <div id="audioGroup" class="field-group" style="display:none">
@@ -215,8 +225,30 @@ const client = window.supabase.createClient(
 );
 
 let previewUrl = null;
+let editingStep = null;
+let editingDay = null;
+let editingType = null;
+
+const typeNames = {
+  multiple_choice:"سؤال چهارگزینه‌ای",
+  audio_guess:"حدس خواننده از کلیپ صوتی",
+  word_scramble:"جورچین کلمات",
+  image_puzzle:"پازل تصویری",
+  blurred_image:"حدس تصویر تار",
+  song_continuation:"حدس ادامه آهنگ"
+};
+
+function addText(parent,tag,text,className){
+  const element = document.createElement(tag);
+  element.textContent = text;
+  if(className) element.className = className;
+  parent.appendChild(element);
+  return element;
+}
 
 async function loadNextStep(day){
+  if(editingStep !== null) return;
+
   const stepInput = $("step");
   stepInput.disabled = true;
 
@@ -239,23 +271,6 @@ async function loadNextStep(day){
   return true;
 }
 
-const typeNames = {
-  multiple_choice:"سؤال چهارگزینه‌ای",
-  audio_guess:"حدس خواننده از کلیپ صوتی",
-  word_scramble:"جورچین کلمات",
-  image_puzzle:"پازل تصویری",
-  blurred_image:"حدس تصویر تار",
-  song_continuation:"حدس ادامه آهنگ"
-};
-
-function addText(parent,tag,text,className){
-  const element = document.createElement(tag);
-  element.textContent = text;
-  if(className) element.className = className;
-  parent.appendChild(element);
-  return element;
-}
-
 function loadQuestionDetails(card,question){
   const content = question.content || {};
   const type = question.content_type;
@@ -270,8 +285,7 @@ function loadQuestionDetails(card,question){
   }
 
   if(content.audio_path) addText(card,"p","فایل صوتی: "+content.audio_path);
-  if(type === "audio_guess" && content.play_seconds)
-    addText(card,"p","مدت پخش: "+content.play_seconds+" ثانیه");
+  if(content.play_seconds) addText(card,"p","مدت پخش: "+content.play_seconds+" ثانیه");
 
   if(content.image_path) addText(card,"p","فایل تصویر: "+content.image_path);
   if(type === "image_puzzle") addText(card,"p","تعداد قطعات: ۱۶ (۴ × ۴)");
@@ -280,8 +294,6 @@ function loadQuestionDetails(card,question){
   if(content.start_seconds !== undefined){
     addText(card,"p","بازه پخش: "+content.start_seconds+" تا "+content.end_seconds+" ثانیه");
   }
-
-  if(type === "word_scramble") addText(card,"p","نوع پاسخ: کلمه صحیح");
 }
 
 async function loadSavedQuestions(){
@@ -291,7 +303,7 @@ async function loadSavedQuestions(){
 
   const {data,error} = await client
     .from("elora_content")
-    .select("step_index,content_type,content,time_limit_seconds,points")
+    .select("step_index,content_type,content,answer_key,time_limit_seconds,points")
     .eq("day_no",day)
     .order("step_index",{ascending:true});
 
@@ -315,14 +327,114 @@ async function loadSavedQuestions(){
 
     addText(card,"h3","سؤال شماره "+question.step_index);
     addText(card,"p","نوع: "+(typeNames[question.content_type] || question.content_type),"question-meta");
+
     loadQuestionDetails(card,question);
-    addText(card,"p","زمان پاسخ: "+question.time_limit_seconds+" ثانیه | امتیاز: "+question.points,"question-meta");
+
+    addText(card,"p",
+      "زمان پاسخ: "+question.time_limit_seconds+" ثانیه | امتیاز: "+question.points,
+      "question-meta"
+    );
+
+    const editButton = document.createElement("button");
+    editButton.textContent = "ویرایش این سؤال";
+    editButton.addEventListener("click",()=>editQuestion(question));
+    card.appendChild(editButton);
 
     container.appendChild(card);
   });
 }
 
+function clearEditMode(){
+  editingStep = null;
+  editingDay = null;
+  editingType = null;
+
+  $("editingBanner").style.display = "none";
+  $("saveContent").textContent = "ذخیره سؤال";
+  $("step").disabled = false;
+  $("day").disabled = false;
+
+  $("contentMessage").textContent = "";
+}
+
+function editQuestion(q){
+  const c = q.content || {};
+  const a = q.answer_key || {};
+  const type = q.content_type;
+
+  if(type === "multiple_choice"){
+    // نوع سؤال چهارگزینه‌ای و کلمات برعکس در دیتابیس یکسان ذخیره می‌شوند.
+    // بنابراین اینجا آن را به‌صورت چهارگزینه‌ای نمایش می‌دهیم.
+  }
+
+  editingStep = Number(q.step_index);
+  editingDay = Number($("day").value);
+  editingType = type;
+
+  $("step").value = q.step_index;
+  $("step").disabled = true;
+  $("day").disabled = true;
+
+  $("timeLimit").value = q.time_limit_seconds || 30;
+
+  $("contentType").value = type;
+  $("questionText").value = c.question || "";
+  $("blurQuestion").value = c.question || "";
+
+  $("optionA").value = c.options?.[0] || "";
+  $("optionB").value = c.options?.[1] || "";
+  $("optionC").value = c.options?.[2] || "";
+  $("optionD").value = c.options?.[3] || "";
+
+  $("correctOption").value = String(a.correct_index ?? 0);
+
+  $("blurImagePath").value = c.image_path || "";
+  $("blurAmount").value = c.blur_amount || 8;
+
+  $("imagePath").value = c.image_path || "";
+  $("audioPath").value = c.audio_path || "";
+
+  $("audioDuration").value = c.play_seconds || 10;
+  $("audioStart").value = c.start_seconds ?? 0;
+  $("audioEnd").value = c.end_seconds ?? 10;
+
+  $("correctWord").value = a.correct_word || "";
+
+  $("imageStatus").textContent = c.image_path
+    ? "تصویر قبلی: "+c.image_path
+    : "هنوز تصویری انتخاب نشده است.";
+
+  $("editingBanner").style.display = "block";
+  $("editingText").textContent =
+    "در حال ویرایش شب "+editingDay+"، سؤال شماره "+editingStep;
+
+  $("saveContent").textContent = "ذخیره تغییرات سؤال";
+
+  showFields();
+
+  $("contentMessage").textContent =
+    "اطلاعات سؤال بارگذاری شد. تغییرات را انجام بده.";
+
+  $("editorCard").scrollIntoView({
+    behavior:"smooth",
+    block:"start"
+  });
+}
+
+$("cancelEdit").addEventListener("click",async()=>{
+  clearEditMode();
+  $("contentType").value = "multiple_choice";
+  showFields();
+  await loadNextStep(Number($("day").value));
+});
+
 $("day").addEventListener("change",async()=>{
+  if(editingStep !== null){
+    alert("ابتدا ویرایش فعلی را لغو کن.");
+    $("day").value = String(editingDay);
+    return;
+  }
+
   $("contentMessage").textContent = "";
   await loadNextStep(Number($("day").value));
   await loadSavedQuestions();
@@ -395,8 +507,7 @@ async function loadNights(){
 
     const end = document.createElement("button");
     end.textContent = "پایان دادن به مسابقه";
-    end.style.background = "#b94b4b";
-    end.style.color = "white";
+    end.className = "danger-button";
 
     const isLive = night.status === "live" && night.ends_at &&
       new Date(night.ends_at).getTime() > Date.now();
@@ -537,6 +648,12 @@ $("saveContent").addEventListener("click",async()=>{
   let answer = {};
   const question = $("questionText").value.trim();
 
+  if(editingStep !== null &&
+     (day !== editingDay || step !== editingStep)){
+    $("contentMessage").textContent = "شماره و شب سؤال در حالت ویرایش قابل تغییر نیست.";
+    return;
+  }
+
   if(!Number.isInteger(step) || step < 1 ||
      !Number.isInteger(time) || time < 1 || time > 3600){
     $("contentMessage").textContent = "شماره سؤال یا زمان پاسخ نامعتبر است.";
@@ -599,48 +716,49 @@ $("saveContent").addEventListener("click",async()=>{
     answer = {};
   }
 
- else if(type === "blurred_image"){
-  const path = $("blurImagePath").value.trim();
-  const blur = Number($("blurAmount").value);
-  const blurQuestion = $("blurQuestion").value.trim();
-  const checked = validateOptions();
+  else if(type === "blurred_image"){
+    const path = $("blurImagePath").value.trim();
+    const blur = Number($("blurAmount").value);
+    const blurQuestion = $("blurQuestion").value.trim();
+    const checked = validateOptions();
 
-  if(day !== 6){
-    $("contentMessage").textContent = "تصویر تار فقط برای شب ششم است.";
-    return;
+    if(day !== 6){
+      $("contentMessage").textContent = "تصویر تار فقط برای شب ششم است.";
+      return;
+    }
+
+    if(!path){
+      $("contentMessage").textContent = "تصویر را بارگذاری کن.";
+      return;
+    }
+
+    if(!Number.isInteger(blur) || blur < 1 || blur > 30){
+      $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
+      return;
+    }
+
+    if(!blurQuestion){
+      $("contentMessage").textContent = "متن سؤال را وارد کن.";
+      return;
+    }
+
+    if(!checked.valid){
+      $("contentMessage").textContent = checked.message;
+      return;
+    }
+
+    content = {
+      image_path:path,
+      blur_amount:blur,
+      question:blurQuestion,
+      options:checked.options
+    };
+
+    answer = {
+      correct_index:Number($("correctOption").value)
+    };
   }
 
-  if(!path){
-    $("contentMessage").textContent = "تصویر را بارگذاری کن.";
-    return;
-  }
-
-  if(!Number.isInteger(blur) || blur < 1 || blur > 30){
-    $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
-    return;
-  }
-
-  if(!blurQuestion){
-    $("contentMessage").textContent = "متن سؤال را وارد کن.";
-    return;
-  }
-
-  if(!checked.valid){
-    $("contentMessage").textContent = checked.message;
-    return;
-  }
-
-  content = {
-    image_path: path,
-    blur_amount: blur,
-    question: blurQuestion,
-    options: checked.options
-  };
-
-  answer = {
-    correct_index: Number($("correctOption").value)
-  };
-}
   else if(type === "song_continuation"){
     const path = $("audioPath").value.trim();
     const start = Number($("audioStart").value);
@@ -654,7 +772,12 @@ $("saveContent").addEventListener("click",async()=>{
     }
     if(!checked.valid){$("contentMessage").textContent=checked.message;return;}
 
-    content = {audio_path:path,start_seconds:start,end_seconds:end,options:checked.options};
+    content = {
+      audio_path:path,
+      start_seconds:start,
+      end_seconds:end,
+      options:checked.options
+    };
     answer = {correct_index:Number($("correctOption").value)};
   }
 
@@ -671,7 +794,7 @@ $("saveContent").addEventListener("click",async()=>{
     const {error} = await client.rpc("elora_save_content",{
       p_day:day,
       p_step:step,
-      p_content_type: type === "reverse_words" ? "multiple_choice" : type,
+      p_content_type:type === "reverse_words" ? "multiple_choice" : type,
       p_content:content,
       p_answer_key:answer,
       p_time_limit:time
@@ -682,7 +805,14 @@ $("saveContent").addEventListener("click",async()=>{
       return;
     }
 
-    $("contentMessage").textContent = "سؤال با موفقیت ذخیره شد. شب "+day+"، سؤال "+step;
+    const wasEditing = editingStep !== null;
+
+    $("contentMessage").textContent = wasEditing
+      ? "تغییرات سؤال شماره "+step+" با موفقیت ذخیره شد."
+      : "سؤال با موفقیت ذخیره شد. شب "+day+"، سؤال "+step;
+
+    clearEditMode();
+
     await loadSavedQuestions();
     await loadNextStep(day);
 
@@ -762,7 +892,7 @@ $("uploadMedia").addEventListener("click",async()=>{
 
     if(isImage && type === "image_puzzle"){
       $("imagePath").value = path;
-      $("imageStatus").textContent = "تصویر با موفقیت بارگذاری شد.";
+      $("imageStatus").textContent = "تصویر جدید بارگذاری شد.";
       $("imageStatus").style.color = "#a9e6b0";
 
       if(previewUrl) URL.revokeObjectURL(previewUrl);
