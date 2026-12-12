@@ -147,7 +147,7 @@ let timerInterval = null;
 let playbackInterval = null;
 let active = false;
 let phase = "idle";
-let questionDeadline = null;
+let answerDeadlinePerf = null;
 let audioStopAt = 0;
 let localAudioUrl = null;
 let audioRequestId = 0;
@@ -189,6 +189,7 @@ function cleanup(){
   stopAudio();
   active = false;
   phase = "idle";
+  answerDeadlinePerf = null;
   audioRequestId++;
 }
 
@@ -271,6 +272,7 @@ async function loadQuestion(){
 
   selectedAnswer = false;
   currentQuestion = null;
+  answerDeadlinePerf = null;
 
   $("stepLabel").textContent = "سؤال "+currentStep+" از "+questionCount;
   $("timer").textContent = "--";
@@ -381,14 +383,14 @@ async function playSong(){
 
   if(!active || requestId !== audioRequestId) return;
 
-  audioStopAt = Date.now()+playSeconds*1000;
+  audioStopAt = performance.now()+playSeconds*1000;
 
   setMessage("audioStatus","آهنگ در حال پخش است...");
 
   playbackInterval = setInterval(()=>{
     if(!active || !audio) return;
 
-    const remaining = Math.max(0,audioStopAt-Date.now());
+    const remaining = Math.max(0,audioStopAt-performance.now());
     const progress = 100-(remaining/(playSeconds*1000))*100;
 
     $("songProgressFill").style.width =
@@ -419,19 +421,23 @@ async function beginAnswerPhase(){
     p_step:currentStep
   });
 
+  if(!active) return;
+
   if(error){
     setMessage("answerStatus","خطا در شروع زمان پاسخ: "+error.message);
     await finishAttempt();
     return;
   }
 
-  questionDeadline = new Date(data.deadline_at).getTime();
+  const remainingSeconds = Number(data?.remaining_seconds);
 
-  if(!Number.isFinite(questionDeadline)){
+  if(!Number.isFinite(remainingSeconds) || remainingSeconds <= 0){
     setMessage("answerStatus","زمان پاسخ معتبر نیست.");
     await finishAttempt();
     return;
   }
+
+  answerDeadlinePerf = performance.now()+remainingSeconds*1000;
 
   showOnlyPhase("answer");
 
@@ -461,7 +467,13 @@ function startAnswerTimer(){
   stopTimers();
 
   const update = async()=>{
-    const remaining = Math.max(0,Math.ceil((questionDeadline-Date.now())/1000));
+    if(!active || phase !== "answer" || selectedAnswer) return;
+
+    const remaining = Math.max(
+      0,
+      Math.ceil((answerDeadlinePerf-performance.now())/1000)
+    );
+
     $("timer").textContent = remaining+" ثانیه";
 
     if(remaining <= 0){
@@ -471,7 +483,7 @@ function startAnswerTimer(){
   };
 
   update();
-  timerInterval = setInterval(update,200);
+  timerInterval = setInterval(update,100);
 }
 
 async function submitAnswer(index){
@@ -493,15 +505,15 @@ async function submitAnswer(index){
   });
 
   if(error){
-    selectedAnswer = false;
-
-    const remaining = questionDeadline-Date.now();
+    const remaining = answerDeadlinePerf-performance.now();
 
     if(remaining > 0){
+      selectedAnswer = false;
       buttons.forEach(button=>button.disabled=false);
       setMessage("answerStatus","خطا در ثبت پاسخ: "+error.message);
       startAnswerTimer();
     }else{
+      selectedAnswer = false;
       await timeoutQuestion();
     }
 
@@ -532,6 +544,7 @@ async function timeoutQuestion(){
   if(error){
     if(error.message.includes("زمان سؤال هنوز تمام نشده است")){
       selectedAnswer = false;
+      phase = "answer";
       setTimeout(timeoutQuestion,1000);
       return;
     }
