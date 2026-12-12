@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -20,6 +21,9 @@
     #audioStage{padding:18px;margin:18px 0;background:#080d20;border:1px solid #655532;border-radius:12px}
     #audioStatus{color:#e9d8a6;line-height:1.8}
     #playAudioButton{display:none}
+    #countdownBox{display:none;padding:20px;margin:15px 0}
+    #countdownNumber{font-size:65px;font-weight:bold;color:#d9b866}
+    #countdownLabel{color:#e9d8a6;font-size:17px}
     .final-score{color:#d9b866;font-size:26px;font-weight:bold;margin:20px 0}
     .ranking-box{margin-top:25px;padding:15px;background:#080d20;border:1px solid #655532;border-radius:12px;overflow-x:auto}
     .ranking-box h3{color:#d9b866}
@@ -47,10 +51,17 @@
 
     <section id="challenge">
       <div id="audioStage">
+
+        <div id="countdownBox">
+          <p id="countdownLabel">آماده شو!</p>
+          <div id="countdownNumber">۳</div>
+        </div>
+
         <p id="audioStatus">در انتظار بارگذاری کلیپ...</p>
         <audio id="songAudio" preload="auto"></audio>
         <button id="playAudioButton" type="button">پخش کلیپ آهنگ</button>
       </div>
+
       <section id="questionStage" style="display:none">
         <p id="timer">زمان باقی‌مانده: --</p>
         <h2 id="question">خواننده این آهنگ کیست؟</h2>
@@ -68,14 +79,17 @@
         <p class="ranking-note">برای مشاهده امتیازهای جدید، دکمه به‌روزرسانی را بزن.</p>
       </div>
     </section>
+
     <p id="message" aria-live="polite"></p>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
+
   <script>
     const config = window.ELORA_CONFIG;
     const $ = id => document.getElementById(id);
+
     const message = $("message");
     const entry = $("entry");
     const challenge = $("challenge");
@@ -87,6 +101,9 @@
     const audioStatus = $("audioStatus");
     const playAudioButton = $("playAudioButton");
     const questionStage = $("questionStage");
+    const countdownBox = $("countdownBox");
+    const countdownNumber = $("countdownNumber");
+    const countdownLabel = $("countdownLabel");
     const leaderboardSection = $("leaderboardSection");
     const leaderboardButton = $("leaderboardButton");
     const leaderboardBox = $("leaderboardBox");
@@ -105,284 +122,609 @@
     let revealing = false;
     let currentContent = null;
 
-    if(!config || !config.SUPABASE_URL || !config.SUPABASE_PUBLISHABLE_KEY){
+    if (
+      !config ||
+      !config.SUPABASE_URL ||
+      !config.SUPABASE_PUBLISHABLE_KEY
+    ) {
       message.textContent = "تنظیمات اتصال کامل نیست.";
       enterButton.disabled = true;
-    }else{
-      client = window.supabase.createClient(config.SUPABASE_URL,config.SUPABASE_PUBLISHABLE_KEY);
+    } else {
+      client = window.supabase.createClient(
+        config.SUPABASE_URL,
+        config.SUPABASE_PUBLISHABLE_KEY
+      );
     }
 
-    async function rpc(name,args){
-      if(!client) throw new Error("اتصال به سامانه برقرار نیست.");
-      const {data,error} = await client.rpc(name,args);
-      if(error) throw error;
+    async function rpc(name, args) {
+      if (!client) throw new Error("اتصال به سامانه برقرار نیست.");
+
+      const { data, error } = await client.rpc(name, args);
+
+      if (error) throw error;
       return data;
     }
 
-    function showError(error){
+    function showError(error) {
       const text = error?.message || "";
-      if(/مهلت|تمام شده|قبلاً|تکمیل|completed/i.test(text)){
+
+      if (/مهلت|تمام شده|قبلاً|تکمیل|completed/i.test(text)) {
         stopAllTimers();
         challenge.style.display = "none";
         entry.style.display = "none";
         leaderboardSection.style.display = "block";
-        finalScore.textContent = "تلاش قبلی ثبت شده است. برای دیدن جایگاهت رتبه‌بندی را باز کن.";
-        message.textContent = "می‌توانی رتبه‌بندی شب اول و رتبه‌بندی کلی را ببینی.";
-      }else if(text.includes("مسابقه فعال نیست")){
+
+        finalScore.textContent =
+          "تلاش قبلی ثبت شده است. برای دیدن جایگاهت رتبه‌بندی را باز کن.";
+
+        message.textContent =
+          "می‌توانی رتبه‌بندی شب اول و رتبه‌بندی کلی را ببینی.";
+
+      } else if (text.includes("مسابقه فعال نیست")) {
         message.textContent = "مسابقه هنوز شروع نشده است.";
-      }else if(text.includes("JWT") || text.includes("permission denied")){
+
+      } else if (
+        text.includes("JWT") ||
+        text.includes("permission denied")
+      ) {
         message.textContent = "خطای دسترسی به سامانه.";
-      }else{
-        message.textContent = text || "خطایی رخ داد. دوباره تلاش کن.";
+
+      } else {
+        message.textContent =
+          text || "خطایی رخ داد. دوباره تلاش کن.";
       }
     }
 
-    function stopQuestionTimer(){
-      if(timerInterval) clearInterval(timerInterval);
+    function stopQuestionTimer() {
+      if (timerInterval) clearInterval(timerInterval);
       timerInterval = null;
     }
 
-    function stopAudioTimer(){
-      if(audioTimeout) clearTimeout(audioTimeout);
+    function stopAudioTimer() {
+      if (audioTimeout) clearTimeout(audioTimeout);
       audioTimeout = null;
     }
 
-    function stopAllTimers(){
+    function stopAllTimers() {
       stopQuestionTimer();
       stopAudioTimer();
     }
 
-    function startQuestionTimer(){
+    function wait(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function runCountdown() {
+      countdownBox.style.display = "block";
+      playAudioButton.style.display = "none";
+      audioStatus.textContent = "کلیپ آهنگ در حال آماده شدن است.";
+
+      const numbers = ["۳", "۲", "۱"];
+
+      for (const number of numbers) {
+        if (finished) return;
+
+        countdownNumber.textContent = number;
+        await wait(1000);
+      }
+
+      countdownNumber.textContent = "شروع!";
+      countdownLabel.textContent = "گوش کن!";
+
+      await wait(400);
+
+      countdownBox.style.display = "none";
+    }
+
+    function startQuestionTimer() {
       stopQuestionTimer();
-      function tick(){
-        const remaining = Math.max(0,Math.ceil((new Date(deadline).getTime()-Date.now())/1000));
+
+      function tick() {
+        const remaining = Math.max(
+          0,
+          Math.ceil(
+            (new Date(deadline).getTime() - Date.now()) / 1000
+          )
+        );
+
         timer.textContent = "زمان باقی‌مانده: " + remaining + " ثانیه";
-        timer.style.color = remaining < 5 ? "#ff5555" : "#e9d8a6";
-        if(remaining > 0 && remaining < 5){
+
+        timer.style.color =
+          remaining < 5 ? "#ff5555" : "#e9d8a6";
+
+        if (remaining > 0 && remaining < 5) {
           message.textContent = "سریع‌تر انتخاب کن!";
           message.style.color = "#ff5555";
-        }else if(remaining > 0){
+        } else if (remaining > 0) {
           message.textContent = "";
           message.style.color = "#e9d8a6";
         }
-        if(remaining <= 0){ stopQuestionTimer(); handleTimeout(); }
+
+        if (remaining <= 0) {
+          stopQuestionTimer();
+          handleTimeout();
+        }
       }
+
       tick();
-      timerInterval = setInterval(tick,250);
+      timerInterval = setInterval(tick, 250);
     }
 
-    async function getAudioUrl(path){
-      const {data,error} = await client.functions.invoke("elora-audio-url",{
-        body:{attempt_id:attemptId,access_token:accessToken,step:currentStep}
-      });
-      if(error) throw new Error("ساخت لینک امن آهنگ ناموفق بود: " + error.message);
-      if(!data || !data.signedUrl) throw new Error(data?.error || "لینک موقت آهنگ دریافت نشد.");
+    async function getAudioUrl() {
+      const { data, error } = await client.functions.invoke(
+        "elora-audio-url",
+        {
+          body: {
+            attempt_id: attemptId,
+            access_token: accessToken,
+            step: currentStep
+          }
+        }
+      );
+
+      if (error) {
+        throw new Error(
+          "ساخت لینک امن آهنگ ناموفق بود: " + error.message
+        );
+      }
+
+      if (!data || !data.signedUrl) {
+        throw new Error(
+          data?.error || "لینک موقت آهنگ دریافت نشد."
+        );
+      }
+
       return data.signedUrl;
     }
 
-    async function loadQuestion(){
-      if(busy || finished) return;
+    async function loadQuestion() {
+      if (busy || finished) return;
+
       busy = true;
       audioPhase = false;
       revealing = false;
+
       stopAllTimers();
+
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
+
       optionsBox.replaceChildren();
       questionStage.style.display = "none";
       playAudioButton.style.display = "none";
+      countdownBox.style.display = "none";
+
       audioStatus.textContent = "در حال بارگذاری سؤال...";
       message.textContent = "";
 
-      try{
-        const count = await rpc("elora_get_question_count",{p_attempt_id:attemptId,p_access_token:accessToken});
-        if(currentStep > Number(count)){
+      try {
+        const count = await rpc(
+          "elora_get_question_count",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken
+          }
+        );
+
+        if (currentStep > Number(count)) {
           busy = false;
           await finishAttempt();
           return;
         }
-        const data = await rpc("elora_get_current_question",{
-          p_attempt_id:attemptId,p_access_token:accessToken,p_step:currentStep
-        });
-        if(!data || !data.content || !Array.isArray(data.content.options) || !data.content.audio_path){
-          throw new Error("اطلاعات سؤال صوتی کامل نیست. مسیر آهنگ و چهار گزینه را در پنل مدیر بررسی کن.");
+
+        const data = await rpc(
+          "elora_get_current_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
+
+        if (
+          !data ||
+          !data.content ||
+          !Array.isArray(data.content.options) ||
+          data.content.options.length !== 4 ||
+          !data.content.audio_path
+        ) {
+          throw new Error(
+            "اطلاعات سؤال صوتی کامل نیست. مسیر آهنگ و چهار گزینه را در پنل مدیر بررسی کن."
+          );
         }
+
         currentContent = data.content;
+
         const seconds = Number(currentContent.play_seconds);
-        if(!Number.isFinite(seconds) || seconds < 1 || seconds > 300){
-          throw new Error("مدت پخش این کلیپ در پنل مدیر معتبر تنظیم نشده است.");
+
+        if (
+          !Number.isFinite(seconds) ||
+          seconds < 1 ||
+          seconds > 300
+        ) {
+          throw new Error(
+            "مدت پخش این کلیپ در پنل مدیر معتبر تنظیم نشده است."
+          );
         }
-        const signedUrl = await getAudioUrl(currentContent.audio_path);
+
+        const signedUrl = await getAudioUrl();
+
         audio.src = signedUrl;
         audio.load();
+
         audioPhase = true;
-        audioStatus.textContent = "ابتدا به کلیپ گوش بده. پس از پایان کلیپ، سؤال نمایش داده می‌شود.";
+
+        audioStatus.textContent = "آماده‌سازی پخش آهنگ...";
         busy = false;
+
+        await runCountdown();
+
+        if (finished || !audioPhase) return;
+
         await beginAudioPlayback();
-      }catch(error){
+
+      } catch (error) {
         busy = false;
         showError(error);
       }
     }
 
-    async function beginAudioPlayback(){
-      if(!audioPhase || finished || revealing) return;
+    async function beginAudioPlayback() {
+      if (!audioPhase || finished || revealing) return;
+
       playAudioButton.style.display = "none";
-      try{
+
+      try {
         await audio.play();
+
         audioStatus.textContent = "در حال پخش کلیپ آهنگ...";
+
         stopAudioTimer();
-        audioTimeout = setTimeout(()=>revealQuestion(),Number(currentContent.play_seconds)*1000);
-      }catch(error){
-        audioStatus.textContent = "برای شروع پخش، دکمه زیر را بزن.";
+
+        audioTimeout = setTimeout(
+          () => revealQuestion(),
+          Number(currentContent.play_seconds) * 1000
+        );
+
+      } catch (error) {
+        audioStatus.textContent =
+          "پخش خودکار توسط مرورگر مجاز نشد. برای شروع، دکمه زیر را بزن.";
+
         playAudioButton.style.display = "block";
       }
     }
 
-    audio.addEventListener("ended",()=>{
-      if(audioPhase) revealQuestion();
+    audio.addEventListener("ended", () => {
+      if (audioPhase) revealQuestion();
     });
-    audio.addEventListener("error",()=>{
-      if(audioPhase){
-        audioStatus.textContent = "پخش فایل صوتی با مشکل روبه‌رو شد. دوباره تلاش کن یا فایل را در پنل بررسی کن.";
+
+    audio.addEventListener("error", () => {
+      if (audioPhase) {
+        stopAudioTimer();
+
+        audioStatus.textContent =
+          "پخش فایل صوتی با مشکل روبه‌رو شد. دوباره تلاش کن یا فایل را در پنل بررسی کن.";
+
         playAudioButton.style.display = "block";
       }
     });
-    playAudioButton.addEventListener("click",beginAudioPlayback);
 
-    async function revealQuestion(){
-      if(!audioPhase || revealing || finished) return;
+    playAudioButton.addEventListener(
+      "click",
+      beginAudioPlayback
+    );
+
+    async function revealQuestion() {
+      if (!audioPhase || revealing || finished) return;
+
       revealing = true;
       audioPhase = false;
+
       stopAudioTimer();
       audio.pause();
+
       busy = true;
       playAudioButton.style.display = "none";
-      audioStatus.textContent = "کلیپ تمام شد؛ سؤال را پاسخ بده.";
-      try{
-        const started = await rpc("elora_start_question",{
-          p_attempt_id:attemptId,p_access_token:accessToken,p_step:currentStep
-        });
-        if(!started || !started.deadline_at) throw new Error("زمان پاسخ از سرور دریافت نشد.");
+      countdownBox.style.display = "none";
+
+      audioStatus.textContent =
+        "کلیپ تمام شد؛ سؤال را پاسخ بده.";
+
+      try {
+        const started = await rpc(
+          "elora_start_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
+
+        if (!started || !started.deadline_at) {
+          throw new Error(
+            "زمان پاسخ از سرور دریافت نشد."
+          );
+        }
+
         deadline = started.deadline_at;
-        question.textContent = currentContent.question || "خواننده این آهنگ کیست؟";
+
+        question.textContent =
+          currentContent.question ||
+          "خواننده این آهنگ کیست؟";
+
         optionsBox.replaceChildren();
-        currentContent.options.forEach((option,index)=>{
+
+        currentContent.options.forEach((option, index) => {
           const button = document.createElement("button");
+
           button.textContent = option;
-          button.addEventListener("click",()=>submitAnswer(index));
+
+          button.addEventListener(
+            "click",
+            () => submitAnswer(index)
+          );
+
           optionsBox.appendChild(button);
         });
+
         questionStage.style.display = "block";
+
         message.textContent = "";
         busy = false;
+
         startQuestionTimer();
-      }catch(error){
+
+      } catch (error) {
         busy = false;
         showError(error);
       }
     }
 
-    async function submitAnswer(index){
-      if(busy || finished) return;
+    async function submitAnswer(index) {
+      if (busy || finished) return;
+
       busy = true;
       stopQuestionTimer();
-      optionsBox.querySelectorAll("button").forEach(button=>button.disabled=true);
-      try{
-        const result = await rpc("elora_submit_answer",{
-          p_attempt_id:attemptId,p_access_token:accessToken,p_step_index:currentStep,p_answer_index:index
-        });
+
+      optionsBox
+        .querySelectorAll("button")
+        .forEach(button => button.disabled = true);
+
+      try {
+        const result = await rpc(
+          "elora_submit_answer",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step_index: currentStep,
+            p_answer_index: index
+          }
+        );
+
         message.style.color = "#e9d8a6";
-        message.textContent = result.correct ? "آفرین! ۲ امتیاز گرفتی." : "این پاسخ درست نبود؛ امتیازی نگرفتی.";
+
+        message.textContent = result.correct
+          ? "آفرین! ۲ امتیاز گرفتی."
+          : "این پاسخ درست نبود؛ امتیازی نگرفتی.";
+
         currentStep = Number(result.next_step);
+
         busy = false;
-        setTimeout(loadQuestion,900);
-      }catch(error){ busy = false; showError(error); }
+
+        setTimeout(loadQuestion, 900);
+
+      } catch (error) {
+        busy = false;
+        showError(error);
+      }
     }
 
-    async function handleTimeout(){
-      if(busy || finished) return;
+    async function handleTimeout() {
+      if (busy || finished) return;
+
       busy = true;
-      optionsBox.querySelectorAll("button").forEach(button=>button.disabled=true);
-      try{
-        const result = await rpc("elora_timeout_question",{
-          p_attempt_id:attemptId,p_access_token:accessToken,p_step:currentStep
-        });
+
+      optionsBox
+        .querySelectorAll("button")
+        .forEach(button => button.disabled = true);
+
+      try {
+        const result = await rpc(
+          "elora_timeout_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
+
         message.style.color = "#e9d8a6";
-        message.textContent = "زمان تمام شد؛ امتیازی نگرفتی.";
+        message.textContent =
+          "زمان تمام شد؛ امتیازی نگرفتی.";
+
         currentStep = Number(result.next_step);
+
         busy = false;
-        setTimeout(loadQuestion,900);
-      }catch(error){ busy = false; showError(error); }
+
+        setTimeout(loadQuestion, 900);
+
+      } catch (error) {
+        busy = false;
+        showError(error);
+      }
     }
 
-    async function finishAttempt(){
+    async function finishAttempt() {
       stopAllTimers();
+
       audio.pause();
-      try{
-        const result = await rpc("elora_complete_attempt",{p_attempt_id:attemptId,p_access_token:accessToken});
+
+      try {
+        const result = await rpc(
+          "elora_complete_attempt",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken
+          }
+        );
+
         finished = true;
+
         challenge.style.display = "none";
         leaderboardSection.style.display = "block";
-        finalScore.textContent = "امتیاز نهایی: " + result.total_points;
-        message.textContent = "مسابقه با موفقیت به پایان رسید.";
-      }catch(error){ showError(error); }
+
+        finalScore.textContent =
+          "امتیاز نهایی: " + result.total_points;
+
+        message.textContent =
+          "مسابقه با موفقیت به پایان رسید.";
+
+      } catch (error) {
+        showError(error);
+      }
     }
 
-    function renderRanking(target,rows){
+    function renderRanking(target, rows) {
       target.replaceChildren();
-      if(!Array.isArray(rows) || rows.length===0){ target.textContent="هنوز رتبه‌ای ثبت نشده است."; return; }
-      const table=document.createElement("table"); table.className="ranking-table";
-      const header=document.createElement("tr");
-      ["رتبه","شناسه Plato","امتیاز"].forEach(label=>{const th=document.createElement("th");th.textContent=label;header.appendChild(th);});
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        target.textContent = "هنوز رتبه‌ای ثبت نشده است.";
+        return;
+      }
+
+      const table = document.createElement("table");
+      table.className = "ranking-table";
+
+      const header = document.createElement("tr");
+
+      ["رتبه", "شناسه Plato", "امتیاز"].forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        header.appendChild(th);
+      });
+
       table.appendChild(header);
-      rows.forEach(row=>{
-        const tr=document.createElement("tr");
-        [row.rank,row.display_id,row.total_points].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+
+      rows.forEach(row => {
+        const tr = document.createElement("tr");
+
+        [
+          row.rank,
+          row.display_id,
+          row.total_points
+        ].forEach(value => {
+          const td = document.createElement("td");
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+
         table.appendChild(tr);
       });
+
       target.appendChild(table);
     }
 
-    async function showLeaderboard(){
-      if(busy) return;
-      leaderboardButton.disabled=true;
-      leaderboardButton.textContent="در حال دریافت رتبه‌ها...";
-      message.textContent="";
-      try{
-        const nightRows=await rpc("elora_get_leaderboard",{p_day:1});
-        const overallRows=await rpc("elora_get_leaderboard",{p_day:null});
-        renderRanking($("nightRanking"),nightRows);
-        renderRanking($("overallRanking"),overallRows);
-        leaderboardBox.style.display="block";
-        leaderboardButton.textContent="به‌روزرسانی رتبه‌بندی";
-      }catch(error){
-        message.textContent="دریافت رتبه‌بندی ناموفق بود: "+(error.message||"خطای نامشخص");
-        leaderboardButton.textContent="تلاش دوباره برای دریافت رتبه‌بندی";
-      }finally{ leaderboardButton.disabled=false; }
+    async function showLeaderboard() {
+      if (busy) return;
+
+      leaderboardButton.disabled = true;
+      leaderboardButton.textContent =
+        "در حال دریافت رتبه‌ها...";
+
+      message.textContent = "";
+
+      try {
+        const nightRows = await rpc(
+          "elora_get_leaderboard",
+          { p_day: 1 }
+        );
+
+        const overallRows = await rpc(
+          "elora_get_leaderboard",
+          { p_day: null }
+        );
+
+        renderRanking($("nightRanking"), nightRows);
+        renderRanking($("overallRanking"), overallRows);
+
+        leaderboardBox.style.display = "block";
+
+        leaderboardButton.textContent =
+          "به‌روزرسانی رتبه‌بندی";
+
+      } catch (error) {
+        message.textContent =
+          "دریافت رتبه‌بندی ناموفق بود: " +
+          (error.message || "خطای نامشخص");
+
+        leaderboardButton.textContent =
+          "تلاش دوباره برای دریافت رتبه‌بندی";
+
+      } finally {
+        leaderboardButton.disabled = false;
+      }
     }
 
-    async function enterChallenge(){
-      if(!client || busy) return;
-      const id=$("platoId").value.trim();
-      if(!/^[a-zA-Z0-9_-]{1,32}$/.test(id)){ message.textContent="شناسه Plato معتبر نیست."; return; }
-      enterButton.disabled=true; busy=true; message.textContent="در حال بررسی مسابقه...";
-      try{
-        const result=await rpc("elora_start_attempt",{p_plato_id:id,p_day:1});
-        attemptId=result.attempt_id;
-        accessToken=result.access_token;
-        if(!attemptId || !accessToken) throw new Error("اطلاعات ورود کامل دریافت نشد.");
-        currentStep=Number(result.current_step);
-        entry.style.display="none";
-        challenge.style.display="block";
-        busy=false;
+    async function enterChallenge() {
+      if (!client || busy) return;
+
+      const id = $("platoId").value.trim();
+
+      if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
+        message.textContent = "شناسه Plato معتبر نیست.";
+        return;
+      }
+
+      enterButton.disabled = true;
+      busy = true;
+
+      message.textContent = "در حال بررسی مسابقه...";
+
+      try {
+        const result = await rpc(
+          "elora_start_attempt",
+          {
+            p_plato_id: id,
+            p_day: 1
+          }
+        );
+
+        attemptId = result.attempt_id;
+        accessToken = result.access_token;
+
+        if (!attemptId || !accessToken) {
+          throw new Error(
+            "اطلاعات ورود کامل دریافت نشد."
+          );
+        }
+
+        currentStep = Number(result.current_step);
+
+        entry.style.display = "none";
+        challenge.style.display = "block";
+
+        busy = false;
+
         await loadQuestion();
-      }catch(error){ showError(error); enterButton.disabled=false; busy=false; }
+
+      } catch (error) {
+        showError(error);
+
+        enterButton.disabled = false;
+        busy = false;
+      }
     }
 
-    enterButton.addEventListener("click",enterChallenge);
-    leaderboardButton.addEventListener("click",showLeaderboard);
+    enterButton.addEventListener(
+      "click",
+      enterChallenge
+    );
+
+    leaderboardButton.addEventListener(
+      "click",
+      showLeaderboard
+    );
   </script>
 </body>
 </html>
