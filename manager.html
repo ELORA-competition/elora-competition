@@ -69,6 +69,34 @@ textarea{
   white-space:pre-wrap;
   overflow-wrap:anywhere;
 }
+.saved-question{
+  border:1px solid #b99a50;
+  border-radius:10px;
+  padding:13px;
+  margin:12px 0;
+  background:#101a34;
+}
+.saved-question h3{
+  margin-top:0;
+  color:#e9d8a6;
+}
+.saved-question p{
+  overflow-wrap:anywhere;
+  line-height:1.8;
+}
+.question-options{
+  padding-right:22px;
+  line-height:2;
+}
+.question-meta{
+  color:#e9d8a6;
+  font-size:13px;
+}
+.empty-state{
+  padding:15px;
+  text-align:center;
+  color:#e9d8a6;
+}
 </style>
 </head>
 
@@ -102,6 +130,17 @@ textarea{
 <h1>پنل مدیریت ELORA</h1>
 
 <div id="nights"></div>
+
+<!-- فهرست سؤال‌های ذخیره‌شده -->
+<div class="card">
+  <h2>سؤال‌های ذخیره‌شده این شب</h2>
+  <div id="savedQuestions" class="status-text">
+    در حال دریافت سؤال‌ها...
+  </div>
+  <button id="refreshQuestions" type="button">
+    تازه‌سازی فهرست سؤال‌ها
+  </button>
+</div>
 
 <div class="card">
 <h2>ثبت سؤال مسابقه</h2>
@@ -273,10 +312,170 @@ async function loadNextStep(day){
   return true;
 }
 
+// --------------------
+// نمایش سؤال‌های ذخیره‌شده
+// --------------------
+
+const typeNames = {
+  multiple_choice:"سؤال چهارگزینه‌ای",
+  audio_guess:"حدس خواننده از کلیپ صوتی",
+  word_scramble:"جورچین کلمات",
+  image_puzzle:"پازل تصویری",
+  blurred_image:"حدس تصویر تار",
+  song_continuation:"حدس ادامه آهنگ"
+};
+
+function addText(parent,tag,text,className){
+
+  const element = document.createElement(tag);
+  element.textContent = text;
+
+  if(className) element.className = className;
+
+  parent.appendChild(element);
+  return element;
+}
+
+function loadQuestionDetails(card,question){
+
+  const content = question.content || {};
+  const type = question.content_type;
+
+  if(content.question){
+    addText(card,"p","متن سؤال: " + content.question);
+  }
+
+  if(Array.isArray(content.options)){
+    const list = document.createElement("ol");
+    list.className = "question-options";
+
+    content.options.forEach(option=>{
+      addText(list,"li",String(option));
+    });
+
+    card.appendChild(list);
+  }
+
+  if(content.audio_path){
+    addText(card,"p","فایل صوتی: " + content.audio_path);
+  }
+
+  if(content.image_path){
+    addText(card,"p","فایل تصویر: " + content.image_path);
+  }
+
+  if(content.pieces){
+    addText(card,"p","تعداد قطعات: " + content.pieces);
+  }
+
+  if(content.blur_amount){
+    addText(card,"p","شدت تاری: " + content.blur_amount);
+  }
+
+  if(content.start_seconds !== undefined){
+    addText(
+      card,
+      "p",
+      "بازه پخش: " +
+      content.start_seconds + " تا " +
+      content.end_seconds + " ثانیه"
+    );
+  }
+
+  if(type === "word_scramble"){
+    addText(card,"p","نوع پاسخ: کلمه صحیح");
+  }
+}
+
+async function loadSavedQuestions(){
+
+  const day = Number($("day").value);
+  const container = $("savedQuestions");
+
+  container.textContent = "در حال دریافت سؤال‌ها...";
+
+  const {data,error} = await client
+    .from("elora_content")
+    .select(
+      "step_index,content_type,content,time_limit_seconds,points"
+    )
+    .eq("day_no",day)
+    .order("step_index",{ascending:true});
+
+  if(error){
+    container.textContent =
+      "خطا در دریافت فهرست سؤال‌ها: " + error.message;
+    return;
+  }
+
+  container.replaceChildren();
+
+  if(!data || data.length === 0){
+    addText(
+      container,
+      "p",
+      "هنوز سؤالی برای این شب ذخیره نشده است.",
+      "empty-state"
+    );
+    return;
+  }
+
+  addText(
+    container,
+    "p",
+    "تعداد سؤال‌های ذخیره‌شده: " + data.length,
+    "hint"
+  );
+
+  data.forEach(question=>{
+
+    const card = document.createElement("article");
+    card.className = "saved-question";
+
+    addText(
+      card,
+      "h3",
+      "سؤال شماره " + question.step_index
+    );
+
+    addText(
+      card,
+      "p",
+      "نوع: " + (
+        typeNames[question.content_type] ||
+        question.content_type
+      ),
+      "question-meta"
+    );
+
+    loadQuestionDetails(card,question);
+
+    addText(
+      card,
+      "p",
+      "زمان پاسخ: " +
+      question.time_limit_seconds +
+      " ثانیه | امتیاز: " +
+      question.points,
+      "question-meta"
+    );
+
+    container.appendChild(card);
+  });
+}
+
 $("day").addEventListener("change",async()=>{
+
   $("contentMessage").textContent = "";
+
   await loadNextStep(Number($("day").value));
+  await loadSavedQuestions();
 });
+
+$("refreshQuestions").addEventListener(
+  "click",
+  loadSavedQuestions
+);
 
 // --------------------
 // ورود و بررسی مدیر
@@ -308,6 +507,7 @@ async function showManager(){
 
   await loadNights();
   await loadNextStep(Number($("day").value));
+  await loadSavedQuestions();
 }
 
 // --------------------
@@ -376,7 +576,6 @@ async function loadNights(){
       start.disabled = true;
       result.textContent = "در حال بررسی سؤال‌ها...";
 
-      // بررسی وجود سؤال‌ها و پیوستگی شماره‌ها
       const {data:questions,error:questionError} = await client
         .from("elora_content")
         .select("step_index")
@@ -723,7 +922,7 @@ $("saveContent").addEventListener("click",async()=>{
       "سؤال با موفقیت ذخیره شد. شب " +
       day + "، سؤال " + step;
 
-    // دریافت شماره سؤال بعدی از پایگاه داده
+    await loadSavedQuestions();
     await loadNextStep(day);
 
   }catch(error){
