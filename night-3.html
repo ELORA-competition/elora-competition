@@ -225,7 +225,10 @@
     let attemptId = null;
     let accessToken = null;
     let currentStep = 1;
-    let deadline = null;
+
+    // زمان‌سنج مبتنی بر ساعت یکنواخت مرورگر
+    let answerDeadlinePerf = null;
+
     let timerInterval = null;
     let busy = false;
     let finished = false;
@@ -263,6 +266,7 @@
         /مهلت|تمام شده|قبلاً|تکمیل|completed/i.test(errorText)
       ) {
         stopTimer();
+
         challenge.style.display = "none";
         entry.style.display = "none";
         leaderboardSection.style.display = "block";
@@ -301,10 +305,12 @@
       stopTimer();
 
       function tick() {
+        if (answerDeadlinePerf === null) return;
+
         const remaining = Math.max(
           0,
           Math.ceil(
-            (new Date(deadline).getTime() - Date.now()) / 1000
+            (answerDeadlinePerf - performance.now()) / 1000
           )
         );
 
@@ -324,12 +330,13 @@
 
         if (remaining <= 0) {
           stopTimer();
+          answerDeadlinePerf = null;
           handleTimeout();
         }
       }
 
       tick();
-      timerInterval = setInterval(tick, 250);
+      timerInterval = setInterval(tick, 100);
     }
 
     async function loadQuestion() {
@@ -337,6 +344,7 @@
 
       busy = true;
       stopTimer();
+      answerDeadlinePerf = null;
 
       answerInput.value = "";
       answerInput.disabled = true;
@@ -368,6 +376,21 @@
           }
         );
 
+        // ثبت زمان محلی بلافاصله پس از دریافت پاسخ سرور
+        const startedAtPerf = performance.now();
+
+        const remainingSeconds =
+          Number(started?.remaining_seconds);
+
+        if (
+          !Number.isFinite(remainingSeconds) ||
+          remainingSeconds <= 0
+        ) {
+          throw new Error(
+            "زمان باقی‌مانده سؤال از سرور معتبر نیست."
+          );
+        }
+
         const data = await rpc(
           "elora_get_current_question",
           {
@@ -388,7 +411,9 @@
           );
         }
 
-        deadline = started.deadline_at;
+        // کسر زمان دریافت سؤال از زمان باقی‌مانده
+        answerDeadlinePerf =
+          startedAtPerf + remainingSeconds * 1000;
 
         scrambledWord.textContent =
           data.content.question;
@@ -399,11 +424,12 @@
         message.textContent = "";
         answerInput.focus();
 
+        busy = false;
         startTimer();
 
       } catch (error) {
+        answerDeadlinePerf = null;
         showError(error);
-      } finally {
         busy = false;
       }
     }
@@ -421,6 +447,7 @@
 
       busy = true;
       stopTimer();
+      answerDeadlinePerf = null;
 
       answerInput.disabled = true;
       submitButton.disabled = true;
@@ -455,58 +482,65 @@
         if (!finished) {
           answerInput.disabled = false;
           submitButton.disabled = false;
+
+          // اگر هنوز زمان باقی است، تایمر را ادامه بده
+          if (
+            answerDeadlinePerf !== null &&
+            performance.now() < answerDeadlinePerf
+          ) {
+            startTimer();
+          } else {
+            answerDeadlinePerf = null;
+            handleTimeout();
+          }
         }
       }
     }
 
-    
+    async function handleTimeout() {
+      if (busy || finished) return;
 
+      busy = true;
+      answerInput.disabled = true;
+      submitButton.disabled = true;
 
-async function handleTimeout() {
-  if (busy || finished) return;
+      try {
+        const result = await rpc(
+          "elora_timeout_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
 
-  busy = true;
-  answerInput.disabled = true;
-  submitButton.disabled = true;
+        currentStep = Number(result.next_step);
 
-  try {
-    const result = await rpc(
-      "elora_timeout_question",
-      {
-        p_attempt_id: attemptId,
-        p_access_token: accessToken,
-        p_step: currentStep
+        message.textContent =
+          "زمان این سؤال تمام شد؛ امتیاز از این سؤال: ۰";
+
+        busy = false;
+        setTimeout(loadQuestion, 1000);
+
+      } catch (error) {
+        busy = false;
+
+        if (
+          error.message &&
+          error.message.includes("زمان سؤال هنوز تمام نشده است")
+        ) {
+          message.textContent = "در حال ثبت پایان زمان...";
+          setTimeout(handleTimeout, 1000);
+          return;
+        }
+
+        showError(error);
       }
-    );
-
-    currentStep = Number(result.next_step);
-
-    message.textContent =
-      "زمان این سؤال تمام شد؛ امتیاز از این سؤال: ۰";
-
-    busy = false;
-    setTimeout(loadQuestion, 1000);
-
-  } catch (error) {
-    busy = false;
-
-    if (
-      error.message &&
-      error.message.includes("زمان سؤال هنوز تمام نشده است")
-    ) {
-      message.textContent = "در حال ثبت پایان زمان...";
-      setTimeout(handleTimeout, 1000);
-      return;
     }
-
-    showError(error);
-  }
-}
-
-
 
     async function finishAttempt() {
       stopTimer();
+      answerDeadlinePerf = null;
 
       try {
         const result = await rpc(
