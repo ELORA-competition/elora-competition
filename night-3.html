@@ -461,6 +461,7 @@
 
     
 
+
 async function handleTimeout() {
   if (busy || finished) return;
 
@@ -479,37 +480,6 @@ async function handleTimeout() {
     );
 
     currentStep = Number(result.next_step);
-
-    const count = await rpc(
-      "elora_get_question_count",
-      {
-        p_attempt_id: attemptId,
-        p_access_token: accessToken
-      }
-    );
-
-    if (currentStep > Number(count)) {
-      stopTimer();
-
-      await rpc(
-        "elora_complete_attempt",
-        {
-          p_attempt_id: attemptId,
-          p_access_token: accessToken
-        }
-      );
-
-      finished = true;
-      challenge.style.display = "none";
-      entry.style.display = "none";
-      leaderboardSection.style.display = "block";
-
-      finalScore.textContent = "امتیاز از این سؤال: ۰";
-      message.textContent = "تایم شما تموم شد.";
-
-      busy = false;
-      return;
-    }
 
     message.textContent =
       "زمان این سؤال تمام شد؛ امتیاز از این سؤال: ۰";
@@ -532,6 +502,7 @@ async function handleTimeout() {
     showError(error);
   }
 }
+
 
 
     async function finishAttempt() {
