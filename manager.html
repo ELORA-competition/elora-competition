@@ -592,20 +592,39 @@ $("saveContent").addEventListener("click",async()=>{
   }
 
   else if(type === "blurred_image"){
-    const path = $("blurImagePath").value.trim();
-    const blur = Number($("blurAmount").value);
-    const checked = validateOptions();
+  const path = $("blurImagePath").value.trim();
+  const blur = Number($("blurAmount").value);
+  const correctWord = $("correctWord").value.trim();
 
-    if(!path){$("contentMessage").textContent="تصویر را بارگذاری کن.";return;}
-    if(!Number.isInteger(blur) || blur < 1 || blur > 30){
-      $("contentMessage").textContent="شدت تاری باید بین ۱ تا ۳۰ باشد.";
-      return;
-    }
-    if(!checked.valid){$("contentMessage").textContent=checked.message;return;}
-
-    content = {image_path:path,blur_amount:blur,options:checked.options};
-    answer = {correct_index:Number($("correctOption").value)};
+  if(day !== 6){
+    $("contentMessage").textContent = "تصویر تار فقط برای شب ششم فعال است.";
+    return;
   }
+
+  if(!path){
+    $("contentMessage").textContent = "تصویر را بارگذاری کن.";
+    return;
+  }
+
+  if(!Number.isInteger(blur) || blur < 1 || blur > 30){
+    $("contentMessage").textContent = "شدت تاری باید بین ۱ تا ۳۰ باشد.";
+    return;
+  }
+
+  if(!correctWord){
+    $("contentMessage").textContent = "پاسخ صحیح تصویر را وارد کن.";
+    return;
+  }
+
+  content = {
+    image_path: path,
+    blur_amount: blur
+  };
+
+  answer = {
+    correct_word: correctWord
+  };
+}
 
   else if(type === "song_continuation"){
     const path = $("audioPath").value.trim();
