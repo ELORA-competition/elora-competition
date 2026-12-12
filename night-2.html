@@ -215,7 +215,10 @@
     let attemptId = null;
     let accessToken = null;
     let currentStep = 1;
-    let deadline = null;
+
+    // زمان پایان سؤال بر اساس ساعت یکنواخت مرورگر
+    let answerDeadlinePerf = null;
+
     let timerInterval = null;
     let busy = false;
     let finished = false;
@@ -246,38 +249,39 @@
       return data;
     }
 
-    
-function showError(error) {
-  const errorText = error?.message || "";
+    function showError(error) {
+      const errorText = error?.message || "";
 
-  if (
-    /مهلت|تمام شده|قبلاً|تکمیل|completed/i.test(errorText)
-  ) {
-    challenge.style.display = "none";
-    entry.style.display = "none";
-    leaderboardSection.style.display = "block";
+      if (
+        /مهلت|تمام شده|قبلاً|تکمیل|completed/i.test(errorText)
+      ) {
+        stopTimer();
 
-    finalScore.textContent =
-      "تلاش قبلی ثبت شده است. برای دیدن جایگاهت رتبه‌بندی را باز کن.";
+        challenge.style.display = "none";
+        entry.style.display = "none";
+        leaderboardSection.style.display = "block";
 
-    message.textContent =
-      "می‌توانی رتبه‌بندی شب دوم و رتبه‌بندی کلی را ببینی.";
+        finalScore.textContent =
+          "تلاش قبلی ثبت شده است. برای دیدن جایگاهت رتبه‌بندی را باز کن.";
 
-    return;
-  }
+        message.textContent =
+          "می‌توانی رتبه‌بندی شب دوم و رتبه‌بندی کلی را ببینی.";
 
-  if (errorText.includes("مسابقه فعال نیست")) {
-    message.textContent = "مسابقه هنوز شروع نشده است.";
-  } else if (
-    errorText.includes("JWT") ||
-    errorText.includes("permission denied")
-  ) {
-    message.textContent = "خطای دسترسی به سامانه.";
-  } else {
-    message.textContent =
-      errorText || "خطایی رخ داد. دوباره تلاش کن.";
-  }
-}
+        return;
+      }
+
+      if (errorText.includes("مسابقه فعال نیست")) {
+        message.textContent = "مسابقه هنوز شروع نشده است.";
+      } else if (
+        errorText.includes("JWT") ||
+        errorText.includes("permission denied")
+      ) {
+        message.textContent = "خطای دسترسی به سامانه.";
+      } else {
+        message.textContent =
+          errorText || "خطایی رخ داد. دوباره تلاش کن.";
+      }
+    }
 
     function stopTimer() {
       if (timerInterval) {
@@ -290,11 +294,15 @@ function showError(error) {
     function startTimer() {
       stopTimer();
 
-      function tick() {
+      async function tick() {
+        if (finished || answerDeadlinePerf === null) {
+          return;
+        }
+
         const remaining = Math.max(
           0,
           Math.ceil(
-            (new Date(deadline).getTime() - Date.now()) / 1000
+            (answerDeadlinePerf - performance.now()) / 1000
           )
         );
 
@@ -314,12 +322,12 @@ function showError(error) {
 
         if (remaining <= 0) {
           stopTimer();
-          handleTimeout();
+          await handleTimeout();
         }
       }
 
       tick();
-      timerInterval = setInterval(tick, 250);
+      timerInterval = setInterval(tick, 100);
     }
 
     async function loadQuestion() {
@@ -327,6 +335,8 @@ function showError(error) {
 
       busy = true;
       stopTimer();
+
+      answerDeadlinePerf = null;
       optionsBox.innerHTML = "";
       message.textContent = "در حال بارگذاری سؤال...";
 
@@ -354,6 +364,23 @@ function showError(error) {
           }
         );
 
+        // لحظه دریافت زمان سرور را ثبت می‌کنیم.
+        // درخواست بعدی نباید باعث اضافه شدن زمان به تایمر شود.
+        const startedAtPerf = performance.now();
+
+        const remainingSeconds = Number(
+          started?.remaining_seconds
+        );
+
+        if (
+          !Number.isFinite(remainingSeconds) ||
+          remainingSeconds <= 0
+        ) {
+          throw new Error(
+            "زمان باقی‌مانده از سرور معتبر دریافت نشد."
+          );
+        }
+
         const data = await rpc(
           "elora_get_current_question",
           {
@@ -371,7 +398,9 @@ function showError(error) {
           throw new Error("محتوای سؤال کامل دریافت نشد.");
         }
 
-        deadline = started.deadline_at;
+        // محاسبه مهلت با ساعت یکنواخت مرورگر
+        answerDeadlinePerf =
+          startedAtPerf + remainingSeconds * 1000;
 
         question.textContent =
           data.content.question || "سؤال";
@@ -391,6 +420,7 @@ function showError(error) {
         });
 
         message.textContent = "";
+
         startTimer();
 
       } catch (error) {
@@ -421,6 +451,8 @@ function showError(error) {
           }
         );
 
+        answerDeadlinePerf = null;
+
         message.style.color = "#e9d8a6";
 
         message.textContent = result.correct
@@ -434,60 +466,77 @@ function showError(error) {
         setTimeout(loadQuestion, 900);
 
       } catch (error) {
-        showError(error);
         busy = false;
+
+        if (
+          answerDeadlinePerf !== null &&
+          answerDeadlinePerf > performance.now()
+        ) {
+          optionsBox.querySelectorAll("button").forEach(button => {
+            button.disabled = false;
+          });
+
+          message.textContent =
+            "ثبت پاسخ ناموفق بود: " +
+            (error.message || "");
+
+          startTimer();
+        } else {
+          await handleTimeout();
+        }
       }
     }
 
-    
-async function handleTimeout() {
-  if (busy || finished) return;
+    async function handleTimeout() {
+      if (busy || finished) return;
 
-  busy = true;
+      busy = true;
 
-  optionsBox.querySelectorAll("button").forEach(button => {
-    button.disabled = true;
-  });
+      optionsBox.querySelectorAll("button").forEach(button => {
+        button.disabled = true;
+      });
 
-  try {
-    const result = await rpc(
-      "elora_timeout_question",
-      {
-        p_attempt_id: attemptId,
-        p_access_token: accessToken,
-        p_step: currentStep
+      try {
+        const result = await rpc(
+          "elora_timeout_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
+
+        answerDeadlinePerf = null;
+
+        message.style.color = "#e9d8a6";
+        message.textContent =
+          "زمان تمام شد؛ امتیاز از این سؤال: ۰";
+
+        currentStep = Number(result.next_step);
+
+        busy = false;
+
+        setTimeout(loadQuestion, 1000);
+
+      } catch (error) {
+        busy = false;
+
+        if (
+          error.message &&
+          error.message.includes("زمان سؤال هنوز تمام نشده است")
+        ) {
+          message.textContent = "در حال ثبت پایان زمان...";
+          setTimeout(handleTimeout, 1000);
+          return;
+        }
+
+        showError(error);
       }
-    );
-
-    message.style.color = "#e9d8a6";
-    message.textContent =
-      "زمان تمام شد؛ امتیاز از این سؤال: ۰";
-
-    currentStep = Number(result.next_step);
-
-    busy = false;
-
-    setTimeout(loadQuestion, 1000);
-
-  } catch (error) {
-    busy = false;
-
-    if (
-      error.message &&
-      error.message.includes("زمان سؤال هنوز تمام نشده است")
-    ) {
-      message.textContent = "در حال ثبت پایان زمان...";
-      setTimeout(handleTimeout, 1000);
-      return;
     }
-
-    showError(error);
-  }
-}
-
 
     async function finishAttempt() {
       stopTimer();
+      answerDeadlinePerf = null;
 
       try {
         const result = await rpc(
