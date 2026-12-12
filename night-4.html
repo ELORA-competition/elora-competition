@@ -598,6 +598,7 @@ async function handleTimeout(){
   }
 }
 
+
 async function finishAttempt(){
 
   if(finished) return;
@@ -630,8 +631,8 @@ async function finishAttempt(){
     );
 
     const overall = await rpc(
-      "elora_get_leaderboard",
-      {p_day:null}
+      "elora_get_overall_leaderboard",
+      {p_up_to_day:4}
     );
 
     const dailyRows = Array.isArray(daily) ? daily : [];
@@ -648,7 +649,8 @@ async function finishAttempt(){
     $("finalScore").textContent =
       "مسابقه با موفقیت به پایان رسید.\n"+
       "امتیاز شب چهارم: "+(myDaily?.total_points ?? "—")+"\n"+
-      "امتیاز کل مسابقات: "+(myOverall?.total_points ?? "—");
+      "امتیاز کل مسابقات تا شب چهارم: "+
+      (myOverall?.total_points ?? "—");
 
     renderLeaderboard(
       "رتبه‌بندی شب چهارم",
@@ -656,7 +658,7 @@ async function finishAttempt(){
     );
 
     renderLeaderboard(
-      "رتبه‌بندی کل مسابقات",
+      "رتبه‌بندی کل مسابقات تا پایان شب چهارم",
       overallRows
     );
 
