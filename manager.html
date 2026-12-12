@@ -514,6 +514,7 @@ async function showManager(){
 // نمایش شب‌های مسابقه
 // --------------------
 
+
 async function loadNights(){
 
   const {data,error} = await client
@@ -529,22 +530,27 @@ async function loadNights(){
   const nights = $("nights");
   nights.replaceChildren();
 
-  data.forEach(night=>{
+  const refresh = document.createElement("button");
+  refresh.textContent = "تازه‌سازی وضعیت شب‌ها";
+  refresh.addEventListener("click",loadNights);
+  nights.appendChild(refresh);
+
+  (data || []).forEach(night=>{
 
     const card = document.createElement("article");
     card.className = "card";
 
-    const title = document.createElement("h3");
-    title.textContent = "شب " + night.day_no + " - " + night.title;
+    addText(card,"h3",
+      "شب " + night.day_no + " - " + night.title);
 
-    const status = document.createElement("p");
-    status.textContent = "وضعیت: " + night.status;
+    addText(card,"p","وضعیت: " + night.status);
 
     const duration = document.createElement("input");
     duration.type = "number";
     duration.min = "1";
     duration.max = "1440";
     duration.value = night.duration_minutes || 30;
+    duration.disabled = !!night.started_at;
 
     const start = document.createElement("button");
     start.textContent = night.started_at
@@ -553,20 +559,30 @@ async function loadNights(){
 
     start.disabled = !!night.started_at;
 
+    const end = document.createElement("button");
+    end.textContent = "پایان دادن به مسابقه";
+    end.style.background = "#b94b4b";
+    end.style.color = "white";
+
+    const isLive =
+      night.status === "live" &&
+      night.ends_at &&
+      new Date(night.ends_at).getTime() > Date.now();
+
+    end.disabled = !isLive;
+
     const result = document.createElement("p");
+
     result.textContent = night.ends_at
-      ? "پایان: " + new Date(night.ends_at).toLocaleString("fa-IR")
+      ? "پایان: " +
+        new Date(night.ends_at).toLocaleString("fa-IR")
       : "هنوز شروع نشده است.";
 
     start.addEventListener("click",async()=>{
 
       const minutes = Number(duration.value);
 
-      if(
-        !Number.isInteger(minutes) ||
-        minutes < 1 ||
-        minutes > 1440
-      ){
+      if(!Number.isInteger(minutes) || minutes < 1 || minutes > 1440){
         result.textContent = "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
         return;
       }
@@ -583,35 +599,26 @@ async function loadNights(){
         .order("step_index",{ascending:true});
 
       if(questionError){
-        result.textContent = "خطا در بررسی سؤال‌ها: " + questionError.message;
+        result.textContent = "خطا: " + questionError.message;
         start.disabled = false;
         return;
       }
 
       if(!questions || questions.length === 0){
-        result.textContent = "برای این شب هنوز سؤالی ثبت نشده است.";
+        result.textContent = "برای این شب سؤالی ثبت نشده است.";
         start.disabled = false;
         return;
       }
 
       const hasGap = questions.some(
-        (question,index)=>Number(question.step_index) !== index + 1
+        (q,index)=>Number(q.step_index) !== index + 1
       );
 
       if(hasGap){
-        result.textContent =
-          "شماره سؤال‌ها پیوسته نیست. ابتدا شماره‌گذاری را اصلاح کن.";
+        result.textContent = "شماره سؤال‌ها پیوسته نیست.";
         start.disabled = false;
         return;
       }
-
-      if(!confirm("سؤال‌ها بررسی شدند. مسابقه شروع شود؟")) {
-        start.disabled = false;
-        result.textContent = "شروع مسابقه لغو شد.";
-        return;
-      }
-
-      result.textContent = "در حال شروع مسابقه...";
 
       const {data,error} = await client.rpc(
         "elora_start_challenge",
@@ -627,21 +634,37 @@ async function loadNights(){
         return;
       }
 
-      result.textContent =
-        "مسابقه شروع شد. پایان: " +
-        new Date(data.ends_at).toLocaleString("fa-IR");
-
-      start.textContent = "مسابقه شروع شده";
+      alert("مسابقه شروع شد.");
+      await loadNights();
     });
 
-    card.append(title,status,duration,start,result);
-    nights.append(card);
+    end.addEventListener("click",async()=>{
+
+      if(!confirm("مسابقه این شب فوراً پایان یابد؟")) return;
+
+      end.disabled = true;
+      result.textContent = "در حال پایان دادن...";
+
+      const {error} = await client.rpc(
+        "elora_end_challenge",
+        {p_day:night.day_no}
+      );
+
+      if(error){
+        result.textContent = "خطا: " + error.message;
+        end.disabled = false;
+        return;
+      }
+
+      alert("مسابقه پایان یافت.");
+      await loadNights();
+    });
+
+    card.append(duration,start,end,result);
+    nights.appendChild(card);
   });
 }
 
-// --------------------
-// نمایش فیلدهای هر چالش
-// --------------------
 
 function showFields(){
 
