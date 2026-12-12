@@ -105,6 +105,13 @@
   padding:8px;
   border-bottom:1px solid #655532;
 }
+#showLeaderboardButton{
+  display:none;
+  margin-top:18px;
+}
+#leaderboards{
+  display:none;
+}
 </style>
 </head>
 
@@ -134,6 +141,11 @@
   <section id="resultBox">
     <h2>نتیجه مسابقه</h2>
     <p id="finalScore"></p>
+
+    <button id="showLeaderboardButton">
+      نمایش رتبه‌بندی
+    </button>
+
     <div id="leaderboards"></div>
   </section>
 
@@ -199,7 +211,6 @@ function shuffleTiles(){
     [arr[i],arr[j]] = [arr[j],arr[i]];
   }
 
-  // پازل نباید از ابتدا حل‌شده باشد.
   if(arr.every((value,index)=>value===index)){
     [arr[0],arr[1]] = [arr[1],arr[0]];
   }
@@ -426,18 +437,18 @@ async function loadQuestion(){
     });
 
   if(imageError || !imageData?.signedUrl){
-  console.error("IMAGE FUNCTION ERROR:", imageError);
-  console.log("IMAGE FUNCTION RESPONSE:", imageData);
+    console.error("IMAGE FUNCTION ERROR:", imageError);
+    console.log("IMAGE FUNCTION RESPONSE:", imageData);
 
-  message.textContent =
-    "پاسخ تابع:\n"+
-    JSON.stringify(imageData,null,2)+
-    "\nخطا:\n"+
-    (imageError?.message || "بدون خطای مستقیم");
+    message.textContent =
+      "پاسخ تابع:\n"+
+      JSON.stringify(imageData,null,2)+
+      "\nخطا:\n"+
+      (imageError?.message || "بدون خطای مستقیم");
 
-  busy = false;
-  return;
-}
+    busy = false;
+    return;
+  }
 
   const image = new Image();
 
@@ -512,13 +523,13 @@ async function handleTimeout(){
     "زمان این سؤال تمام شد. در حال ثبت...";
 
   const {error} = await rpc(
-  "elora_timeout_question",
-  {
-    p_attempt_id:attemptId,
-    p_access_token:accessToken,
-    p_step:currentStep
-  }
-);
+    "elora_timeout_question",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step:currentStep
+    }
+  );
 
   if(error){
     busy = false;
@@ -553,6 +564,9 @@ async function finishAttempt(){
 
   $("challenge").style.display = "none";
   $("resultBox").style.display = "block";
+  $("leaderboards").style.display = "none";
+  $("leaderboards").replaceChildren();
+  $("showLeaderboardButton").style.display = "none";
 
   $("finalScore").textContent = "در حال دریافت نتیجه نهایی...";
 
@@ -563,6 +577,7 @@ async function finishAttempt(){
     });
 
   if(completeError){
+    finished = false;
     $("finalScore").textContent =
       "خطا در تکمیل مسابقه: "+completeError.message;
     return;
@@ -593,6 +608,8 @@ async function finishAttempt(){
 
   renderLeaderboard("رتبه‌بندی شب چهارم",daily);
   renderLeaderboard("رتبه‌بندی کل مسابقات",overall);
+
+  $("showLeaderboardButton").style.display = "block";
 }
 
 function renderLeaderboard(title,rows){
@@ -623,6 +640,11 @@ function renderLeaderboard(title,rows){
 
   container.appendChild(section);
 }
+
+$("showLeaderboardButton").addEventListener("click",()=>{
+  $("leaderboards").style.display = "block";
+  $("showLeaderboardButton").style.display = "none";
+});
 
 let currentPlatoId = "";
 
