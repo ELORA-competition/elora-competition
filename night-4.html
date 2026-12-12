@@ -426,12 +426,18 @@ async function loadQuestion(){
     });
 
   if(imageError || !imageData?.signedUrl){
-    message.textContent =
-      "خطا در دریافت تصویر پازل: "+
-      (imageData?.error || imageError?.message || "تصویر دریافت نشد");
-    busy = false;
-    return;
-  }
+  console.error("IMAGE FUNCTION ERROR:", imageError);
+  console.log("IMAGE FUNCTION RESPONSE:", imageData);
+
+  message.textContent =
+    "پاسخ تابع:\n"+
+    JSON.stringify(imageData,null,2)+
+    "\nخطا:\n"+
+    (imageError?.message || "بدون خطای مستقیم");
+
+  busy = false;
+  return;
+}
 
   const image = new Image();
 
