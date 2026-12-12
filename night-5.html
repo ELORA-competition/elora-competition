@@ -1,110 +1,510 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ELORA | شب پنجم</title>
-  <link rel="stylesheet" href="styles.css">
-  <style>
-    .game-box {
-      max-width: 550px;
-      margin: 50px auto;
-      padding: 25px;
-      background: #151e39;
-      border: 1px solid #b99a50;
-      border-radius: 18px;
-      text-align: center;
-    }
-    .game-box input, .game-box button {
-      width: 100%;
-      padding: 13px;
-      margin: 10px 0;
-      border-radius: 9px;
-      font: inherit;
-      box-sizing: border-box;
-    }
-    .game-box input {
-      background: #080d20;
-      color: white;
-      border: 1px solid #655532;
-    }
-    .game-box button {
-      background: #d9b866;
-      border: 0;
-      cursor: pointer;
-      font-weight: bold;
-    }
-    #challenge { display: none; }
-    #message { color: #e9d8a6; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELORA | شب پنجم</title>
+<link rel="stylesheet" href="styles.css">
+
+<style>
+.game-box{
+  max-width:550px;margin:50px auto;padding:25px;
+  background:#151e39;border:1px solid #b99a50;
+  border-radius:18px;text-align:center;
+}
+.game-box input,.game-box button{
+  width:100%;padding:13px;margin:10px 0;
+  border-radius:9px;font:inherit;box-sizing:border-box;
+}
+.game-box input{
+  background:#080d20;color:white;border:1px solid #655532;
+}
+.game-box button{
+  background:#d9b866;border:0;cursor:pointer;font-weight:bold;
+}
+.game-box button:disabled{opacity:.5;cursor:not-allowed}
+#challenge,#resultBox,#leaderboards{display:none}
+#message{color:#e9d8a6;white-space:pre-wrap}
+#timer{color:#e9d8a6;font-weight:bold}
+#questionText{
+  font-size:25px;line-height:2;color:#fff;
+  overflow-wrap:anywhere;
+}
+.option-button{
+  background:#202d50!important;color:white!important;
+  border:1px solid #b99a50!important;text-align:right;
+}
+.option-button.selected{
+  background:#d9b866!important;color:#080d20!important;
+}
+#leaderboards{margin-top:20px;text-align:right}
+.rank-table{width:100%;border-collapse:collapse;margin:12px 0}
+.rank-table th,.rank-table td{
+  border:1px solid #655532;padding:9px;text-align:center;
+}
+</style>
 </head>
+
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">☾ ELORA</a>
-    <a class="manager-link" href="index.html">صفحه اصلی</a>
-  </header>
+<header class="topbar">
+  <a class="brand" href="index.html">☾ ELORA</a>
+  <a class="manager-link" href="index.html">صفحه اصلی</a>
+</header>
 
-  <main class="game-box">
-    <h1>شب پنجم | کلمات برعکس</h1>
-    <p>کلمه برعکس را درست بخوان و پاسخ بده.</p>
+<main class="game-box">
+  <h1>شب پنجم | کلمات برعکس</h1>
+  <p>عبارت را بخوان و شکل برعکس آن را از میان گزینه‌ها انتخاب کن.</p>
 
-    <section id="entry">
-      <input id="platoId" maxlength="32" placeholder="شناسه Plato">
-      <button id="enterButton">ورود به مسابقه</button>
-    </section>
+  <section id="entry">
+    <input id="platoId" maxlength="32" placeholder="شناسه Plato">
+    <button id="enterButton">ورود به مسابقه</button>
+  </section>
 
-    <section id="challenge" style="display:none">
-      <p id="timer">زمان باقی‌مانده: --</p>
-      <h2 id="reverseWord">کلمه هنوز بارگذاری نشده است.</h2>
-      <input id="answer" placeholder="پاسخ درست">
-      <button id="submitButton">ثبت پاسخ</button>
-    </section>
+  <section id="challenge">
+    <p id="questionNumber"></p>
+    <p id="timer">زمان باقی‌مانده: --</p>
+    <h2 id="questionText"></h2>
+    <div id="options"></div>
+    <button id="submitButton" disabled>ثبت پاسخ</button>
+  </section>
 
-    <p id="message"></p>
-  </main>
+  <section id="resultBox">
+    <h2>مسابقه به پایان رسید</h2>
+    <h3 id="finalScore"></h3>
+    <button id="showLeaderboardButton">نمایش رتبه‌بندی</button>
+  </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script>
-    const config = window.ELORA_CONFIG;
-    const message = document.getElementById("message");
+  <section id="leaderboards">
+    <h2>رتبه‌بندی شب پنجم</h2>
+    <div id="nightLeaderboard"></div>
+    <h2>رتبه‌بندی کلی</h2>
+    <div id="overallLeaderboard"></div>
+  </section>
 
-    if (!config || !config.SUPABASE_URL ||
-        !config.SUPABASE_PUBLISHABLE_KEY) {
-      message.textContent = "تنظیمات اتصال کامل نیست.";
-    } else {
-      const client = window.supabase.createClient(
-        config.SUPABASE_URL,
-        config.SUPABASE_PUBLISHABLE_KEY
+  <p id="message"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+(async function(){
+
+const $ = id => document.getElementById(id);
+const config = window.ELORA_CONFIG;
+const message = $("message");
+
+if(!config || !config.SUPABASE_URL ||
+   !config.SUPABASE_PUBLISHABLE_KEY){
+  message.textContent = "تنظیمات اتصال کامل نیست.";
+  $("enterButton").disabled = true;
+  return;
+}
+
+const client = window.supabase.createClient(
+  config.SUPABASE_URL,
+  config.SUPABASE_PUBLISHABLE_KEY
+);
+
+let attemptId = null;
+let accessToken = null;
+let currentStep = 1;
+let questionCount = 0;
+let selectedIndex = null;
+let deadline = null;
+let timerInterval = null;
+let submitting = false;
+let finished = false;
+
+function showMessage(text){
+  message.textContent = text || "";
+}
+
+function stopTimer(){
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function startTimer(seconds){
+  stopTimer();
+
+  deadline = Date.now() + seconds * 1000;
+
+  function tick(){
+    const remaining = Math.max(
+      0,Math.ceil((deadline-Date.now())/1000)
+    );
+
+    $("timer").textContent = "زمان باقی‌مانده: "+remaining+" ثانیه";
+
+    if(remaining <= 0){
+      stopTimer();
+      timeoutQuestion();
+    }
+  }
+
+  tick();
+  timerInterval = setInterval(tick,250);
+}
+
+async function startQuestionTimer(){
+  const {error} = await client.rpc("elora_start_question",{
+    p_attempt_id:attemptId,
+    p_access_token:accessToken,
+    p_step:currentStep
+  });
+
+  if(error){
+    showMessage("خطا در شروع زمان سؤال: "+error.message);
+    return false;
+  }
+
+  const {data,error:timeError} = await client.rpc(
+    "elora_get_question_time",
+    {p_attempt_id:attemptId,p_access_token:accessToken}
+  );
+
+  if(timeError){
+    showMessage("خطا در دریافت زمان سؤال: "+timeError.message);
+    return false;
+  }
+
+  startTimer(Number(data) || 30);
+  return true;
+}
+
+async function loadQuestion(){
+  if(finished) return;
+
+  submitting = false;
+  selectedIndex = null;
+  $("submitButton").disabled = true;
+  $("options").replaceChildren();
+  showMessage("در حال دریافت سؤال...");
+
+  const {data,error} = await client.rpc(
+    "elora_get_current_question",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step:currentStep
+    }
+  );
+
+  if(error){
+    showMessage("خطا در دریافت سؤال: "+error.message);
+    return;
+  }
+
+  if(!data || data.content_type !== "multiple_choice"){
+    showMessage("ساختار سؤال شب پنجم معتبر نیست.");
+    return;
+  }
+
+  const content = data.content || {};
+
+  if(!content.question ||
+     !Array.isArray(content.options) ||
+     content.options.length !== 4){
+    showMessage("سؤال باید شامل متن و دقیقاً چهار گزینه باشد.");
+    return;
+  }
+
+  $("questionNumber").textContent =
+    "سؤال "+currentStep+" از "+questionCount;
+
+  $("questionText").textContent = content.question;
+
+  content.options.forEach((option,index)=>{
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "option-button";
+    button.textContent =
+      String.fromCharCode(65+index)+" ـ "+option;
+
+    button.addEventListener("click",()=>{
+      if(submitting || finished) return;
+
+      selectedIndex = index;
+
+      document.querySelectorAll(".option-button").forEach(
+        (item,i)=>{
+          item.classList.toggle("selected",i===index);
+        }
       );
 
-      document.getElementById("enterButton")
-        .addEventListener("click", async () => {
-          const id = document.getElementById("platoId").value.trim();
+      $("submitButton").disabled = false;
+    });
 
-          if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
-            message.textContent = "شناسه Plato معتبر نیست.";
-            return;
-          }
+    $("options").appendChild(button);
+  });
 
-          message.textContent = "در حال بررسی مسابقه...";
+  $("challenge").style.display = "block";
+  showMessage("");
 
-          const { error } = await client.rpc(
-            "elora_start_attempt",
-            { p_plato_id: id, p_day: 5 }
-          );
+  await startQuestionTimer();
+}
 
-          if (error) {
-            message.textContent = error.message;
-            return;
-          }
+async function submitAnswer(){
+  if(submitting || finished || selectedIndex === null) return;
 
-          document.getElementById("entry").style.display = "none";
-          document.getElementById("challenge").style.display = "block";
-          message.textContent = "ورود موفق بود.";
-        });
+  submitting = true;
+  stopTimer();
+  $("submitButton").disabled = true;
+
+  const {data,error} = await client.rpc(
+    "elora_submit_answer",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step_index:currentStep,
+      p_answer_index:selectedIndex
     }
-  </script>
+  );
+
+  if(error){
+    submitting = false;
+    showMessage("خطا در ثبت پاسخ: "+error.message);
+    return;
+  }
+
+  currentStep++;
+
+  if(data && data.is_correct){
+    showMessage("پاسخ درست بود! ۲ امتیاز");
+  }else{
+    showMessage("پاسخ ثبت شد. امتیاز این سؤال: صفر");
+  }
+
+  setTimeout(loadQuestion,700);
+}
+
+async function timeoutQuestion(){
+  if(submitting || finished) return;
+
+  submitting = true;
+  $("submitButton").disabled = true;
+  showMessage("زمان سؤال تمام شد.");
+
+  const {error} = await client.rpc(
+    "elora_timeout_question",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step:currentStep
+    }
+  );
+
+  if(error){
+    if(error.message.includes("زمان سؤال هنوز تمام نشده است")){
+      setTimeout(()=>{
+        submitting = false;
+        timeoutQuestion();
+      },1000);
+      return;
+    }
+
+    submitting = false;
+    showMessage("خطا در پایان زمان سؤال: "+error.message);
+    return;
+  }
+
+  currentStep++;
+  setTimeout(loadQuestion,700);
+}
+
+async function loadLeaderboards(){
+  const {data:nightData,error:nightError} = await client.rpc(
+    "elora_get_leaderboard",
+    {p_day:5}
+  );
+
+  if(nightError){
+    $("nightLeaderboard").textContent =
+      "خطا در دریافت رتبه‌بندی: "+nightError.message;
+  }else{
+    renderLeaderboard($("nightLeaderboard"),nightData);
+  }
+
+  const {data:overallData,error:overallError} = await client.rpc(
+    "elora_get_leaderboard",
+    {p_day:null}
+  );
+
+  if(overallError){
+    $("overallLeaderboard").textContent =
+      "خطا در دریافت رتبه‌بندی: "+overallError.message;
+  }else{
+    renderLeaderboard($("overallLeaderboard"),overallData);
+  }
+}
+
+function renderLeaderboard(container,data){
+  container.replaceChildren();
+
+  if(!data || data.length===0){
+    container.textContent = "هنوز رتبه‌بندی ثبت نشده است.";
+    return;
+  }
+
+  const table = document.createElement("table");
+  table.className = "rank-table";
+
+  const head = document.createElement("tr");
+
+  ["رتبه","شناسه","امتیاز"].forEach(text=>{
+    const th = document.createElement("th");
+    th.textContent = text;
+    head.appendChild(th);
+  });
+
+  table.appendChild(head);
+
+  data.forEach(item=>{
+    const row = document.createElement("tr");
+
+    [item.rank,item.display_id,item.points].forEach(value=>{
+      const td = document.createElement("td");
+      td.textContent = value;
+      row.appendChild(td);
+    });
+
+    table.appendChild(row);
+  });
+
+  container.appendChild(table);
+}
+
+async function finishAttempt(){
+  if(finished) return;
+
+  finished = true;
+  stopTimer();
+  $("challenge").style.display = "none";
+  showMessage("در حال ثبت پایان مسابقه...");
+
+  const {error} = await client.rpc(
+    "elora_complete_attempt",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(error){
+    showMessage("خطا در پایان مسابقه: "+error.message);
+    return;
+  }
+
+  const {data:scoreData,error:scoreError} = await client
+    .from("elora_attempts")
+    .select("score")
+    .eq("id",attemptId)
+    .maybeSingle();
+
+  if(scoreError){
+    showMessage("مسابقه پایان یافت، اما دریافت امتیاز ممکن نشد.");
+    return;
+  }
+
+  $("finalScore").textContent =
+    "امتیاز نهایی: "+Number(scoreData.score || 0);
+
+  $("resultBox").style.display = "block";
+  $("showLeaderboardButton").style.display = "block";
+  showMessage("مسابقه با موفقیت به پایان رسید.");
+}
+
+$("submitButton").addEventListener("click",submitAnswer);
+
+$("showLeaderboardButton").addEventListener("click",async()=>{
+  $("showLeaderboardButton").disabled = true;
+  showMessage("در حال دریافت رتبه‌بندی...");
+
+  await loadLeaderboards();
+
+  $("leaderboards").style.display = "block";
+  $("showLeaderboardButton").style.display = "none";
+  showMessage("");
+});
+
+$("enterButton").addEventListener("click",async()=>{
+  const id = $("platoId").value.trim();
+
+  if(!/^[a-zA-Z0-9_-]{1,32}$/.test(id)){
+    showMessage("شناسه Plato معتبر نیست.");
+    return;
+  }
+
+  $("enterButton").disabled = true;
+  showMessage("در حال بررسی مسابقه...");
+
+  try{
+    const {data:startData,error:startError} = await client.rpc(
+      "elora_start_attempt",
+      {p_plato_id:id,p_day:5}
+    );
+
+    if(startError){
+      showMessage(startError.message);
+      return;
+    }
+
+    attemptId = startData.attempt_id;
+    accessToken = startData.access_token;
+
+    const {data:countData,error:countError} = await client.rpc(
+      "elora_get_question_count",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
+
+    if(countError){
+      showMessage("خطا در دریافت تعداد سؤال‌ها: "+countError.message);
+      return;
+    }
+
+    questionCount = Number(countData);
+
+    if(!questionCount || questionCount<1){
+      showMessage("هنوز سؤالی برای شب پنجم ثبت نشده است.");
+      return;
+    }
+
+    const {data:attemptData,error:attemptError} = await client
+      .from("elora_attempts")
+      .select("current_step")
+      .eq("id",attemptId)
+      .maybeSingle();
+
+    if(attemptError){
+      showMessage("خطا در دریافت وضعیت مسابقه: "+attemptError.message);
+      return;
+    }
+
+    currentStep = Number(attemptData.current_step) || 1;
+
+    $("entry").style.display = "none";
+    $("challenge").style.display = "block";
+
+    if(currentStep>questionCount){
+      await finishAttempt();
+    }else{
+      await loadQuestion();
+    }
+
+  }catch(error){
+    showMessage("خطای غیرمنتظره: "+error.message);
+  }finally{
+    $("enterButton").disabled = false;
+  }
+});
+
+})();
+</script>
 </body>
 </html>
