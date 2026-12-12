@@ -520,40 +520,54 @@
       }
     }
 
-    async function handleTimeout() {
-      if (busy || finished) return;
+    
+async function handleTimeout() {
+  if (busy || finished) return;
 
-      busy = true;
+  busy = true;
 
-      optionsBox
-        .querySelectorAll("button")
-        .forEach(button => button.disabled = true);
+  optionsBox
+    .querySelectorAll("button")
+    .forEach(button => button.disabled = true);
 
-      try {
-        const result = await rpc(
-          "elora_timeout_question",
-          {
-            p_attempt_id: attemptId,
-            p_access_token: accessToken,
-            p_step: currentStep
-          }
-        );
-
-        message.style.color = "#e9d8a6";
-        message.textContent =
-          "زمان تمام شد؛ امتیازی نگرفتی.";
-
-        currentStep = Number(result.next_step);
-
-        busy = false;
-
-        setTimeout(loadQuestion, 900);
-
-      } catch (error) {
-        busy = false;
-        showError(error);
+  try {
+    const result = await rpc(
+      "elora_timeout_question",
+      {
+        p_attempt_id: attemptId,
+        p_access_token: accessToken,
+        p_step: currentStep
       }
+    );
+
+    message.style.color = "#e9d8a6";
+    message.textContent =
+      "زمان تمام شد؛ امتیاز از این سؤال: ۰";
+
+    currentStep = Number(result.next_step);
+
+    busy = false;
+
+    // بارگذاری سؤال بعدی یا پایان مسابقه
+    setTimeout(loadQuestion, 1000);
+
+  } catch (error) {
+    busy = false;
+
+    if (
+      error.message &&
+      error.message.includes("زمان سؤال هنوز تمام نشده است")
+    ) {
+      message.textContent = "در حال ثبت پایان زمان...";
+
+      setTimeout(handleTimeout, 1000);
+      return;
     }
+
+    showError(error);
+  }
+}
+
 
     async function finishAttempt() {
       stopAllTimers();
