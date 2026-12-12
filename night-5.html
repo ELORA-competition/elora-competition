@@ -162,9 +162,9 @@ async function startQuestionTimer(){
   }
 
   const {data,error:timeError} = await client.rpc(
-    "elora_get_question_time",
-    {p_attempt_id:attemptId,p_access_token:accessToken}
-  );
+  "elora_get_question_time",
+  {p_day:5,p_step:currentStep}
+);
 
   if(timeError){
     showMessage("خطا در دریافت زمان سؤال: "+timeError.message);
