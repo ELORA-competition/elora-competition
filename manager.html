@@ -124,7 +124,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="word_scramble">جورچین کلمات</option>
   <option value="image_puzzle">پازل تصویری</option>
   <option value="blurred_image">حدس تصویر تار</option>
-  <option value="song_continuation">حدس ادامه آهنگ</option>
+  <option value="song_continuation">حدس ادامه آهنگ (شب هفتم)</option>
 </select>
 
 <div id="questionGroup" class="field-group">
@@ -181,10 +181,13 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 </div>
 
 <div id="songGroup" class="field-group" style="display:none">
-  <label>زمان شروع پخش (ثانیه)</label>
-  <input id="audioStart" type="number" min="0" value="0">
-  <label>زمان پایان پخش (ثانیه)</label>
-  <input id="audioEnd" type="number" min="1" value="10">
+  <h3>تنظیم آهنگ شب هفتم</h3>
+  <p class="hint">
+    ابتدا شمارش ۱، ۲، ۳ نمایش داده می‌شود.
+    سپس موسیقی پخش می‌شود و بعد از پایان زمان پخش،
+    چهار گزینه برای پاسخ ظاهر می‌شوند.
+  </p>
+  <p class="hint">فایل موسیقی برای هر سؤال جداگانه بارگذاری می‌شود.</p>
 </div>
 
 <button id="saveContent">ذخیره سؤال</button>
@@ -285,7 +288,7 @@ function loadQuestionDetails(card,question){
   }
 
   if(content.audio_path) addText(card,"p","فایل صوتی: "+content.audio_path);
-  if(content.play_seconds) addText(card,"p","مدت پخش: "+content.play_seconds+" ثانیه");
+  if(content.play_seconds) addText(card,"p","مدت پخش موسیقی: "+content.play_seconds+" ثانیه");
 
   if(content.image_path) addText(card,"p","فایل تصویر: "+content.image_path);
   if(type === "image_puzzle") addText(card,"p","تعداد قطعات: ۱۶ (۴ × ۴)");
@@ -362,11 +365,6 @@ function editQuestion(q){
   const a = q.answer_key || {};
   const type = q.content_type;
 
-  if(type === "multiple_choice"){
-    // نوع سؤال چهارگزینه‌ای و کلمات برعکس در دیتابیس یکسان ذخیره می‌شوند.
-    // بنابراین اینجا آن را به‌صورت چهارگزینه‌ای نمایش می‌دهیم.
-  }
-
   editingStep = Number(q.step_index);
   editingDay = Number($("day").value);
   editingType = type;
@@ -395,8 +393,6 @@ function editQuestion(q){
   $("audioPath").value = c.audio_path || "";
 
   $("audioDuration").value = c.play_seconds || 10;
-  $("audioStart").value = c.start_seconds ?? 0;
-  $("audioEnd").value = c.end_seconds ?? 10;
 
   $("correctWord").value = a.correct_word || "";
 
@@ -599,19 +595,24 @@ async function loadNights(){
 function showFields(){
   const type = $("contentType").value;
 
-  if(!["audio_guess","song_continuation"].includes(type)) $("audioPath").value = "";
+  if(!["audio_guess","song_continuation"].includes(type))
+    $("audioPath").value = "";
 
   $("questionGroup").style.display =
-    ["multiple_choice","word_scramble","reverse_words"].includes(type) ? "block" : "none";
+    ["multiple_choice","word_scramble","reverse_words","song_continuation"].includes(type)
+      ? "block" : "none";
 
   $("optionsGroup").style.display =
-    ["multiple_choice","reverse_words","audio_guess","blurred_image","song_continuation"].includes(type) ? "block" : "none";
+    ["multiple_choice","reverse_words","audio_guess","blurred_image","song_continuation"].includes(type)
+      ? "block" : "none";
 
   $("wordGroup").style.display = type === "word_scramble" ? "block" : "none";
   $("imageGroup").style.display = type === "image_puzzle" ? "block" : "none";
   $("blurGroup").style.display = type === "blurred_image" ? "block" : "none";
-  $("audioGroup").style.display = ["audio_guess","song_continuation"].includes(type) ? "block" : "none";
-  $("songGroup").style.display = type === "song_continuation" ? "block" : "none";
+  $("audioGroup").style.display =
+    ["audio_guess","song_continuation"].includes(type) ? "block" : "none";
+  $("songGroup").style.display =
+    type === "song_continuation" ? "block" : "none";
 
   if(type === "image_puzzle" && Number($("day").value) !== 4){
     $("imageStatus").textContent = "پازل تصویری در این نسخه مخصوص شب چهارم است.";
@@ -660,8 +661,13 @@ $("saveContent").addEventListener("click",async()=>{
     return;
   }
 
+  if(type === "song_continuation" && day !== 7){
+    $("contentMessage").textContent = "حدس ادامه آهنگ فقط برای شب هفتم است.";
+    return;
+  }
+
   if(type === "image_puzzle" && day !== 4){
-    $("contentMessage").textContent = "پازل تصویری فقط برای شب چهارم فعال است.";
+    $("contentMessage").textContent = "پازل تصویری فقط برای شب چهارم است.";
     return;
   }
 
@@ -761,24 +767,39 @@ $("saveContent").addEventListener("click",async()=>{
 
   else if(type === "song_continuation"){
     const path = $("audioPath").value.trim();
-    const start = Number($("audioStart").value);
-    const end = Number($("audioEnd").value);
     const checked = validateOptions();
+    const playSeconds = Number($("audioDuration").value);
 
-    if(!path){$("contentMessage").textContent="فایل صوتی را بارگذاری کن.";return;}
-    if(!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start){
-      $("contentMessage").textContent="بازه زمانی پخش معتبر نیست.";
+    if(!path){
+      $("contentMessage").textContent = "فایل صوتی را بارگذاری کن.";
       return;
     }
-    if(!checked.valid){$("contentMessage").textContent=checked.message;return;}
+
+    if(!question){
+      $("contentMessage").textContent = "متن سؤال را وارد کن.";
+      return;
+    }
+
+    if(!Number.isInteger(playSeconds) || playSeconds < 1 || playSeconds > 300){
+      $("contentMessage").textContent = "مدت پخش باید بین ۱ تا ۳۰۰ ثانیه باشد.";
+      return;
+    }
+
+    if(!checked.valid){
+      $("contentMessage").textContent = checked.message;
+      return;
+    }
 
     content = {
+      question:question,
       audio_path:path,
-      start_seconds:start,
-      end_seconds:end,
+      play_seconds:playSeconds,
       options:checked.options
     };
-    answer = {correct_index:Number($("correctOption").value)};
+
+    answer = {
+      correct_index:Number($("correctOption").value)
+    };
   }
 
   else{
