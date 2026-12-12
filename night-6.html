@@ -6,17 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ELORA | شب ششم</title>
   <link rel="stylesheet" href="styles.css">
+
   <style>
     .game-box {
       max-width: 550px;
-      margin: 50px auto;
+      margin: 40px auto;
       padding: 25px;
       background: #151e39;
       border: 1px solid #b99a50;
       border-radius: 18px;
       text-align: center;
     }
-    .game-box input, .game-box button {
+
+    .game-box input,
+    .game-box button {
       width: 100%;
       padding: 13px;
       margin: 10px 0;
@@ -24,87 +27,653 @@
       font: inherit;
       box-sizing: border-box;
     }
+
     .game-box input {
       background: #080d20;
       color: white;
       border: 1px solid #655532;
     }
+
     .game-box button {
       background: #d9b866;
+      color: #151e39;
       border: 0;
       cursor: pointer;
       font-weight: bold;
     }
-    #challenge { display: none; }
-    #message { color: #e9d8a6; }
+
+    .game-box button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    #challenge,
+    #resultBox {
+      display: none;
+    }
+
+    #message {
+      color: #e9d8a6;
+      line-height: 1.9;
+    }
+
+    #timer {
+      color: #e9d8a6;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    #blurredImage {
+      margin: 20px 0;
+      min-height: 100px;
+    }
+
+    #blurredImage img {
+      display: block;
+      width: 100%;
+      max-height: 380px;
+      object-fit: contain;
+      margin: auto;
+      border-radius: 12px;
+    }
+
+    #resultScore {
+      font-size: 25px;
+      color: #e9d8a6;
+      font-weight: bold;
+    }
+
+    #leaderboardBox {
+      display: none;
+      margin-top: 25px;
+      text-align: right;
+    }
+
+    .rank-row {
+      padding: 12px;
+      margin: 8px 0;
+      background: #080d20;
+      border: 1px solid #655532;
+      border-radius: 9px;
+    }
+
+    .rank-row strong {
+      color: #e9d8a6;
+    }
   </style>
 </head>
+
 <body>
-  <header class="topbar">
-    <a class="brand" href="index.html">☾ ELORA</a>
-    <a class="manager-link" href="index.html">صفحه اصلی</a>
-  </header>
 
-  <main class="game-box">
-    <h1>شب ششم | تشخیص تصویر تار</h1>
-    <p>تصویر را با دقت ببین و حدس بزن چیست.</p>
+<header class="topbar">
+  <a class="brand" href="index.html">☾ ELORA</a>
+  <a class="manager-link" href="index.html">صفحه اصلی</a>
+</header>
 
-    <section id="entry">
-      <input id="platoId" maxlength="32" placeholder="شناسه Plato">
-      <button id="enterButton">ورود به مسابقه</button>
-    </section>
+<main class="game-box">
 
-    <section id="challenge" style="display:none">
-      <p id="timer">زمان باقی‌مانده: --</p>
-      <div id="blurredImage">تصویر هنوز بارگذاری نشده است.</div>
-      <input id="answer" placeholder="حدس تو چیست؟">
-      <button id="submitButton">ثبت پاسخ</button>
-    </section>
+  <h1>شب ششم | تشخیص تصویر تار</h1>
+  <p>تصویر را با دقت ببین و حدس بزن چیست.</p>
 
-    <p id="message"></p>
-  </main>
+  <section id="entry">
+    <input
+      id="platoId"
+      maxlength="32"
+      placeholder="شناسه Plato"
+      autocomplete="off"
+    >
+    <button id="enterButton">ورود به مسابقه</button>
+  </section>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script>
-    const config = window.ELORA_CONFIG;
-    const message = document.getElementById("message");
+  <section id="challenge">
 
-    if (!config || !config.SUPABASE_URL ||
-        !config.SUPABASE_PUBLISHABLE_KEY) {
-      message.textContent = "تنظیمات اتصال کامل نیست.";
-    } else {
-      const client = window.supabase.createClient(
-        config.SUPABASE_URL,
-        config.SUPABASE_PUBLISHABLE_KEY
+    <p id="questionNumber"></p>
+    <p id="timer">زمان باقی‌مانده: --</p>
+
+    <div id="blurredImage">
+      تصویر هنوز بارگذاری نشده است.
+    </div>
+
+    <input
+      id="answer"
+      type="text"
+      placeholder="حدس تو چیست؟"
+      autocomplete="off"
+    >
+
+    <button id="submitButton">ثبت پاسخ</button>
+
+  </section>
+
+  <section id="resultBox">
+
+    <h2>مسابقه به پایان رسید!</h2>
+    <p>امتیاز نهایی تو:</p>
+    <p id="resultScore">۰</p>
+
+    <button id="showLeaderboard">
+      نمایش رتبه‌بندی
+    </button>
+
+    <div id="leaderboardBox">
+      <h3>رتبه‌بندی</h3>
+      <div id="leaderboardList"></div>
+    </div>
+
+  </section>
+
+  <p id="message"></p>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+(() => {
+
+  const config = window.ELORA_CONFIG;
+  const $ = id => document.getElementById(id);
+  const message = $("message");
+
+  if (
+    !config ||
+    !config.SUPABASE_URL ||
+    !config.SUPABASE_PUBLISHABLE_KEY
+  ) {
+    message.textContent = "تنظیمات اتصال کامل نیست.";
+    return;
+  }
+
+  const client = window.supabase.createClient(
+    config.SUPABASE_URL,
+    config.SUPABASE_PUBLISHABLE_KEY
+  );
+
+  let attemptId = null;
+  let accessToken = null;
+  let currentStep = 1;
+  let questionCount = 0;
+  let timerInterval = null;
+  let secondsLeft = 0;
+  let submitting = false;
+
+  function normalizeResult(data) {
+    if (Array.isArray(data)) return data[0] || {};
+    return data || {};
+  }
+
+  function toPersianNumber(value) {
+    return Number(value).toLocaleString("fa-IR");
+  }
+
+  function stopTimer() {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+  }
+
+  async function startQuestionTimer() {
+    const { error } = await client.rpc(
+      "elora_start_question",
+      {
+        p_attempt_id: attemptId,
+        p_access_token: accessToken,
+        p_step: currentStep
+      }
+    );
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const { data, error: timeError } = await client.rpc(
+      "elora_get_question_time",
+      {
+        p_day: 6,
+        p_step: currentStep
+      }
+    );
+
+    if (timeError) {
+      throw new Error(timeError.message);
+    }
+
+    secondsLeft = Number(data);
+
+    if (!Number.isFinite(secondsLeft) || secondsLeft < 1) {
+      throw new Error("زمان سؤال معتبر نیست.");
+    }
+
+    $("timer").textContent =
+      "زمان باقی‌مانده: " + toPersianNumber(secondsLeft);
+
+    stopTimer();
+
+    timerInterval = setInterval(async () => {
+
+      secondsLeft--;
+
+      $("timer").textContent =
+        "زمان باقی‌مانده: " +
+        toPersianNumber(Math.max(0, secondsLeft));
+
+      if (secondsLeft <= 0) {
+        stopTimer();
+        await timeoutQuestion();
+      }
+
+    }, 1000);
+  }
+
+  async function timeoutQuestion() {
+
+    if (submitting) return;
+
+    submitting = true;
+    $("submitButton").disabled = true;
+    $("answer").disabled = true;
+
+    message.textContent = "زمان سؤال تمام شد.";
+
+    try {
+
+      const { error } = await client.rpc(
+        "elora_timeout_question",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step: currentStep
+        }
       );
 
-      document.getElementById("enterButton")
-        .addEventListener("click", async () => {
-          const id = document.getElementById("platoId").value.trim();
+      if (error) {
+        if (error.message.includes("زمان سؤال هنوز تمام نشده است")) {
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          submitting = false;
+          $("submitButton").disabled = false;
+          $("answer").disabled = false;
+          await timeoutQuestion();
+          return;
+        }
 
-          if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
-            message.textContent = "شناسه Plato معتبر نیست.";
-            return;
-          }
+        throw new Error(error.message);
+      }
 
-          message.textContent = "در حال بررسی مسابقه...";
+      currentStep++;
+      submitting = false;
 
-          const { error } = await client.rpc(
-            "elora_start_attempt",
-            { p_plato_id: id, p_day: 6 }
-          );
+      await loadQuestion();
 
-          if (error) {
-            message.textContent = error.message;
-            return;
-          }
-
-          document.getElementById("entry").style.display = "none";
-          document.getElementById("challenge").style.display = "block";
-          message.textContent = "ورود موفق بود.";
-        });
+    } catch (error) {
+      message.textContent = "خطا در پایان زمان: " + error.message;
+      $("submitButton").disabled = false;
+      $("answer").disabled = false;
+      submitting = false;
     }
-  </script>
+  }
+
+  async function loadQuestion() {
+
+    stopTimer();
+    $("answer").value = "";
+    $("answer").disabled = false;
+    $("submitButton").disabled = false;
+    $("blurredImage").textContent = "در حال بارگذاری تصویر...";
+    $("questionNumber").textContent =
+      "سؤال " + toPersianNumber(currentStep);
+
+    message.textContent = "در حال دریافت سؤال...";
+
+    try {
+
+      if (currentStep > questionCount) {
+        await finishAttempt();
+        return;
+      }
+
+      await startQuestionTimer();
+
+      const { data, error } = await client.functions.invoke(
+        "elora-image-url",
+        {
+          body: {
+            attempt_id: attemptId,
+            access_token: accessToken,
+            step: currentStep
+          }
+        }
+      );
+
+      if (error) {
+        throw new Error(
+          error.message || "دریافت تصویر ناموفق بود."
+        );
+      }
+
+      if (!data || !data.signedUrl) {
+        throw new Error("آدرس تصویر دریافت نشد.");
+      }
+
+      const image = document.createElement("img");
+
+      image.alt = "تصویر تار مسابقه";
+      image.src = data.signedUrl;
+
+      const blur = Number(data.blurAmount);
+
+      if (!Number.isFinite(blur) || blur < 1 || blur > 30) {
+        throw new Error("شدت تاری تصویر معتبر نیست.");
+      }
+
+      image.style.filter = "blur(" + blur + "px)";
+
+      image.onload = () => {
+        $("blurredImage").replaceChildren(image);
+      };
+
+      image.onerror = () => {
+        $("blurredImage").textContent =
+          "بارگذاری تصویر ناموفق بود.";
+      };
+
+      message.textContent = "";
+
+    } catch (error) {
+
+      stopTimer();
+      message.textContent = "خطا: " + error.message;
+      $("submitButton").disabled = true;
+
+    }
+  }
+
+  async function submitAnswer() {
+
+    if (submitting) return;
+
+    const answer = $("answer").value.trim();
+
+    if (!answer) {
+      message.textContent = "پاسخ خودت را وارد کن.";
+      return;
+    }
+
+    submitting = true;
+    stopTimer();
+
+    $("submitButton").disabled = true;
+    $("answer").disabled = true;
+    message.textContent = "در حال بررسی پاسخ...";
+
+    try {
+
+      const { data, error } = await client.rpc(
+        "elora_submit_blur_answer",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step_index: currentStep,
+          p_answer_text: answer
+        }
+      );
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const result = normalizeResult(data);
+
+      message.textContent = result.is_correct
+        ? "آفرین! پاسخ درست بود و ۲ امتیاز گرفتی."
+        : "پاسخ درست نبود؛ این سؤال امتیازی نداشت.";
+
+      currentStep++;
+      submitting = false;
+
+      await new Promise(resolve => setTimeout(resolve, 1200));
+
+      await loadQuestion();
+
+    } catch (error) {
+
+      message.textContent = "خطا در ثبت پاسخ: " + error.message;
+      $("submitButton").disabled = false;
+      $("answer").disabled = false;
+      submitting = false;
+
+    }
+  }
+
+  async function finishAttempt() {
+
+    stopTimer();
+    submitting = true;
+
+    message.textContent = "در حال محاسبه امتیاز نهایی...";
+
+    try {
+
+      const { error: completeError } = await client.rpc(
+        "elora_complete_attempt",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken
+        }
+      );
+
+      if (completeError) {
+        throw new Error(completeError.message);
+      }
+
+      const { data: scoreData, error: scoreError } =
+        await client.rpc(
+          "elora_get_attempt_score",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken
+          }
+        );
+
+      if (scoreError) {
+        throw new Error(scoreError.message);
+      }
+
+      $("challenge").style.display = "none";
+      $("resultBox").style.display = "block";
+
+      $("resultScore").textContent =
+        toPersianNumber(Number(scoreData) || 0);
+
+      message.textContent =
+        "مسابقه با موفقیت به پایان رسید.";
+
+    } catch (error) {
+
+      message.textContent =
+        "خطا در پایان مسابقه: " + error.message;
+
+    }
+
+    submitting = false;
+  }
+
+  async function showLeaderboard() {
+
+    $("showLeaderboard").disabled = true;
+    $("leaderboardList").textContent =
+      "در حال دریافت رتبه‌بندی...";
+
+    $("leaderboardBox").style.display = "block";
+
+    try {
+
+      const { data, error } = await client.rpc(
+        "elora_get_leaderboard",
+        { p_day: 6 }
+      );
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const list = $("leaderboardList");
+      list.replaceChildren();
+
+      if (!Array.isArray(data) || data.length === 0) {
+        list.textContent = "هنوز رتبه‌بندی ثبت نشده است.";
+        return;
+      }
+
+      data.forEach(item => {
+
+        const row = document.createElement("div");
+        row.className = "rank-row";
+
+        const rank = document.createElement("strong");
+        rank.textContent =
+          "رتبه " + toPersianNumber(item.rank) + " | ";
+
+        const name = document.createElement("span");
+        name.textContent = item.display_id || "شرکت‌کننده";
+
+        const score = document.createElement("span");
+        score.textContent =
+          " — " + toPersianNumber(item.points) + " امتیاز";
+
+        row.append(rank, name, score);
+        list.appendChild(row);
+
+      });
+
+    } catch (error) {
+
+      $("leaderboardList").textContent =
+        "خطا در دریافت رتبه‌بندی: " + error.message;
+
+    } finally {
+
+      $("showLeaderboard").disabled = false;
+
+    }
+  }
+
+  async function enterCompetition() {
+
+    const id = $("platoId").value.trim();
+
+    if (!/^[a-zA-Z0-9_-]{1,32}$/.test(id)) {
+      message.textContent = "شناسه Plato معتبر نیست.";
+      return;
+    }
+
+    $("enterButton").disabled = true;
+    message.textContent = "در حال بررسی مسابقه...";
+
+    try {
+
+      const { data, error } = await client.rpc(
+        "elora_start_attempt",
+        {
+          p_plato_id: id,
+          p_day: 6
+        }
+      );
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      const attempt = normalizeResult(data);
+
+      attemptId =
+        attempt.attempt_id ||
+        attempt.id;
+
+      accessToken =
+        attempt.access_token;
+
+      if (!attemptId || !accessToken) {
+        throw new Error(
+          "اطلاعات نوبت دریافت نشد. ساختار پاسخ تابع شروع مسابقه را بررسی کن."
+        );
+      }
+
+      const { data: countData, error: countError } =
+        await client.rpc(
+          "elora_get_question_count",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken
+          }
+        );
+
+      if (countError) {
+        throw new Error(countError.message);
+      }
+
+      questionCount = Number(countData);
+
+      if (!Number.isInteger(questionCount) || questionCount < 1) {
+        throw new Error("برای شب ششم هنوز سؤالی ثبت نشده است.");
+      }
+
+      const { data: stepData, error: stepError } =
+        await client.rpc(
+          "elora_get_attempt_step",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken
+          }
+        );
+
+      if (stepError) {
+        throw new Error(stepError.message);
+      }
+
+      currentStep = Number(stepData);
+
+      if (!Number.isInteger(currentStep) || currentStep < 1) {
+        throw new Error("شماره سؤال معتبر نیست.");
+      }
+
+      $("entry").style.display = "none";
+      $("challenge").style.display = "block";
+
+      await loadQuestion();
+
+    } catch (error) {
+
+      message.textContent = "خطا: " + error.message;
+      $("enterButton").disabled = false;
+
+    }
+  }
+
+  $("enterButton").addEventListener(
+    "click",
+    enterCompetition
+  );
+
+  $("submitButton").addEventListener(
+    "click",
+    submitAnswer
+  );
+
+  $("showLeaderboard").addEventListener(
+    "click",
+    showLeaderboard
+  );
+
+  $("answer").addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      submitAnswer();
+    }
+  });
+
+})();
+</script>
+
 </body>
 </html>
