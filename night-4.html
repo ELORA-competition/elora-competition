@@ -42,7 +42,11 @@
   cursor:not-allowed;
 }
 #challenge,#resultBox{display:none}
-#message{color:#e9d8a6;white-space:pre-wrap;overflow-wrap:anywhere}
+#message{
+  color:#e9d8a6;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
 #timer{
   font-size:22px;
   font-weight:bold;
@@ -181,15 +185,25 @@ let attemptId = null;
 let accessToken = null;
 let currentStep = 1;
 let questionCount = 0;
+let currentPlatoId = "";
+
 let selectedIndex = null;
 let tileOrder = [];
+
 let timerInterval = null;
-let deadlineAt = null;
+let answerDeadlinePerf = null;
+
 let busy = false;
 let finished = false;
 
-function rpc(name,args){
-  return client.rpc(name,args);
+async function rpc(name,args){
+  const {data,error} = await client.rpc(name,args);
+  if(error) throw error;
+  return data;
+}
+
+function normalizeData(data){
+  return Array.isArray(data) ? data[0] : data;
 }
 
 function stopTimer(){
@@ -197,10 +211,6 @@ function stopTimer(){
     clearInterval(timerInterval);
     timerInterval = null;
   }
-}
-
-function normalizeData(data){
-  return Array.isArray(data) ? data[0] : data;
 }
 
 function shuffleTiles(){
@@ -278,7 +288,8 @@ function selectTile(position){
 
   if(getCorrectCount() === 16){
     renderCurrentArrangement();
-    $("puzzleStatus").textContent = "پازل کامل شد؛ در حال ثبت پاسخ...";
+    $("puzzleStatus").textContent =
+      "پازل کامل شد؛ در حال ثبت پاسخ...";
     submitPuzzle();
     return;
   }
@@ -304,173 +315,188 @@ function renderCurrentArrangement(){
   });
 }
 
-function startTimer(deadline){
+function startTimer(){
   stopTimer();
 
-  const time = new Date(deadline).getTime();
-
-  if(!Number.isFinite(time)){
-    $("timer").textContent = "زمان باقی‌مانده: نامشخص";
-    return;
-  }
-
-  deadlineAt = time;
-
   function update(){
+    if(answerDeadlinePerf === null) return;
+
     const remaining = Math.max(
       0,
-      Math.ceil((deadlineAt-Date.now())/1000)
+      Math.ceil(
+        (answerDeadlinePerf-performance.now())/1000
+      )
     );
 
     $("timer").textContent =
       "زمان باقی‌مانده: "+remaining+" ثانیه";
 
+    if(remaining <= 5){
+      $("timer").style.color = "#ff5555";
+    }else{
+      $("timer").style.color = "#e9d8a6";
+    }
+
     if(remaining <= 0){
       stopTimer();
+      answerDeadlinePerf = null;
       handleTimeout();
     }
   }
 
   update();
-  timerInterval = setInterval(update,250);
+  timerInterval = setInterval(update,100);
 }
 
 async function loadQuestion(){
 
-  if(finished) return;
+  if(finished || busy) return;
 
   busy = true;
   stopTimer();
+  answerDeadlinePerf = null;
 
   $("puzzleArea").replaceChildren();
   $("puzzleStatus").textContent = "در حال بارگذاری پازل...";
   $("message").textContent = "";
 
-  const {data:countData,error:countError} =
-  await rpc("elora_get_question_count",{
-    p_attempt_id:attemptId,
-    p_access_token:accessToken
-  });
+  try{
 
-  if(countError){
-    message.textContent = "خطا در دریافت تعداد سؤال‌ها: "+countError.message;
-    busy = false;
-    return;
-  }
-
-  questionCount = Number(countData);
-
-  if(!Number.isFinite(questionCount)){
-    message.textContent = "تعداد سؤال‌ها معتبر نیست.";
-    busy = false;
-    return;
-  }
-
-  if(currentStep > questionCount){
-    busy = false;
-    await finishAttempt();
-    return;
-  }
-
-  $("questionInfo").textContent =
-    "سؤال شماره "+currentStep+" از "+questionCount;
-
-  const {data:questionData,error:questionError} =
-    await rpc("elora_get_current_question",{
-      p_attempt_id:attemptId,
-      p_access_token:accessToken,
-      p_step:currentStep
-    });
-
-  if(questionError || !questionData){
-    message.textContent =
-      "خطا در دریافت سؤال: "+
-      (questionError?.message || "سؤال پیدا نشد");
-    busy = false;
-    return;
-  }
-
-  const question = normalizeData(questionData);
-  const content = question.content || question;
-
-  if(
-    question.content_type !== "image_puzzle" ||
-    content.pieces !== 16 ||
-    !content.image_path
-  ){
-    message.textContent = "اطلاعات پازل معتبر نیست.";
-    busy = false;
-    return;
-  }
-
-  const {data:startData,error:startError} =
-  await rpc("elora_start_question",{
-    p_attempt_id:attemptId,
-    p_access_token:accessToken,
-    p_step:currentStep
-  });
-
-  if(startError){
-    message.textContent = "خطا در شروع زمان سؤال: "+startError.message;
-    busy = false;
-    return;
-  }
-
-  const started = normalizeData(startData);
-  const deadline =
-    started?.deadline_at ||
-    question.deadline_at;
-
-  if(!deadline){
-    message.textContent = "زمان سؤال از سرور دریافت نشد.";
-    busy = false;
-    return;
-  }
-
-  const {data:imageData,error:imageError} =
-    await client.functions.invoke("elora-image-url",{
-      body:{
-        attempt_id:attemptId,
-        access_token:accessToken,
-        step:currentStep
+    const countData = await rpc(
+      "elora_get_question_count",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
       }
-    });
+    );
 
-  if(imageError || !imageData?.signedUrl){
-    console.error("IMAGE FUNCTION ERROR:", imageError);
-    console.log("IMAGE FUNCTION RESPONSE:", imageData);
+    questionCount = Number(countData);
+
+    if(!Number.isFinite(questionCount)){
+      throw new Error("تعداد سؤال‌ها معتبر نیست.");
+    }
+
+    if(currentStep > questionCount){
+      busy = false;
+      await finishAttempt();
+      return;
+    }
+
+    $("questionInfo").textContent =
+      "سؤال شماره "+currentStep+" از "+questionCount;
+
+    // ابتدا تایمر سؤال را از سرور شروع می‌کنیم
+    const startData = await rpc(
+      "elora_start_question",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken,
+        p_step:currentStep
+      }
+    );
+
+    // ثبت زمان یکنواخت بلافاصله پس از پاسخ سرور
+    const startedAtPerf = performance.now();
+
+    const started = normalizeData(startData);
+    const remainingSeconds =
+      Number(started?.remaining_seconds);
+
+    if(
+      !Number.isFinite(remainingSeconds) ||
+      remainingSeconds <= 0
+    ){
+      throw new Error(
+        "زمان باقی‌مانده سؤال از سرور معتبر نیست."
+      );
+    }
+
+    // دریافت اطلاعات سؤال
+    const questionData = await rpc(
+      "elora_get_current_question",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken,
+        p_step:currentStep
+      }
+    );
+
+    const question = normalizeData(questionData);
+    const content = question?.content || question;
+
+    if(
+      !question ||
+      question.content_type !== "image_puzzle" ||
+      content.pieces !== 16 ||
+      !content.image_path
+    ){
+      throw new Error("اطلاعات پازل معتبر نیست.");
+    }
+
+    // دریافت آدرس امن تصویر
+    const {data:imageData,error:imageError} =
+      await client.functions.invoke("elora-image-url",{
+        body:{
+          attempt_id:attemptId,
+          access_token:accessToken,
+          step:currentStep
+        }
+      });
+
+    if(imageError || !imageData?.signedUrl){
+      console.error("IMAGE FUNCTION ERROR:",imageError);
+      console.log("IMAGE FUNCTION RESPONSE:",imageData);
+
+      throw new Error(
+        "دریافت تصویر ناموفق بود: "+
+        (imageError?.message || "آدرس تصویر دریافت نشد.")
+      );
+    }
+
+    const image = new Image();
+
+    image.onload = ()=>{
+      if(finished) return;
+
+      tileOrder = shuffleTiles();
+      renderPuzzle(imageData.signedUrl);
+
+      $("puzzleStatus").textContent =
+        "۰ قطعه از ۱۶ قطعه در جای درست هستند.";
+
+      // زمان بارگذاری تصویر هم از زمان سؤال کم می‌شود
+      answerDeadlinePerf =
+        startedAtPerf + remainingSeconds*1000;
+
+      busy = false;
+      startTimer();
+    };
+
+    image.onerror = ()=>{
+      if(finished) return;
+
+      message.textContent =
+        "بارگذاری تصویر پازل ناموفق بود.";
+
+      // حتی در صورت خطای تصویر، زمان سؤال متوقف نمی‌شود
+      answerDeadlinePerf =
+        startedAtPerf + remainingSeconds*1000;
+
+      busy = false;
+      startTimer();
+    };
+
+    image.src = imageData.signedUrl;
+
+  }catch(error){
+    answerDeadlinePerf = null;
+    stopTimer();
 
     message.textContent =
-      "پاسخ تابع:\n"+
-      JSON.stringify(imageData,null,2)+
-      "\nخطا:\n"+
-      (imageError?.message || "بدون خطای مستقیم");
+      error.message || "خطا در بارگذاری سؤال.";
 
     busy = false;
-    return;
   }
-
-  const image = new Image();
-
-  image.onload = ()=>{
-    if(finished) return;
-
-    tileOrder = shuffleTiles();
-    renderPuzzle(imageData.signedUrl);
-
-    $("puzzleStatus").textContent =
-      "۰ قطعه از ۱۶ قطعه در جای درست هستند.";
-
-    busy = false;
-    startTimer(deadline);
-  };
-
-  image.onerror = ()=>{
-    message.textContent = "بارگذاری تصویر پازل ناموفق بود.";
-    busy = false;
-  };
-
-  image.src = imageData.signedUrl;
 }
 
 async function submitPuzzle(){
@@ -479,37 +505,44 @@ async function submitPuzzle(){
 
   busy = true;
   stopTimer();
+  answerDeadlinePerf = null;
 
   $("puzzleStatus").textContent = "در حال بررسی پاسخ...";
 
-  const {data,error} = await rpc(
-    "elora_submit_puzzle_answer",
-    {
-      p_attempt_id:attemptId,
-      p_access_token:accessToken,
-      p_step_index:currentStep,
-      p_order:tileOrder
-    }
-  );
+  try{
+    const data = await rpc(
+      "elora_submit_puzzle_answer",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken,
+        p_step_index:currentStep,
+        p_order:tileOrder
+      }
+    );
 
-  if(error){
+    const result = normalizeData(data);
+
+    $("puzzleStatus").textContent =
+      result?.correct
+        ? "آفرین! پاسخ صحیح بود. ۲ امتیاز گرفتی."
+        : "پاسخ ثبت شد.";
+
+    currentStep = Number(
+      result?.next_step ?? (currentStep+1)
+    );
+
     busy = false;
-    message.textContent = "خطا در ثبت پاسخ: "+error.message;
-    return;
+
+    setTimeout(()=>{
+      loadQuestion();
+    },1200);
+
+  }catch(error){
+    busy = false;
+
+    message.textContent =
+      "خطا در ثبت پاسخ: "+error.message;
   }
-
-  const result = normalizeData(data);
-
-  $("puzzleStatus").textContent =
-    result?.correct
-      ? "آفرین! پاسخ صحیح بود. ۲ امتیاز گرفتی."
-      : "پاسخ ثبت شد.";
-
-  currentStep++;
-
-  setTimeout(()=>{
-    loadQuestion();
-  },1200);
 }
 
 async function handleTimeout(){
@@ -518,41 +551,51 @@ async function handleTimeout(){
 
   busy = true;
   stopTimer();
+  answerDeadlinePerf = null;
 
   $("puzzleStatus").textContent =
     "زمان این سؤال تمام شد. در حال ثبت...";
 
-  const {error} = await rpc(
-    "elora_timeout_question",
-    {
-      p_attempt_id:attemptId,
-      p_access_token:accessToken,
-      p_step:currentStep
-    }
-  );
+  try{
+    const result = await rpc(
+      "elora_timeout_question",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken,
+        p_step:currentStep
+      }
+    );
 
-  if(error){
+    currentStep = Number(
+      result?.next_step ?? (currentStep+1)
+    );
+
+    $("puzzleStatus").textContent =
+      "زمان تمام شد. امتیاز این سؤال: ۰";
+
     busy = false;
 
-    if(error.message.includes("زمان سؤال هنوز تمام نشده است")){
+    setTimeout(()=>{
+      loadQuestion();
+    },1200);
+
+  }catch(error){
+    busy = false;
+
+    if(
+      error.message &&
+      error.message.includes("زمان سؤال هنوز تمام نشده است")
+    ){
       $("puzzleStatus").textContent =
         "در حال هماهنگ‌سازی زمان با سرور...";
+
       setTimeout(handleTimeout,1000);
       return;
     }
 
-    message.textContent = "خطا در ثبت پایان زمان: "+error.message;
-    return;
+    message.textContent =
+      "خطا در ثبت پایان زمان: "+error.message;
   }
-
-  $("puzzleStatus").textContent =
-    "زمان تمام شد. امتیاز این سؤال: ۰";
-
-  currentStep++;
-
-  setTimeout(()=>{
-    loadQuestion();
-  },1200);
 }
 
 async function finishAttempt(){
@@ -561,6 +604,7 @@ async function finishAttempt(){
 
   finished = true;
   stopTimer();
+  answerDeadlinePerf = null;
 
   $("challenge").style.display = "none";
   $("resultBox").style.display = "block";
@@ -568,48 +612,63 @@ async function finishAttempt(){
   $("leaderboards").replaceChildren();
   $("showLeaderboardButton").style.display = "none";
 
-  $("finalScore").textContent = "در حال دریافت نتیجه نهایی...";
-
-  const {error:completeError} =
-    await rpc("elora_complete_attempt",{
-      p_attempt_id:attemptId,
-      p_access_token:accessToken
-    });
-
-  if(completeError){
-    finished = false;
-    $("finalScore").textContent =
-      "خطا در تکمیل مسابقه: "+completeError.message;
-    return;
-  }
-
-  const {data:dailyData,error:dailyError} =
-    await rpc("elora_get_leaderboard",{p_day:4});
-
-  const {data:overallData,error:overallError} =
-    await rpc("elora_get_leaderboard",{p_day:null});
-
-  if(dailyError || overallError){
-    $("finalScore").textContent =
-      "مسابقه به پایان رسید، اما دریافت جدول رتبه‌بندی با خطا روبه‌رو شد.";
-    return;
-  }
-
-  const daily = Array.isArray(dailyData) ? dailyData : [];
-  const overall = Array.isArray(overallData) ? overallData : [];
-
-  const myDaily = daily.find(row=>row.display_id === currentPlatoId);
-  const myOverall = overall.find(row=>row.display_id === currentPlatoId);
-
   $("finalScore").textContent =
-    "مسابقه با موفقیت به پایان رسید.\n"+
-    "امتیاز شب چهارم: "+(myDaily?.points ?? "—")+"\n"+
-    "امتیاز کل مسابقات: "+(myOverall?.points ?? "—");
+    "در حال دریافت نتیجه نهایی...";
 
-  renderLeaderboard("رتبه‌بندی شب چهارم",daily);
-  renderLeaderboard("رتبه‌بندی کل مسابقات",overall);
+  try{
+    await rpc(
+      "elora_complete_attempt",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
 
-  $("showLeaderboardButton").style.display = "block";
+    const daily = await rpc(
+      "elora_get_leaderboard",
+      {p_day:4}
+    );
+
+    const overall = await rpc(
+      "elora_get_leaderboard",
+      {p_day:null}
+    );
+
+    const dailyRows = Array.isArray(daily) ? daily : [];
+    const overallRows = Array.isArray(overall) ? overall : [];
+
+    const myDaily = dailyRows.find(
+      row=>row.display_id === currentPlatoId
+    );
+
+    const myOverall = overallRows.find(
+      row=>row.display_id === currentPlatoId
+    );
+
+    $("finalScore").textContent =
+      "مسابقه با موفقیت به پایان رسید.\n"+
+      "امتیاز شب چهارم: "+(myDaily?.total_points ?? "—")+"\n"+
+      "امتیاز کل مسابقات: "+(myOverall?.total_points ?? "—");
+
+    renderLeaderboard(
+      "رتبه‌بندی شب چهارم",
+      dailyRows
+    );
+
+    renderLeaderboard(
+      "رتبه‌بندی کل مسابقات",
+      overallRows
+    );
+
+    $("showLeaderboardButton").style.display = "block";
+
+  }catch(error){
+    finished = false;
+
+    $("finalScore").textContent =
+      "خطا در تکمیل مسابقه یا دریافت رتبه‌بندی: "+
+      error.message;
+  }
 }
 
 function renderLeaderboard(title,rows){
@@ -630,10 +689,12 @@ function renderLeaderboard(title,rows){
     rows.slice(0,20).forEach((row,index)=>{
       const line = document.createElement("p");
       line.className = "score-line";
+
       line.textContent =
         (row.rank ?? index+1)+
         ". "+row.display_id+
-        " — "+row.points+" امتیاز";
+        " — "+row.total_points+" امتیاز";
+
       section.appendChild(line);
     });
   }
@@ -646,9 +707,9 @@ $("showLeaderboardButton").addEventListener("click",()=>{
   $("showLeaderboardButton").style.display = "none";
 });
 
-let currentPlatoId = "";
-
 $("enterButton").addEventListener("click",async()=>{
+
+  if(busy || attemptId) return;
 
   const id = $("platoId").value.trim();
 
@@ -659,10 +720,12 @@ $("enterButton").addEventListener("click",async()=>{
 
   const button = $("enterButton");
   button.disabled = true;
+  busy = true;
+
   message.textContent = "در حال بررسی مسابقه...";
 
   try{
-    const {data,error} = await rpc(
+    const data = await rpc(
       "elora_start_attempt",
       {
         p_plato_id:id,
@@ -670,16 +733,12 @@ $("enterButton").addEventListener("click",async()=>{
       }
     );
 
-    if(error){
-      message.textContent = error.message;
-      return;
-    }
-
     const attempt = normalizeData(data);
 
     if(!attempt?.attempt_id || !attempt?.access_token){
-      message.textContent = "اطلاعات ورود از سرور کامل دریافت نشد.";
-      return;
+      throw new Error(
+        "اطلاعات ورود از سرور کامل دریافت نشد."
+      );
     }
 
     attemptId = attempt.attempt_id;
@@ -691,11 +750,15 @@ $("enterButton").addEventListener("click",async()=>{
     $("challenge").style.display = "block";
 
     message.textContent = "ورود موفق بود.";
+
+    busy = false;
     await loadQuestion();
 
   }catch(error){
-    message.textContent = "خطای غیرمنتظره: "+error.message;
-  }finally{
+    message.textContent =
+      error.message || "خطای غیرمنتظره.";
+
+    busy = false;
     button.disabled = false;
   }
 });
