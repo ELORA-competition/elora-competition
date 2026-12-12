@@ -687,42 +687,60 @@
     submitting = false;
   }
 
-  async function showLeaderboard() {
+  
+async function showLeaderboard() {
 
-    $("showLeaderboard").disabled = true;
+  $("showLeaderboard").disabled = true;
 
-    $("leaderboardList").textContent =
-      "در حال دریافت رتبه‌بندی...";
+  $("leaderboardList").textContent =
+    "در حال دریافت رتبه‌بندی...";
 
-    $("leaderboardBox").style.display = "block";
+  $("leaderboardBox").style.display = "block";
 
-    try {
+  try {
 
-      const { data, error } = await client.rpc(
+    const { data: nightData, error: nightError } =
+      await client.rpc(
         "elora_get_leaderboard",
         { p_day: 6 }
       );
 
-      if (error) {
-        throw new Error(error.message);
-      }
+    if (nightError) {
+      throw new Error(nightError.message);
+    }
 
-      const list = $("leaderboardList");
-      list.replaceChildren();
+    const { data: overallData, error: overallError } =
+      await client.rpc(
+        "elora_get_overall_leaderboard",
+        { p_up_to_day: 6 }
+      );
+
+    if (overallError) {
+      throw new Error(overallError.message);
+    }
+
+    const list = $("leaderboardList");
+    list.replaceChildren();
+
+    function renderSection(title, data) {
+
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      list.appendChild(heading);
 
       if (!Array.isArray(data) || data.length === 0) {
-        list.textContent =
-          "هنوز رتبه‌بندی ثبت نشده است.";
+        const empty = document.createElement("p");
+        empty.textContent = "هنوز رتبه‌بندی ثبت نشده است.";
+        list.appendChild(empty);
         return;
       }
 
-      data.forEach(item => {
+      data.slice(0, 20).forEach(item => {
 
         const row = document.createElement("div");
         row.className = "rank-row";
 
         const rank = document.createElement("strong");
-
         rank.textContent =
           "رتبه " + toPersianNumber(item.rank) + " | ";
 
@@ -731,24 +749,32 @@
           item.display_id || "شرکت‌کننده";
 
         const score = document.createElement("span");
-
         score.textContent =
           " — " + toPersianNumber(item.total_points) + " امتیاز";
 
         row.append(rank, name, score);
         list.appendChild(row);
       });
-
-    } catch (error) {
-
-      $("leaderboardList").textContent =
-        "خطا در دریافت رتبه‌بندی: " + error.message;
-
-    } finally {
-
-      $("showLeaderboard").disabled = false;
     }
+
+    renderSection("رتبه‌بندی شب ششم", nightData);
+
+    renderSection(
+      "رتبه‌بندی کلی تا پایان شب ششم",
+      overallData
+    );
+
+  } catch (error) {
+
+    $("leaderboardList").textContent =
+      "خطا در دریافت رتبه‌بندی: " + error.message;
+
+  } finally {
+
+    $("showLeaderboard").disabled = false;
   }
+}
+
 
   async function enterCompetition() {
 
