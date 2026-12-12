@@ -393,11 +393,11 @@ async function loadQuestion(){
   }
 
   const {data:startData,error:startError} =
-    await rpc("elora_start_question",{
-      p_attempt_id:attemptId,
-      p_access_token:accessToken,
-      p_step_index:currentStep
-    });
+  await rpc("elora_start_question",{
+    p_attempt_id:attemptId,
+    p_access_token:accessToken,
+    p_step:currentStep
+  });
 
   if(startError){
     message.textContent = "خطا در شروع زمان سؤال: "+startError.message;
