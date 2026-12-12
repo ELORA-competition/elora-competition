@@ -271,6 +271,7 @@
 
     options.forEach((option, index) => {
       const button = document.createElement("button");
+
       button.type = "button";
       button.className = "option-button";
       button.textContent =
@@ -283,6 +284,7 @@
   }
 
   async function startQuestionTimer() {
+
     const { error } = await client.rpc(
       "elora_start_question",
       {
@@ -357,7 +359,12 @@
       );
 
       if (error) {
-        if (error.message.includes("زمان سؤال هنوز تمام نشده است")) {
+
+        if (
+          error.message.includes(
+            "زمان سؤال هنوز تمام نشده است"
+          )
+        ) {
           await new Promise(resolve => setTimeout(resolve, 1000));
 
           submitting = false;
@@ -374,10 +381,14 @@
       await loadQuestion();
 
     } catch (error) {
-      message.textContent = "خطا در پایان زمان: " + error.message;
-      $("submitButton").disabled = false;
-      disableOptions(false);
+
+      message.textContent =
+        "خطا در پایان زمان: " + error.message;
+
+      $("submitButton").disabled = true;
+      disableOptions(true);
       submitting = false;
+
     }
   }
 
@@ -389,8 +400,11 @@
     $("submitButton").disabled = true;
     $("optionsBox").replaceChildren();
 
-    $("blurredImage").textContent = "در حال بارگذاری تصویر...";
+    $("blurredImage").textContent =
+      "در حال بارگذاری تصویر...";
+
     $("questionText").textContent = "";
+
     $("questionNumber").textContent =
       "سؤال " + toPersianNumber(currentStep);
 
@@ -405,15 +419,19 @@
 
       await startQuestionTimer();
 
-      const { data: questionData, error: questionError } =
-        await client.rpc(
-          "elora_get_current_question",
-          {
-            p_attempt_id: attemptId,
-            p_access_token: accessToken,
-            p_step: currentStep
-          }
-        );
+      const questionStep = currentStep;
+
+      const {
+        data: questionData,
+        error: questionError
+      } = await client.rpc(
+        "elora_get_current_question",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken,
+          p_step: currentStep
+        }
+      );
 
       if (questionError) {
         throw new Error(questionError.message);
@@ -427,7 +445,9 @@
         !Array.isArray(content.options) ||
         content.options.length !== 4
       ) {
-        throw new Error("متن سؤال یا چهار گزینه آن معتبر نیست.");
+        throw new Error(
+          "متن سؤال یا چهار گزینه آن معتبر نیست."
+        );
       }
 
       if (!content.question) {
@@ -435,19 +455,22 @@
       }
 
       $("questionText").textContent = content.question;
+
       renderOptions(content.options);
 
-      const { data: imageData, error: imageError } =
-        await client.functions.invoke(
-          "elora-image-url",
-          {
-            body: {
-              attempt_id: attemptId,
-              access_token: accessToken,
-              step: currentStep
-            }
+      const {
+        data: imageData,
+        error: imageError
+      } = await client.functions.invoke(
+        "elora-image-url",
+        {
+          body: {
+            attempt_id: attemptId,
+            access_token: accessToken,
+            step: questionStep
           }
-        );
+        }
+      );
 
       if (imageError) {
         throw new Error(
@@ -466,17 +489,21 @@
       }
 
       const image = document.createElement("img");
+
       image.alt = "تصویر تار مسابقه";
       image.style.filter = "blur(" + blur + "px)";
 
       image.onload = () => {
-        if (currentStep === Number($("questionNumber").textContent.match(/\d+/)?.[0]?.replace(/,/g, "")) || true) {
+        if (currentStep === questionStep) {
           $("blurredImage").replaceChildren(image);
         }
       };
 
       image.onerror = () => {
-        $("blurredImage").textContent = "بارگذاری تصویر ناموفق بود.";
+        if (currentStep === questionStep) {
+          $("blurredImage").textContent =
+            "بارگذاری تصویر ناموفق بود.";
+        }
       };
 
       image.src = imageData.signedUrl;
@@ -486,7 +513,9 @@
     } catch (error) {
 
       stopTimer();
+
       message.textContent = "خطا: " + error.message;
+
       $("submitButton").disabled = true;
       disableOptions(true);
 
@@ -498,7 +527,8 @@
     if (submitting) return;
 
     if (selectedAnswer === null) {
-      message.textContent = "ابتدا یکی از چهار گزینه را انتخاب کن.";
+      message.textContent =
+        "ابتدا یکی از چهار گزینه را انتخاب کن.";
       return;
     }
 
@@ -507,6 +537,7 @@
 
     $("submitButton").disabled = true;
     disableOptions(true);
+
     message.textContent = "در حال بررسی پاسخ...";
 
     try {
@@ -540,9 +571,12 @@
 
     } catch (error) {
 
-      message.textContent = "خطا در ثبت پاسخ: " + error.message;
+      message.textContent =
+        "خطا در ثبت پاسخ: " + error.message;
+
       $("submitButton").disabled = false;
       disableOptions(false);
+
       submitting = false;
 
     }
@@ -569,14 +603,16 @@
         throw new Error(completeError.message);
       }
 
-      const { data: scoreData, error: scoreError } =
-        await client.rpc(
-          "elora_get_attempt_score",
-          {
-            p_attempt_id: attemptId,
-            p_access_token: accessToken
-          }
-        );
+      const {
+        data: scoreData,
+        error: scoreError
+      } = await client.rpc(
+        "elora_get_attempt_score",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken
+        }
+      );
 
       if (scoreError) {
         throw new Error(scoreError.message);
@@ -588,7 +624,8 @@
       $("resultScore").textContent =
         toPersianNumber(Number(scoreData) || 0);
 
-      message.textContent = "مسابقه با موفقیت به پایان رسید.";
+      message.textContent =
+        "مسابقه با موفقیت به پایان رسید.";
 
     } catch (error) {
 
@@ -603,6 +640,7 @@
   async function showLeaderboard() {
 
     $("showLeaderboard").disabled = true;
+
     $("leaderboardList").textContent =
       "در حال دریافت رتبه‌بندی...";
 
@@ -623,7 +661,8 @@
       list.replaceChildren();
 
       if (!Array.isArray(data) || data.length === 0) {
-        list.textContent = "هنوز رتبه‌بندی ثبت نشده است.";
+        list.textContent =
+          "هنوز رتبه‌بندی ثبت نشده است.";
         return;
       }
 
@@ -633,13 +672,16 @@
         row.className = "rank-row";
 
         const rank = document.createElement("strong");
+
         rank.textContent =
           "رتبه " + toPersianNumber(item.rank) + " | ";
 
         const name = document.createElement("span");
-        name.textContent = item.display_id || "شرکت‌کننده";
+        name.textContent =
+          item.display_id || "شرکت‌کننده";
 
         const score = document.createElement("span");
+
         score.textContent =
           " — " + toPersianNumber(item.points) + " امتیاز";
 
@@ -670,7 +712,9 @@
     }
 
     $("enterButton").disabled = true;
-    message.textContent = "در حال بررسی مسابقه...";
+
+    message.textContent =
+      "در حال بررسی مسابقه...";
 
     try {
 
@@ -695,14 +739,16 @@
         throw new Error("اطلاعات نوبت دریافت نشد.");
       }
 
-      const { data: countData, error: countError } =
-        await client.rpc(
-          "elora_get_question_count",
-          {
-            p_attempt_id: attemptId,
-            p_access_token: accessToken
-          }
-        );
+      const {
+        data: countData,
+        error: countError
+      } = await client.rpc(
+        "elora_get_question_count",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken
+        }
+      );
 
       if (countError) {
         throw new Error(countError.message);
@@ -710,18 +756,25 @@
 
       questionCount = Number(countData);
 
-      if (!Number.isInteger(questionCount) || questionCount < 1) {
-        throw new Error("برای شب ششم هنوز سؤالی ثبت نشده است.");
+      if (
+        !Number.isInteger(questionCount) ||
+        questionCount < 1
+      ) {
+        throw new Error(
+          "برای شب ششم هنوز سؤالی ثبت نشده است."
+        );
       }
 
-      const { data: stepData, error: stepError } =
-        await client.rpc(
-          "elora_get_attempt_step",
-          {
-            p_attempt_id: attemptId,
-            p_access_token: accessToken
-          }
-        );
+      const {
+        data: stepData,
+        error: stepError
+      } = await client.rpc(
+        "elora_get_attempt_step",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken
+        }
+      );
 
       if (stepError) {
         throw new Error(stepError.message);
@@ -729,7 +782,10 @@
 
       currentStep = Number(stepData);
 
-      if (!Number.isInteger(currentStep) || currentStep < 1) {
+      if (
+        !Number.isInteger(currentStep) ||
+        currentStep < 1
+      ) {
         throw new Error("شماره سؤال معتبر نیست.");
       }
 
@@ -741,17 +797,31 @@
     } catch (error) {
 
       message.textContent = "خطا: " + error.message;
+
       $("enterButton").disabled = false;
 
     }
   }
 
-  $("enterButton").addEventListener("click", enterCompetition);
-  $("submitButton").addEventListener("click", submitAnswer);
-  $("showLeaderboard").addEventListener("click", showLeaderboard);
+  $("enterButton").addEventListener(
+    "click",
+    enterCompetition
+  );
+
+  $("submitButton").addEventListener(
+    "click",
+    submitAnswer
+  );
+
+  $("showLeaderboard").addEventListener(
+    "click",
+    showLeaderboard
+  );
 
   $("platoId").addEventListener("keydown", event => {
-    if (event.key === "Enter") enterCompetition();
+    if (event.key === "Enter") {
+      enterCompetition();
+    }
   });
 
 })();
