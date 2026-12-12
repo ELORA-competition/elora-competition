@@ -343,6 +343,7 @@ async function timeoutQuestion(){
   setTimeout(loadQuestion,700);
 }
 
+
 async function loadLeaderboards(){
   const {data:nightData,error:nightError} = await client.rpc(
     "elora_get_leaderboard",
@@ -357,17 +358,18 @@ async function loadLeaderboards(){
   }
 
   const {data:overallData,error:overallError} = await client.rpc(
-    "elora_get_leaderboard",
-    {p_day:null}
+    "elora_get_overall_leaderboard",
+    {p_up_to_day:5}
   );
 
   if(overallError){
     $("overallLeaderboard").textContent =
-      "خطا در دریافت رتبه‌بندی: " + overallError.message;
+      "خطا در دریافت رتبه‌بندی کلی: " + overallError.message;
   }else{
     renderLeaderboard($("overallLeaderboard"),overallData);
   }
 }
+
 
 function renderLeaderboard(container,data){
   container.replaceChildren();
