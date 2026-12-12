@@ -336,7 +336,10 @@ async function loadQuestion(){
   $("message").textContent = "";
 
   const {data:countData,error:countError} =
-    await rpc("elora_get_question_count",{p_day:4});
+  await rpc("elora_get_question_count",{
+    p_attempt_id:attemptId,
+    p_access_token:accessToken
+  });
 
   if(countError){
     message.textContent = "خطا در دریافت تعداد سؤال‌ها: "+countError.message;
