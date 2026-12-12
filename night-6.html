@@ -222,8 +222,10 @@
   let accessToken = null;
   let currentStep = 1;
   let questionCount = 0;
+
   let timerInterval = null;
-  let secondsLeft = 0;
+  let answerDeadlinePerf = null;
+
   let submitting = false;
   let selectedAnswer = null;
 
@@ -285,7 +287,7 @@
 
   async function startQuestionTimer() {
 
-    const { error } = await client.rpc(
+    const { data, error } = await client.rpc(
       "elora_start_question",
       {
         p_attempt_id: attemptId,
@@ -294,47 +296,55 @@
       }
     );
 
+    const startedAtPerf = performance.now();
+
     if (error) {
       throw new Error(error.message);
     }
 
-    const { data, error: timeError } = await client.rpc(
-      "elora_get_question_time",
-      {
-        p_day: 6,
-        p_step: currentStep
-      }
-    );
+    const started = normalizeResult(data);
+    const remainingSeconds = Number(started.remaining_seconds);
 
-    if (timeError) {
-      throw new Error(timeError.message);
+    if (
+      !Number.isFinite(remainingSeconds) ||
+      remainingSeconds <= 0
+    ) {
+      throw new Error("زمان سؤال معتبر نیست یا به پایان رسیده است.");
     }
 
-    secondsLeft = Number(data);
+    answerDeadlinePerf =
+      startedAtPerf + remainingSeconds * 1000;
+  }
 
-    if (!Number.isFinite(secondsLeft) || secondsLeft < 1) {
-      throw new Error("زمان سؤال معتبر نیست.");
-    }
-
-    $("timer").textContent =
-      "زمان باقی‌مانده: " + toPersianNumber(secondsLeft);
+  function startTimer() {
 
     stopTimer();
 
-    timerInterval = setInterval(async () => {
+    if (answerDeadlinePerf === null) {
+      throw new Error("زمان سؤال تنظیم نشده است.");
+    }
 
-      secondsLeft--;
+    function tick() {
+
+      const remainingMs =
+        answerDeadlinePerf - performance.now();
+
+      const remainingSeconds =
+        Math.max(0, Math.ceil(remainingMs / 1000));
 
       $("timer").textContent =
         "زمان باقی‌مانده: " +
-        toPersianNumber(Math.max(0, secondsLeft));
+        toPersianNumber(remainingSeconds);
 
-      if (secondsLeft <= 0) {
+      if (remainingMs <= 0) {
         stopTimer();
-        await timeoutQuestion();
+        timeoutQuestion();
       }
+    }
 
-    }, 1000);
+    tick();
+
+    timerInterval = setInterval(tick, 100);
   }
 
   async function timeoutQuestion() {
@@ -342,6 +352,8 @@
     if (submitting) return;
 
     submitting = true;
+    stopTimer();
+
     $("submitButton").disabled = true;
     disableOptions(true);
 
@@ -375,6 +387,7 @@
         throw new Error(error.message);
       }
 
+      answerDeadlinePerf = null;
       currentStep++;
       submitting = false;
 
@@ -388,7 +401,6 @@
       $("submitButton").disabled = true;
       disableOptions(true);
       submitting = false;
-
     }
   }
 
@@ -396,7 +408,9 @@
 
     stopTimer();
 
+    answerDeadlinePerf = null;
     selectedAnswer = null;
+
     $("submitButton").disabled = true;
     $("optionsBox").replaceChildren();
 
@@ -417,9 +431,10 @@
         return;
       }
 
-      await startQuestionTimer();
-
       const questionStep = currentStep;
+
+      // شروع زمان سؤال از سمت سرور
+      await startQuestionTimer();
 
       const {
         data: questionData,
@@ -429,7 +444,7 @@
         {
           p_attempt_id: attemptId,
           p_access_token: accessToken,
-          p_step: currentStep
+          p_step: questionStep
         }
       );
 
@@ -493,22 +508,47 @@
       image.alt = "تصویر تار مسابقه";
       image.style.filter = "blur(" + blur + "px)";
 
-      image.onload = () => {
-        if (currentStep === questionStep) {
-          $("blurredImage").replaceChildren(image);
-        }
-      };
+      // بارگذاری تصویر را منتظر می‌مانیم؛
+      // اما زمان از لحظه شروع سرور محاسبه می‌شود.
+      await new Promise(resolve => {
 
-      image.onerror = () => {
-        if (currentStep === questionStep) {
-          $("blurredImage").textContent =
-            "بارگذاری تصویر ناموفق بود.";
-        }
-      };
+        let settled = false;
 
-      image.src = imageData.signedUrl;
+        function finishImageLoad() {
+          if (settled) return;
+          settled = true;
+          resolve();
+        }
+
+        image.onload = finishImageLoad;
+        image.onerror = finishImageLoad;
+
+        image.src = imageData.signedUrl;
+
+        if (image.complete && image.naturalWidth > 0) {
+          finishImageLoad();
+        }
+      });
+
+      // اگر در زمان بارگذاری، سؤال عوض شده باشد ادامه نده.
+      if (
+        currentStep !== questionStep ||
+        submitting
+      ) {
+        return;
+      }
+
+      if (image.naturalWidth > 0) {
+        $("blurredImage").replaceChildren(image);
+      } else {
+        $("blurredImage").textContent =
+          "بارگذاری تصویر ناموفق بود.";
+      }
 
       message.textContent = "";
+
+      // زمان باقی‌مانده بر اساس deadline سرور
+      startTimer();
 
     } catch (error) {
 
@@ -518,7 +558,6 @@
 
       $("submitButton").disabled = true;
       disableOptions(true);
-
     }
   }
 
@@ -558,6 +597,8 @@
 
       const result = normalizeResult(data);
 
+      answerDeadlinePerf = null;
+
       message.textContent = result.is_correct
         ? "آفرین! پاسخ درست بود و ۲ امتیاز گرفتی."
         : "پاسخ درست نبود؛ این سؤال امتیازی نداشت.";
@@ -574,17 +615,27 @@
       message.textContent =
         "خطا در ثبت پاسخ: " + error.message;
 
-      $("submitButton").disabled = false;
-      disableOptions(false);
+      const remaining =
+        answerDeadlinePerf === null
+          ? 0
+          : answerDeadlinePerf - performance.now();
 
-      submitting = false;
-
+      if (remaining > 0) {
+        $("submitButton").disabled = false;
+        disableOptions(false);
+        submitting = false;
+        startTimer();
+      } else {
+        submitting = false;
+        await timeoutQuestion();
+      }
     }
   }
 
   async function finishAttempt() {
 
     stopTimer();
+    answerDeadlinePerf = null;
     submitting = true;
 
     message.textContent = "در حال محاسبه امتیاز نهایی...";
@@ -631,7 +682,6 @@
 
       message.textContent =
         "خطا در پایان مسابقه: " + error.message;
-
     }
 
     submitting = false;
@@ -683,11 +733,10 @@
         const score = document.createElement("span");
 
         score.textContent =
-          " — " + toPersianNumber(item.points) + " امتیاز";
+          " — " + toPersianNumber(item.total_points) + " امتیاز";
 
         row.append(rank, name, score);
         list.appendChild(row);
-
       });
 
     } catch (error) {
@@ -698,7 +747,6 @@
     } finally {
 
       $("showLeaderboard").disabled = false;
-
     }
   }
 
@@ -799,7 +847,6 @@
       message.textContent = "خطا: " + error.message;
 
       $("enterButton").disabled = false;
-
     }
   }
 
