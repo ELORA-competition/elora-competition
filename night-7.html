@@ -634,7 +634,7 @@ $("leaderboardButton").addEventListener("click",async()=>{
     name.textContent = (row.rank || index+1)+". "+row.display_id;
 
     const score = document.createElement("strong");
-    score.textContent = Number(row.points)+" امتیاز";
+    score.textContent = Number(row.total_points ?? 0)+" امتیاز";
 
     item.append(name,score);
     container.appendChild(item);
