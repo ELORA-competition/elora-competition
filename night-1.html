@@ -51,7 +51,6 @@
 
     <section id="challenge">
       <div id="audioStage">
-
         <div id="countdownBox">
           <p id="countdownLabel">آماده شو!</p>
           <div id="countdownNumber">۳</div>
@@ -113,7 +112,7 @@
     let attemptId = null;
     let accessToken = null;
     let currentStep = 1;
-    let deadline = null;
+    let answerDeadlinePerf = null;
     let timerInterval = null;
     let audioTimeout = null;
     let busy = false;
@@ -219,15 +218,18 @@
     function startQuestionTimer() {
       stopQuestionTimer();
 
-      function tick() {
+      async function tick() {
+        if (finished || answerDeadlinePerf === null) return;
+
         const remaining = Math.max(
           0,
           Math.ceil(
-            (new Date(deadline).getTime() - Date.now()) / 1000
+            (answerDeadlinePerf - performance.now()) / 1000
           )
         );
 
-        timer.textContent = "زمان باقی‌مانده: " + remaining + " ثانیه";
+        timer.textContent =
+          "زمان باقی‌مانده: " + remaining + " ثانیه";
 
         timer.style.color =
           remaining < 5 ? "#ff5555" : "#e9d8a6";
@@ -242,12 +244,12 @@
 
         if (remaining <= 0) {
           stopQuestionTimer();
-          handleTimeout();
+          await handleTimeout();
         }
       }
 
       tick();
-      timerInterval = setInterval(tick, 250);
+      timerInterval = setInterval(tick, 100);
     }
 
     async function getAudioUrl() {
@@ -283,6 +285,7 @@
       busy = true;
       audioPhase = false;
       revealing = false;
+      answerDeadlinePerf = null;
 
       stopAllTimers();
 
@@ -441,13 +444,21 @@
           }
         );
 
-        if (!started || !started.deadline_at) {
+        const remainingSeconds = Number(
+          started?.remaining_seconds
+        );
+
+        if (
+          !Number.isFinite(remainingSeconds) ||
+          remainingSeconds <= 0
+        ) {
           throw new Error(
-            "زمان پاسخ از سرور دریافت نشد."
+            "زمان پاسخ از سرور معتبر دریافت نشد."
           );
         }
 
-        deadline = started.deadline_at;
+        answerDeadlinePerf =
+          performance.now() + remainingSeconds * 1000;
 
         question.textContent =
           currentContent.question ||
@@ -516,61 +527,73 @@
 
       } catch (error) {
         busy = false;
+
+        if (
+          answerDeadlinePerf !== null &&
+          answerDeadlinePerf > performance.now()
+        ) {
+          optionsBox
+            .querySelectorAll("button")
+            .forEach(button => button.disabled = false);
+
+          message.textContent =
+            "ثبت پاسخ ناموفق بود: " + (error.message || "");
+
+          startQuestionTimer();
+        } else {
+          await handleTimeout();
+        }
+      }
+    }
+
+    async function handleTimeout() {
+      if (busy || finished) return;
+
+      busy = true;
+
+      optionsBox
+        .querySelectorAll("button")
+        .forEach(button => button.disabled = true);
+
+      try {
+        const result = await rpc(
+          "elora_timeout_question",
+          {
+            p_attempt_id: attemptId,
+            p_access_token: accessToken,
+            p_step: currentStep
+          }
+        );
+
+        message.style.color = "#e9d8a6";
+        message.textContent =
+          "زمان تمام شد؛ امتیاز از این سؤال: ۰";
+
+        currentStep = Number(result.next_step);
+
+        busy = false;
+
+        setTimeout(loadQuestion, 1000);
+
+      } catch (error) {
+        busy = false;
+
+        if (
+          error.message &&
+          error.message.includes("زمان سؤال هنوز تمام نشده است")
+        ) {
+          message.textContent = "در حال ثبت پایان زمان...";
+          setTimeout(handleTimeout, 1000);
+          return;
+        }
+
         showError(error);
       }
     }
 
-    
-async function handleTimeout() {
-  if (busy || finished) return;
-
-  busy = true;
-
-  optionsBox
-    .querySelectorAll("button")
-    .forEach(button => button.disabled = true);
-
-  try {
-    const result = await rpc(
-      "elora_timeout_question",
-      {
-        p_attempt_id: attemptId,
-        p_access_token: accessToken,
-        p_step: currentStep
-      }
-    );
-
-    message.style.color = "#e9d8a6";
-    message.textContent =
-      "زمان تمام شد؛ امتیاز از این سؤال: ۰";
-
-    currentStep = Number(result.next_step);
-
-    busy = false;
-
-    // بارگذاری سؤال بعدی یا پایان مسابقه
-    setTimeout(loadQuestion, 1000);
-
-  } catch (error) {
-    busy = false;
-
-    if (
-      error.message &&
-      error.message.includes("زمان سؤال هنوز تمام نشده است")
-    ) {
-      message.textContent = "در حال ثبت پایان زمان...";
-
-      setTimeout(handleTimeout, 1000);
-      return;
-    }
-
-    showError(error);
-  }
-}
-
-
     async function finishAttempt() {
       stopAllTimers();
+      answerDeadlinePerf = null;
 
       audio.pause();
 
