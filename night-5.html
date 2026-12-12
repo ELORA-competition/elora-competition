@@ -178,7 +178,12 @@ async function startQuestionTimer(){
 async function loadQuestion(){
   if(finished) return;
 
-  submitting = false;
+if(currentStep > questionCount){
+  await finishAttempt();
+  return;
+}
+
+submitting = false;
   selectedIndex = null;
   $("submitButton").disabled = true;
   $("options").replaceChildren();
