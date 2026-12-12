@@ -246,26 +246,38 @@
       return data;
     }
 
-    function showError(error) {
-      const errorText = error?.message || "";
+    
+function showError(error) {
+  const errorText = error?.message || "";
 
-      if (errorText.includes("مسابقه فعال نیست")) {
-        message.textContent = "مسابقه هنوز شروع نشده است.";
-      } else if (
-        errorText.includes("مهلت شرکت تمام شده است")
-      ) {
-        message.textContent =
-          "مهلت شرکت در مسابقه تمام شده است.";
-      } else if (
-        errorText.includes("JWT") ||
-        errorText.includes("permission denied")
-      ) {
-        message.textContent = "خطای دسترسی به سامانه.";
-      } else {
-        message.textContent =
-          errorText || "خطایی رخ داد. دوباره تلاش کن.";
-      }
-    }
+  if (
+    /مهلت|تمام شده|قبلاً|تکمیل|completed/i.test(errorText)
+  ) {
+    challenge.style.display = "none";
+    entry.style.display = "none";
+    leaderboardSection.style.display = "block";
+
+    finalScore.textContent =
+      "تلاش قبلی ثبت شده است. برای دیدن جایگاهت رتبه‌بندی را باز کن.";
+
+    message.textContent =
+      "می‌توانی رتبه‌بندی شب دوم و رتبه‌بندی کلی را ببینی.";
+
+    return;
+  }
+
+  if (errorText.includes("مسابقه فعال نیست")) {
+    message.textContent = "مسابقه هنوز شروع نشده است.";
+  } else if (
+    errorText.includes("JWT") ||
+    errorText.includes("permission denied")
+  ) {
+    message.textContent = "خطای دسترسی به سامانه.";
+  } else {
+    message.textContent =
+      errorText || "خطایی رخ داد. دوباره تلاش کن.";
+  }
+}
 
     function stopTimer() {
       if (timerInterval) {
