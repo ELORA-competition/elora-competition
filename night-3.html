@@ -459,39 +459,73 @@
       }
     }
 
-    async function handleTimeout() {
-      if (busy || finished) return;
+    
+async function handleTimeout() {
+  if (busy || finished) return;
 
-      busy = true;
+  busy = true;
+  answerInput.disabled = true;
+  submitButton.disabled = true;
 
-      answerInput.disabled = true;
-      submitButton.disabled = true;
-
-      try {
-        const result = await rpc(
-          "elora_timeout_question",
-          {
-            p_attempt_id: attemptId,
-            p_access_token: accessToken,
-            p_step: currentStep
-          }
-        );
-
-        message.style.color = "#e9d8a6";
-        message.textContent =
-          "زمان تمام شد؛ امتیازی نگرفتی.";
-
-        currentStep = Number(result.next_step);
-
-        busy = false;
-
-        setTimeout(loadQuestion, 1000);
-
-      } catch (error) {
-        showError(error);
-        busy = false;
+  try {
+    const result = await rpc(
+      "elora_timeout_question",
+      {
+        p_attempt_id: attemptId,
+        p_access_token: accessToken,
+        p_step: currentStep
       }
+    );
+
+    message.style.color = "#e9d8a6";
+
+    currentStep = Number(result.next_step);
+
+    // بررسی وجود سؤال بعدی
+    const count = await rpc(
+      "elora_get_question_count",
+      {
+        p_attempt_id: attemptId,
+        p_access_token: accessToken
+      }
+    );
+
+    if (currentStep > Number(count)) {
+      finished = true;
+      stopTimer();
+
+      challenge.style.display = "none";
+      entry.style.display = "none";
+      leaderboardSection.style.display = "block";
+
+      finalScore.textContent = "امتیاز از این سؤال: ۰";
+
+      message.textContent = "تایم شما تموم شد.";
+      busy = false;
+
+      await rpc(
+        "elora_complete_attempt",
+        {
+          p_attempt_id: attemptId,
+          p_access_token: accessToken
+        }
+      );
+
+      return;
     }
+
+    message.textContent =
+      "زمان این سؤال تمام شد؛ امتیاز از این سؤال: ۰";
+
+    busy = false;
+    setTimeout(loadQuestion, 1000);
+
+  } catch (error) {
+    showError(error);
+    busy = false;
+  }
+}
+
 
     async function finishAttempt() {
       stopTimer();
