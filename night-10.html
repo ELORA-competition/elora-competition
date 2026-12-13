@@ -9,275 +9,85 @@
 
 <style>
 *{box-sizing:border-box}
-
-html,body{
-  width:100%;
-  max-width:100%;
-  margin:0;
-  overflow-x:hidden;
-}
+html,body{width:100%;max-width:100%;margin:0;overflow-x:hidden}
 
 .game-box{
-  width:calc(100% - 24px);
-  max-width:720px;
-  margin:25px auto;
-  padding:16px;
+  width:calc(100% - 24px);max-width:720px;margin:25px auto;padding:16px;
   background:linear-gradient(145deg,#151e39,#10182f);
-  border:1px solid #b99a50;
-  border-radius:18px;
-  box-shadow:0 12px 35px #0005;
+  border:1px solid #b99a50;border-radius:18px;box-shadow:0 12px 35px #0005;
 }
-
-.panel{
-  background:#0b1229;
-  border:1px solid #655532;
-  border-radius:14px;
-  padding:16px;
-  margin:14px 0;
-}
-
+.panel{background:#0b1229;border:1px solid #655532;border-radius:14px;padding:16px;margin:14px 0}
 .center{text-align:center}
 .hidden{display:none!important}
 .status{line-height:1.9;overflow-wrap:anywhere}
-
 .primary{
-  width:100%;
-  padding:14px;
-  border:0;
-  border-radius:10px;
+  width:100%;padding:14px;border:0;border-radius:10px;
   background:linear-gradient(135deg,#f0d58b,#c39a45);
-  color:#10172b;
-  font:inherit;
-  font-weight:bold;
-  cursor:pointer;
+  color:#10172b;font:inherit;font-weight:bold;cursor:pointer;
 }
-
-.primary:disabled{
-  opacity:.45;
-  cursor:not-allowed;
-}
-
+.primary:disabled{opacity:.45;cursor:not-allowed}
 input{
-  width:100%;
-  max-width:100%;
-  padding:13px;
-  margin:8px 0;
-  background:#080d20;
-  color:white;
-  border:1px solid #655532;
-  border-radius:8px;
-  font:inherit;
+  width:100%;max-width:100%;padding:13px;margin:8px 0;
+  background:#080d20;color:white;border:1px solid #655532;
+  border-radius:8px;font:inherit;
 }
-
-.score-row{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:10px;
-}
-
-.score-card{
-  background:#202d4d;
-  border:1px solid #655532;
-  border-radius:10px;
-  padding:12px;
-  text-align:center;
-}
-
-.score-number{
-  color:#f0d58b;
-  font-size:30px;
-  font-weight:bold;
-}
-
-.progress-track{
-  width:100%;
-  height:9px;
-  border-radius:20px;
-  background:#273451;
-  overflow:hidden;
-  margin:15px 0;
-}
-
-.progress-fill{
-  height:100%;
-  width:0;
-  background:linear-gradient(90deg,#c39a45,#f5dc9b);
-  transition:width .35s;
-}
-
+.score-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.score-card{background:#202d4d;border:1px solid #655532;border-radius:10px;padding:12px;text-align:center}
+.score-number{color:#f0d58b;font-size:30px;font-weight:bold}
+.progress-track{width:100%;height:9px;border-radius:20px;background:#273451;overflow:hidden;margin:15px 0}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#c39a45,#f5dc9b);transition:width .35s}
 .arena{
-  min-height:260px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:clamp(12px,7vw,65px);
-  position:relative;
-  overflow:hidden;
-  padding:25px 8px;
+  min-height:260px;display:flex;align-items:center;justify-content:center;
+  gap:clamp(12px,7vw,65px);position:relative;overflow:hidden;padding:25px 8px;
 }
-
-.hand-wrap{
-  width:42%;
-  max-width:190px;
-  min-width:105px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:12px;
-  position:relative;
-}
-
+.hand-wrap{width:42%;max-width:190px;min-width:105px;display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
 .hand{
-  width:100%;
-  aspect-ratio:1/1;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  border-radius:28px;
-  background:linear-gradient(145deg,#26385b,#111b34);
-  border:1px solid #6c7891;
-  box-shadow:0 10px 24px #0005;
-  font-size:clamp(65px,16vw,105px);
-  transition:transform .35s,opacity .35s;
-  user-select:none;
+  width:100%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+  border-radius:28px;background:linear-gradient(145deg,#26385b,#111b34);
+  border:1px solid #6c7891;box-shadow:0 10px 24px #0005;
+  font-size:clamp(65px,16vw,105px);transition:transform .35s,opacity .35s;user-select:none;
 }
-
-.hand.open{
-  transform:scale(.92);
-  opacity:.65;
-}
-
-.hand-label{
-  color:#e9d8a6;
-  font-size:16px;
-  font-weight:bold;
-}
-
+.hand.open{transform:scale(.92);opacity:.65}
+.hand-label{color:#e9d8a6;font-size:16px;font-weight:bold}
 .hand-button{
-  width:100%;
-  padding:12px 8px;
-  border:1px solid #b99a50;
-  border-radius:10px;
-  background:#202d4d;
-  color:#fff;
-  font:inherit;
-  font-weight:bold;
-  cursor:pointer;
-  transition:.2s;
+  width:100%;padding:12px 8px;border:1px solid #b99a50;border-radius:10px;
+  background:#202d4d;color:#fff;font:inherit;font-weight:bold;cursor:pointer;transition:.2s;
 }
-
-.hand-button:hover:not(:disabled){
-  background:#3a496b;
-}
-
-.hand-button:disabled{
-  opacity:.4;
-  cursor:not-allowed;
-}
-
+.hand-button:hover:not(:disabled){background:#3a496b}
+.hand-button:disabled{opacity:.4;cursor:not-allowed}
 .ball{
-  width:32px;
-  height:32px;
-  border-radius:50%;
-  position:absolute;
-  z-index:5;
-  background:
-    radial-gradient(circle at 30% 25%,
-      #ffffff 0%,
-      #e8edf2 12%,
-      #aeb8c4 35%,
-      #687482 68%,
-      #e4e9ef 88%,
-      #66717e 100%);
+  width:32px;height:32px;border-radius:50%;position:absolute;z-index:5;
+  background:radial-gradient(circle at 30% 25%,#fff 0%,#e8edf2 12%,#aeb8c4 35%,#687482 68%,#e4e9ef 88%,#66717e 100%);
   border:1px solid #e3e8ed;
-  box-shadow:
-    inset -4px -5px 8px #25314388,
-    inset 3px 3px 6px #ffffff,
-    0 5px 14px #0009;
-  pointer-events:none;
-  opacity:0;
+  box-shadow:inset -4px -5px 8px #25314388,inset 3px 3px 6px #ffffff,0 5px 14px #0009;
+  pointer-events:none;opacity:0;
 }
-
 .ball.visible{opacity:1}
-
-.ball.demo-left{
-  left:24%;
-  top:48%;
-}
-
-.ball.demo-right{
-  right:24%;
-  top:48%;
-}
-
-.ball.shuffling{
-  animation:shuffle-ball .65s ease-in-out infinite alternate;
-}
-
+.ball.demo-left{left:24%;top:48%}
+.ball.demo-right{right:24%;top:48%}
+.ball.shuffling{animation:shuffle-ball .65s ease-in-out infinite alternate}
 @keyframes shuffle-ball{
   0%{transform:translateX(-65px) translateY(-12px) scale(.8)}
   50%{transform:translateX(0) translateY(-45px) scale(1.1)}
   100%{transform:translateX(65px) translateY(-12px) scale(.8)}
 }
-
-.arena-message{
-  min-height:52px;
-  color:#e9d8a6;
-  line-height:1.9;
-}
-
-.result{
-  min-height:70px;
-  padding:12px;
-  border-radius:10px;
-  background:#17223c;
-  border:1px solid #46536e;
-  line-height:1.9;
-}
-
-.result.correct{
-  border-color:#4dbb8b;
-  color:#a5ebc9;
-}
-
-.result.wrong{
-  border-color:#c97878;
-  color:#f0aaaa;
-}
-
-.finish-score{
-  font-size:54px;
-  font-weight:bold;
-  color:#f0d58b;
-  margin:15px 0;
-}
-
+.arena-message{min-height:52px;color:#e9d8a6;line-height:1.9}
+.result{min-height:70px;padding:12px;border-radius:10px;background:#17223c;border:1px solid #46536e;line-height:1.9}
+.result.correct{border-color:#4dbb8b;color:#a5ebc9}
+.result.wrong{border-color:#c97878;color:#f0aaaa}
+.finish-score{font-size:54px;font-weight:bold;color:#f0d58b;margin:15px 0}
+.leaderboard-wrap{width:100%;overflow-x:auto}
+.leaderboard-table{width:100%;border-collapse:collapse;min-width:280px}
+.leaderboard-table th,.leaderboard-table td{padding:10px 5px;border-bottom:1px solid #34415d;text-align:center}
+.leaderboard-table th{color:#e9d8a6}
+.leaderboard-table tr.me{color:#f0d58b;font-weight:bold;background:#29334b}
 @media(max-width:500px){
-  .game-box{
-    width:calc(100% - 16px);
-    margin:8px auto;
-    padding:9px;
-  }
-
+  .game-box{width:calc(100% - 16px);margin:8px auto;padding:9px}
   .panel{padding:10px;margin:9px 0}
-
-  .arena{
-    min-height:220px;
-    gap:10px;
-  }
-
-  .hand-wrap{
-    min-width:0;
-    width:44%;
-  }
-
-  .hand{
-    border-radius:18px;
-    font-size:clamp(58px,17vw,85px);
-  }
-
+  .arena{min-height:220px;gap:10px}
+  .hand-wrap{min-width:0;width:44%}
+  .hand{border-radius:18px;font-size:clamp(58px,17vw,85px)}
   .hand-button{font-size:14px;padding:11px 5px}
-
   .score-card{padding:8px 4px}
   .score-number{font-size:25px}
 }
@@ -313,51 +123,47 @@ input{
           <div id="totalPoints" class="score-number">۰</div>
         </div>
       </div>
-
-      <div class="progress-track">
-        <div id="progressFill" class="progress-fill"></div>
-      </div>
+      <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
     </div>
 
     <div class="panel center">
       <h2>توپ در کدام دست است؟</h2>
-      <p id="arenaMessage" class="arena-message">
-        به حرکت دست‌ها دقت کن.
-      </p>
+      <p id="arenaMessage" class="arena-message">به حرکت دست‌ها دقت کن.</p>
 
       <div class="arena">
         <div class="hand-wrap">
           <div id="leftHand" class="hand">✊</div>
           <div class="hand-label">دست چپ</div>
-          <button id="leftButton" class="hand-button" disabled>
-            انتخاب دست چپ
-          </button>
+          <button id="leftButton" class="hand-button" disabled>انتخاب دست چپ</button>
         </div>
-
         <div class="hand-wrap">
           <div id="rightHand" class="hand">✊</div>
           <div class="hand-label">دست راست</div>
-          <button id="rightButton" class="hand-button" disabled>
-            انتخاب دست راست
-          </button>
+          <button id="rightButton" class="hand-button" disabled>انتخاب دست راست</button>
         </div>
-
         <div id="ball" class="ball"></div>
       </div>
-
-      <div id="resultBox" class="result">
-        منتظر شروع دور هستیم...
-      </div>
+      <div id="resultBox" class="result">منتظر شروع دور هستیم...</div>
     </div>
   </section>
 
   <section id="finishPanel" class="panel center hidden">
     <h2 id="finishTitle">بازی تمام شد</h2>
     <div style="font-size:60px">🏆</div>
+    <h3>امتیاز شب دهم</h3>
     <div id="finishScore" class="finish-score">۰ از ۲۰</div>
-    <p id="finishText" class="status">
-      امتیاز نهایی تو ثبت شد.
-    </p>
+
+    <div class="result" style="margin:15px 0">
+      <h3>رتبه نهایی مسابقه</h3>
+      <p id="overallRank" class="status">در حال محاسبه رتبه...</p>
+      <p id="overallPoints" class="status"></p>
+    </div>
+
+    <h3>جدول رتبه‌بندی کل شب‌ها</h3>
+    <div id="overallLeaderboard" class="leaderboard-wrap">
+      در حال دریافت جدول...
+    </div>
+    <p id="finishText" class="status">امتیاز نهایی تو ثبت شد.</p>
   </section>
 </main>
 
@@ -368,11 +174,10 @@ input{
 (async function(){
 "use strict";
 
-const $ = id => document.getElementById(id);
-const config = window.ELORA_CONFIG;
+const $=id=>document.getElementById(id);
+const config=window.ELORA_CONFIG;
 
-if(!config || !config.SUPABASE_URL ||
-   !config.SUPABASE_PUBLISHABLE_KEY){
+if(!config||!config.SUPABASE_URL||!config.SUPABASE_PUBLISHABLE_KEY){
   $("joinMessage").textContent="تنظیمات اتصال کامل نیست.";
   $("joinButton").disabled=true;
   return;
@@ -385,32 +190,22 @@ const supabase=window.supabase.createClient(
 
 let attemptId=null;
 let accessToken=null;
+let playerDisplayId="";
 let currentRound=1;
 let totalPoints=0;
 let busy=false;
 let answered=false;
 
 const fa=value=>Number(value).toLocaleString("fa-IR");
-
 function show(id){$(id).classList.remove("hidden")}
 function hide(id){$(id).classList.add("hidden")}
-
-function wait(ms){
-  return new Promise(resolve=>setTimeout(resolve,ms));
-}
-
-function resultObject(data){
-  return Array.isArray(data)?data[0]:data;
-}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+function resultObject(data){return Array.isArray(data)?data[0]:data}
 
 function updateScore(){
-  $("roundNumber").textContent=
-    fa(Math.min(currentRound,10))+" از ۱۰";
-
+  $("roundNumber").textContent=fa(Math.min(currentRound,10))+" از ۱۰";
   $("totalPoints").textContent=fa(totalPoints);
-
-  $("progressFill").style.width=
-    (Math.min(currentRound-1,10)*10)+"%";
+  $("progressFill").style.width=(Math.min(currentRound-1,10)*10)+"%";
 }
 
 function setButtons(enabled){
@@ -424,99 +219,148 @@ function setHands(left,right){
 }
 
 function hideBall(){
-  $("ball").classList.remove(
-    "visible","shuffling","demo-left","demo-right"
-  );
+  $("ball").classList.remove("visible","shuffling","demo-left","demo-right");
 }
 
 async function demonstration(){
   setButtons(false);
   answered=false;
-
   $("resultBox").className="result";
   $("resultBox").textContent="به حرکت دست‌ها دقت کن...";
-
-  $("arenaMessage").textContent=
-    "ابتدا توپ فلزی را ببین؛ بعد دست‌ها بسته می‌شوند.";
-
+  $("arenaMessage").textContent="ابتدا توپ فلزی را ببین؛ بعد دست‌ها بسته می‌شوند.";
   setHands("🖐️","🖐️");
   hideBall();
 
   await wait(450);
 
-  // نمایش نمایشی توپ؛ این محل، جواب واقعی دور نیست.
+  // نمایش نمایشی توپ؛ محل آن جواب واقعی دور نیست.
   const demoSide=Math.random()<0.5?"left":"right";
-
-  $("ball").classList.add(
-    "visible",
-    demoSide==="left"?"demo-left":"demo-right"
-  );
-
+  $("ball").classList.add("visible",demoSide==="left"?"demo-left":"demo-right");
   await wait(1000);
 
   $("leftHand").classList.add("open");
   $("rightHand").classList.add("open");
-
   await wait(350);
 
   setHands("✊","✊");
   $("leftHand").classList.remove("open");
   $("rightHand").classList.remove("open");
-
   $("ball").classList.remove("visible","demo-left","demo-right");
 
-  $("arenaMessage").textContent=
-    "دست‌ها در حال جابه‌جایی هستند...";
-
+  $("arenaMessage").textContent="دست‌ها در حال جابه‌جایی هستند...";
   $("ball").classList.add("shuffling","visible");
-
   await wait(2100);
-
   hideBall();
 
-  $("arenaMessage").textContent=
-    "حالا انتخاب کن؛ توپ در یکی از دو دست پنهان است.";
-
+  $("arenaMessage").textContent="حالا انتخاب کن؛ توپ در یکی از دو دست پنهان است.";
   $("resultBox").textContent="کدام دست را انتخاب می‌کنی؟";
-
   setButtons(true);
 }
 
-function showFinish(score){
+async function showFinish(score){
   hide("gamePanel");
   hide("joinPanel");
   show("finishPanel");
 
   $("finishScore").textContent=fa(score)+" از ۲۰";
   $("finishTitle").textContent="بازی تمام شد!";
-  $("finishText").textContent=
-    "هر ۱۰ دور به پایان رسید و امتیاز نهایی ثبت شد.";
+  $("finishText").textContent="امتیاز شب دهم ثبت شد.";
+  $("overallRank").textContent="در حال محاسبه رتبه...";
+  $("overallPoints").textContent="";
+  $("overallLeaderboard").textContent="در حال دریافت جدول رتبه‌بندی...";
+
+  try{
+    const {data,error}=await supabase.rpc(
+      "elora_get_overall_leaderboard",
+      {p_up_to_day:10}
+    );
+    if(error)throw error;
+
+    const rows=Array.isArray(data)?data:[];
+    if(!rows.length){
+      $("overallRank").textContent="هنوز رتبه‌ای برای نمایش وجود ندارد.";
+      $("overallLeaderboard").textContent="جدول رتبه‌بندی خالی است.";
+      return;
+    }
+
+    const player=rows.find(row=>
+      String(row.display_id).trim().toLowerCase()===
+      playerDisplayId.trim().toLowerCase()
+    );
+
+    if(player){
+      $("overallRank").textContent="رتبه تو: "+fa(player.rank);
+      $("overallPoints").textContent=
+        "مجموع امتیاز شب‌های تکمیل‌شده: "+fa(player.total_points);
+    }else{
+      $("overallRank").textContent="رتبه بازیکن در جدول پیدا نشد.";
+      $("overallPoints").textContent="شناسه: "+playerDisplayId;
+    }
+
+    const table=document.createElement("table");
+    table.className="leaderboard-table";
+
+    const thead=document.createElement("thead");
+    const header=document.createElement("tr");
+
+    ["رتبه","شناسه پلیر","مجموع امتیاز"].forEach(label=>{
+      const th=document.createElement("th");
+      th.textContent=label;
+      header.appendChild(th);
+    });
+
+    thead.appendChild(header);
+    table.appendChild(thead);
+
+    const tbody=document.createElement("tbody");
+
+    rows.forEach(row=>{
+      const tr=document.createElement("tr");
+      const isPlayer=player&&
+        String(row.display_id).trim().toLowerCase()===
+        playerDisplayId.trim().toLowerCase();
+
+      if(isPlayer)tr.className="me";
+
+      [fa(row.rank),String(row.display_id),fa(row.total_points)].forEach(value=>{
+        const td=document.createElement("td");
+        td.textContent=value;
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    $("overallLeaderboard").replaceChildren(table);
+
+  }catch(error){
+    console.error("Overall leaderboard error:",error);
+    $("overallRank").textContent="دریافت رتبه با خطا مواجه شد.";
+    $("overallLeaderboard").textContent=
+      "امتیاز شب دهم ثبت شده است، اما جدول رتبه‌بندی دریافت نشد.";
+  }
 }
 
 async function startGame(){
   const platoId=$("platoId").value.trim();
-
   if(!platoId){
     $("joinMessage").textContent="شناسه پلیر را وارد کن.";
     return;
   }
 
+  playerDisplayId=platoId;
   $("joinButton").disabled=true;
   $("joinMessage").textContent="در حال ورود به مسابقه...";
 
   try{
-    const {data,error}=await supabase.rpc(
-      "elora_start_attempt",
-      {
-        p_plato_id:platoId,
-        p_day:10
-      }
-    );
-
+    const {data,error}=await supabase.rpc("elora_start_attempt",{
+      p_plato_id:platoId,
+      p_day:10
+    });
     if(error)throw error;
 
     const attempt=resultObject(data);
-
     if(!attempt?.attempt_id||!attempt?.access_token){
       throw new Error("اطلاعات ورود به بازی دریافت نشد.");
     }
@@ -526,37 +370,27 @@ async function startGame(){
 
     const {data:gameData,error:gameError}=await supabase.rpc(
       "elora_golpooch_start",
-      {
-        p_attempt_id:attemptId,
-        p_access_token:accessToken
-      }
+      {p_attempt_id:attemptId,p_access_token:accessToken}
     );
-
     if(gameError)throw gameError;
 
     const game=resultObject(gameData)||{};
-
     totalPoints=Number(game.total_points||0);
     currentRound=Number(game.round||1);
 
     if(game.status==="completed"){
-      showFinish(totalPoints);
+      await showFinish(totalPoints);
       return;
     }
-
-    if(game.status!=="playing"){
-      throw new Error("وضعیت بازی معتبر نیست.");
-    }
+    if(game.status!=="playing")throw new Error("وضعیت بازی معتبر نیست.");
 
     hide("joinPanel");
     show("gamePanel");
-
     updateScore();
     await demonstration();
 
   }catch(error){
-    $("joinMessage").textContent=
-      "ورود ناموفق بود: "+error.message;
+    $("joinMessage").textContent="ورود ناموفق بود: "+error.message;
     $("joinButton").disabled=false;
   }
 }
@@ -568,32 +402,24 @@ async function chooseHand(hand){
   answered=true;
   setButtons(false);
   hideBall();
-
   $("arenaMessage").textContent="در حال بررسی انتخاب تو...";
   $("resultBox").textContent="در حال ثبت پاسخ...";
 
   try{
-    const {data,error}=await supabase.rpc(
-      "elora_golpooch_choose",
-      {
-        p_attempt_id:attemptId,
-        p_access_token:accessToken,
-        p_selected_hand:hand
-      }
-    );
-
+    const {data,error}=await supabase.rpc("elora_golpooch_choose",{
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_selected_hand:hand
+    });
     if(error)throw error;
 
     const result=resultObject(data);
-
     if(!result)throw new Error("پاسخ سرور معتبر نیست.");
 
     totalPoints=Number(result.total_points||0);
-
-    const points=Number(result.points||0);
     const correct=result.correct===true;
 
-    // پس از انتخاب، محل توپ مشخص می‌شود.
+    // نمایش نتیجه انتخاب؛ سمت واقعی توپ از پاسخ سرور تعیین می‌شود.
     setHands(
       hand==="left"?(correct?"✊":"🖐️"):(correct?"🖐️":"✊"),
       hand==="right"?(correct?"✊":"🖐️"):(correct?"🖐️":"✊")
@@ -601,42 +427,34 @@ async function chooseHand(hand){
 
     if(correct){
       $("resultBox").className="result correct";
-      $("resultBox").textContent=
-        "آفرین! توپ را پیدا کردی. ۲ امتیاز گرفتی.";
+      $("resultBox").textContent="آفرین! توپ را پیدا کردی. ۲ امتیاز گرفتی.";
     }else{
       $("resultBox").className="result wrong";
-      $("resultBox").textContent=
-        "این بار توپ در دست دیگر بود. امتیازی نگرفتی.";
+      $("resultBox").textContent="این بار توپ در دست دیگر بود. امتیازی نگرفتی.";
     }
 
-    $("arenaMessage").textContent=
-      "نتیجه دور "+fa(result.round)+" مشخص شد.";
+    $("arenaMessage").textContent="نتیجه دور "+fa(result.round)+" مشخص شد.";
 
     if(result.status==="completed"){
       totalPoints=Number(result.total_points||0);
       updateScore();
       $("progressFill").style.width="100%";
-
       await wait(1600);
-      showFinish(totalPoints);
+      await showFinish(totalPoints);
       return;
     }
 
     currentRound=Number(result.next_round||currentRound+1);
     updateScore();
-
     await wait(1600);
 
-    if(busy){
-      await demonstration();
-    }
+    if(busy)await demonstration();
 
   }catch(error){
+    console.error("Choose hand error:",error);
     $("resultBox").className="result wrong";
     $("resultBox").textContent=
       "ثبت پاسخ انجام نشد. اتصال را بررسی کن و دوباره تلاش کن.";
-
-    // اگر سرور پاسخ نداده باشد، اجازه انتخاب مجدد می‌دهیم.
     answered=false;
     setButtons(true);
 
@@ -646,18 +464,11 @@ async function chooseHand(hand){
 }
 
 $("joinButton").addEventListener("click",startGame);
-
 $("platoId").addEventListener("keydown",event=>{
   if(event.key==="Enter")startGame();
 });
-
-$("leftButton").addEventListener("click",()=>{
-  chooseHand("left");
-});
-
-$("rightButton").addEventListener("click",()=>{
-  chooseHand("right");
-});
+$("leftButton").addEventListener("click",()=>chooseHand("left"));
+$("rightButton").addEventListener("click",()=>chooseHand("right"));
 
 })();
 </script>
