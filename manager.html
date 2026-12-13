@@ -494,6 +494,7 @@ async function showManager(){
   await loadSavedQuestions();
 }
 
+
 async function loadNights(){
   const {data,error} = await client
     .from("elora_challenges")
@@ -523,46 +524,45 @@ async function loadNights(){
     addText(card,"h3","شب "+dayNo+" - "+night.title);
     addText(card,"p","وضعیت: "+night.status);
 
-    const duration = document.createElement("input");
-    duration.type = "number";
-    duration.min = "1";
-    duration.max = "1440";
-    duration.value = night.duration_minutes || 30;
-    duration.disabled = !!night.started_at;
-    if(gameOnly) duration.style.display = "none";
+    // فقط شب‌های دارای سؤال، ورودی مدت‌زمان دارند.
+    let duration = null;
+
+    if(!gameOnly){
+      duration = document.createElement("input");
+      duration.type = "number";
+      duration.min = "1";
+      duration.max = "1440";
+      duration.value = night.duration_minutes || 30;
+      duration.disabled = !!night.started_at;
+      card.appendChild(duration);
+    }
 
     const start = document.createElement("button");
-    start.textContent = night.started_at ? "مسابقه قبلاً شروع شده" : "شروع مسابقه";
+    start.textContent = gameOnly ? "شروع بازی" : "شروع مسابقه";
     start.disabled = !!night.started_at;
 
     const end = document.createElement("button");
-    end.textContent = "پایان دادن به مسابقه";
+    end.textContent = gameOnly ? "پایان بازی" : "پایان دادن به مسابقه";
     end.className = "danger-button";
 
     const isLive = night.status === "live" &&
       night.ends_at &&
-      (dayNo === 9 || dayNo === 10 ||
-       new Date(night.ends_at).getTime() > Date.now());
+      (gameOnly || new Date(night.ends_at).getTime() > Date.now());
 
     end.disabled = !isLive;
 
     const result = document.createElement("p");
     result.className = "status-text";
-    result.textContent = night.ends_at
-      ? "پایان: "+new Date(night.ends_at).toLocaleString("fa-IR")
-      : "هنوز شروع نشده است.";
 
-    if(dayNo === 10){
-      addText(card,"p",
-        "بازی گل یا پوچ شامل ۱۰ دور است؛ هر پاسخ صحیح ۲ امتیاز دارد و حداکثر امتیاز ۲۰ است.",
-        "night-game-note"
-      );
-    }else if(dayNo === 9){
-      addText(card,"p","بازی مار و پله بدون محدودیت زمانی اجرا می‌شود.","night-game-note");
+    // برای بازی‌های مستقل، تاریخ پایان یا تایمر نمایش داده نمی‌شود.
+    if(!gameOnly){
+      result.textContent = night.ends_at
+        ? "پایان: "+new Date(night.ends_at).toLocaleString("fa-IR")
+        : "هنوز شروع نشده است.";
     }
 
     start.addEventListener("click",async()=>{
-      const minutes = Number(duration.value);
+      const minutes = gameOnly ? 30 : Number(duration.value);
 
       if(!gameOnly &&
          (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)){
@@ -570,7 +570,9 @@ async function loadNights(){
         return;
       }
 
-      if(!confirm("مسابقه این شب شروع شود؟")) return;
+      if(!confirm(gameOnly
+        ? "بازی این شب شروع شود؟"
+        : "مسابقه این شب شروع شود؟")) return;
 
       start.disabled = true;
 
@@ -595,22 +597,20 @@ async function loadNights(){
           return;
         }
 
-        const hasGap = questions.some((q,index)=>Number(q.step_index) !== index+1);
+        const hasGap = questions.some(
+          (q,index)=>Number(q.step_index) !== index+1
+        );
 
         if(hasGap){
           result.textContent = "شماره سؤال‌ها پیوسته نیست.";
           start.disabled = false;
           return;
         }
-      }else{
-        result.textContent = dayNo === 10
-          ? "در حال آماده‌سازی بازی گل یا پوچ..."
-          : "در حال آماده‌سازی بازی مار و پله...";
       }
 
       const {error:startError} = await client.rpc("elora_start_challenge",{
         p_day:dayNo,
-        p_duration_minutes:gameOnly ? 30 : minutes
+        p_duration_minutes:minutes
       });
 
       if(startError){
@@ -619,12 +619,14 @@ async function loadNights(){
         return;
       }
 
-      alert("مسابقه شروع شد.");
+      alert(gameOnly ? "بازی شروع شد." : "مسابقه شروع شد.");
       await loadNights();
     });
 
     end.addEventListener("click",async()=>{
-      if(!confirm("مسابقه این شب فوراً پایان یابد؟")) return;
+      if(!confirm(gameOnly
+        ? "بازی این شب پایان یابد؟"
+        : "مسابقه این شب فوراً پایان یابد؟")) return;
 
       end.disabled = true;
       result.textContent = "در حال پایان دادن...";
@@ -639,14 +641,18 @@ async function loadNights(){
         return;
       }
 
-      alert("مسابقه پایان یافت.");
+      alert(gameOnly ? "بازی پایان یافت." : "مسابقه پایان یافت.");
       await loadNights();
     });
 
-    card.append(duration,start,end,result);
+    card.append(start,end);
+
+    // پیام وضعیت فقط برای خطاها و عملیات مدیریتی است.
+    card.appendChild(result);
     nights.appendChild(card);
   });
 }
+
 
 function showFields(){
   const type = $("contentType").value;
