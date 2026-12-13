@@ -524,10 +524,15 @@ async function loadNights(){
     end.textContent = "پایان دادن به مسابقه";
     end.className = "danger-button";
 
-    const isLive = night.status === "live" && night.ends_at &&
-      new Date(night.ends_at).getTime() > Date.now();
+    
+const isLive = Number(night.day_no) === 9
+  ? night.status === "live"
+  : night.status === "live" &&
+    night.ends_at &&
+    new Date(night.ends_at).getTime() > Date.now();
 
-    end.disabled = !isLive;
+end.disabled = !isLive;
+
 
     const result = document.createElement("p");
     result.textContent = night.ends_at
