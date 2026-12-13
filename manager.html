@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -58,7 +57,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 <h1>پنل مدیریت ELORA</h1>
 <div id="nights"></div>
 
-<div class="card">
+<div class="card" id="savedQuestionsCard">
   <h2>سؤال‌های ذخیره‌شده این شب</h2>
   <div id="savedQuestions" class="status-text">در حال دریافت سؤال‌ها...</div>
   <button id="refreshQuestions" type="button">تازه‌سازی فهرست سؤال‌ها</button>
@@ -83,6 +82,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="6">شب ۶</option>
   <option value="7">شب ۷</option>
   <option value="8">شب ۸ - حدس نام فیلم</option>
+  <option value="9">شب ۹ - مار و پله</option>
 </select>
 
 <div class="grid">
@@ -186,7 +186,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 <p id="contentMessage" class="status-text"></p>
 </div>
 
-<div class="card">
+<div class="card" id="mediaUploadCard">
 <h2>بارگذاری فایل رسانه‌ای</h2>
 <p class="hint">فایل‌ها در فضای خصوصی elora-media ذخیره می‌شوند.</p>
 <input id="mediaFile" type="file"
@@ -247,6 +247,13 @@ async function loadNextStep(day){
   if(editingStep !== null) return;
 
   const stepInput = $("step");
+
+  if(Number(day) === 9){
+    stepInput.value = 1;
+    stepInput.disabled = true;
+    return true;
+  }
+
   stepInput.disabled = true;
 
   const {data,error} = await client
@@ -298,6 +305,18 @@ function loadQuestionDetails(card,question){
 async function loadSavedQuestions(){
   const day = Number($("day").value);
   const container = $("savedQuestions");
+
+  if(day === 9){
+    $("savedQuestionsCard").style.display = "none";
+    $("editorCard").style.display = "none";
+    $("mediaUploadCard").style.display = "none";
+    container.textContent = "";
+    return;
+  }
+
+  $("savedQuestionsCard").style.display = "block";
+  $("editorCard").style.display = "block";
+  $("mediaUploadCard").style.display = "block";
   container.textContent = "در حال دریافت سؤال‌ها...";
 
   const {data,error} = await client
@@ -500,7 +519,9 @@ async function loadNights(){
 
     const end = document.createElement("button");
     end.textContent = "پایان دادن به مسابقه";
-    end.className = "danger-button";
+    end.className = "dange
+
+r-button";
 
     const isLive = night.status === "live" && night.ends_at &&
       new Date(night.ends_at).getTime() > Date.now();
@@ -523,32 +544,37 @@ async function loadNights(){
       if(!confirm("مسابقه این شب شروع شود؟")) return;
 
       start.disabled = true;
-      result.textContent = "در حال بررسی سؤال‌ها...";
 
-      const {data:questions,error:questionError} = await client
-        .from("elora_content")
-        .select("step_index")
-        .eq("day_no",night.day_no)
-        .order("step_index",{ascending:true});
+      if(Number(night.day_no) === 9){
+        result.textContent = "در حال آماده‌سازی بازی مار و پله...";
+      }else{
+        result.textContent = "در حال بررسی سؤال‌ها...";
 
-      if(questionError){
-        result.textContent = "خطا: "+questionError.message;
-        start.disabled = false;
-        return;
-      }
+        const {data:questions,error:questionError} = await client
+          .from("elora_content")
+          .select("step_index")
+          .eq("day_no",night.day_no)
+          .order("step_index",{ascending:true});
 
-      if(!questions || questions.length === 0){
-        result.textContent = "برای این شب سؤالی ثبت نشده است.";
-        start.disabled = false;
-        return;
-      }
+        if(questionError){
+          result.textContent = "خطا: "+questionError.message;
+          start.disabled = false;
+          return;
+        }
 
-      const hasGap = questions.some((q,index)=>Number(q.step_index) !== index+1);
+        if(!questions || questions.length === 0){
+          result.textContent = "برای این شب سؤالی ثبت نشده است.";
+          start.disabled = false;
+          return;
+        }
 
-      if(hasGap){
-        result.textContent = "شماره سؤال‌ها پیوسته نیست.";
-        start.disabled = false;
-        return;
+        const hasGap = questions.some((q,index)=>Number(q.step_index) !== index+1);
+
+        if(hasGap){
+          result.textContent = "شماره سؤال‌ها پیوسته نیست.";
+          start.disabled = false;
+          return;
+        }
       }
 
       const {error} = await client.rpc("elora_start_challenge",{
@@ -788,7 +814,9 @@ $("saveContent").addEventListener("click",async()=>{
     }
 
     if(!question){
-      $("contentMessage").textContent = "متن سؤال را وارد کن.";
+      $("contentMessage").text
+
+Content = "متن سؤال را وارد کن.";
       return;
     }
 
