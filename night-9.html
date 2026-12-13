@@ -692,21 +692,19 @@ function drawBoardDecorations(){
 
   svg.setAttribute("viewBox","0 0 1000 1000");
 
-  // مارها ابتدا رسم می‌شوند تا نردبان‌ها واضح‌تر باشند
+  // رسم مارها
   Object.entries(snakes).forEach(([from,to],index)=>{
     drawSnake(svg,Number(from),Number(to),index);
-  }));
+  });
 
-  // نردبان‌ها با رنگ طلایی
+  // رسم نردبان‌ها
   Object.entries(ladders).forEach(([from,to],index)=>{
     drawLadder(svg,Number(from),Number(to),index);
-  }));
+  });
 
-  // نشان مرکزی
+  // نشان مرکزی ELORA
   drawCenterBrand(svg);
 }
-
-/* ساخت صفحه ۱۰۰ خانه‌ای */
 function createBoard(){
 
   const board = $("board");
