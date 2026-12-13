@@ -805,8 +805,11 @@ function renderBoard(){
   $("computerPosition").textContent=fa(computer);
 }
 
+
 async function animateToken(type,oldPosition,newPosition,dice){
-  const token=type==="member"?$("memberToken"):$("computerToken");
+  const token=type==="member"
+    ?$("memberToken")
+    :$("computerToken");
 
   oldPosition=Number(oldPosition);
   newPosition=Number(newPosition);
@@ -842,34 +845,54 @@ async function animateToken(type,oldPosition,newPosition,dice){
     await wait(350);
   };
 
+  // حرکت معمولی تاس، خانه به خانه
   const rawLanding=oldPosition+dice<=100
     ?oldPosition+dice
     :oldPosition;
 
   if(rawLanding!==oldPosition){
-    for(let position=oldPosition+1;position<=rawLanding;position++){
+    for(
+      let position=oldPosition+1;
+      position<=rawLanding;
+      position++
+    ){
       await moveOneStep(position);
     }
   }else{
     await moveOneStep(oldPosition);
   }
 
+  // اگر روی نردبان یا مار فرود آمد، مستقیم منتقل شود
   if(newPosition!==rawLanding){
-    await wait(500);
-    const direction=newPosition>rawLanding?1:-1;
+    await wait(450);
 
-    for(
-      let position=rawLanding+direction;
-      direction>0?position<=newPosition:position>=newPosition;
-      position+=direction
-    ){
-      await moveOneStep(position);
+    document.querySelectorAll(".cell.current-step")
+      .forEach(cell=>cell.classList.remove("current-step"));
+
+    // انتقال مستقیم به مقصد نردبان یا دم مار
+    placeToken(token,newPosition);
+
+    const destination=document.querySelector(
+      '.cell[data-number="'+newPosition+'"]'
+    );
+
+    if(destination){
+      destination.classList.add("current-step");
     }
+
+    token.classList.remove("moving");
+    void token.offsetWidth;
+    token.classList.add("moving");
+
+    updatePosition(newPosition);
+
+    await wait(500);
   }
 
   placeToken(token,newPosition);
   updatePosition(newPosition);
 }
+
 
 async function rollDiceAnimation(finalNumber,playerName){
   const dice=$("dice");
