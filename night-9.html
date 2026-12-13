@@ -6,24 +6,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ELORA | شب نهم - مار و پله</title>
 <link rel="stylesheet" href="styles.css">
+
 <style>
 .game-box{
-  max-width:900px;margin:30px auto;padding:20px;
+  max-width:950px;margin:25px auto;padding:16px;
   background:#151e39;border:1px solid #b99a50;border-radius:18px;
 }
 .panel{
   background:#0b1229;border:1px solid #655532;
-  border-radius:14px;padding:18px;margin:15px 0;
+  border-radius:14px;padding:16px;margin:14px 0;
 }
 .center{text-align:center}
 .hidden{display:none!important}
-.status{white-space:pre-wrap;line-height:1.9}
+.status{line-height:1.9}
 .primary{
   width:100%;padding:14px;border:0;border-radius:10px;
   background:#d9b866;color:#10172b;font:inherit;
-  font-weight:bold;cursor:pointer;
+  font-weight:bold;cursor:pointer;transition:.2s;
 }
-.primary:disabled{opacity:.5;cursor:not-allowed}
+.primary:disabled{opacity:.45;cursor:not-allowed}
 input{
   width:100%;padding:13px;margin:8px 0;
   background:#080d20;color:white;border:1px solid #655532;
@@ -31,7 +32,8 @@ input{
 }
 .board-wrap{overflow-x:auto;padding:5px}
 .board{
-  display:grid;grid-template-columns:repeat(10,minmax(34px,1fr));
+  display:grid;
+  grid-template-columns:repeat(10,minmax(34px,1fr));
   gap:3px;min-width:340px;direction:ltr;
 }
 .cell{
@@ -53,26 +55,49 @@ input{
 .tokens{
   position:absolute;inset:auto 2px 3px 2px;
   display:flex;justify-content:center;gap:3px;
+  pointer-events:none;
 }
 .token{
-  width:clamp(13px,3vw,22px);height:clamp(13px,3vw,22px);
-  border-radius:50%;display:inline-flex;align-items:center;
-  justify-content:center;font-size:10px;font-weight:bold;
-  border:1px solid white;color:#10172b;
+  width:clamp(14px,3vw,23px);
+  height:clamp(14px,3vw,23px);
+  border-radius:50%;display:inline-flex;
+  align-items:center;justify-content:center;
+  font-size:10px;font-weight:bold;
+  border:2px solid white;color:#10172b;
+  box-shadow:0 2px 5px #0009;
+  transition:transform .15s;
 }
 .member-token{background:#e8c66c}
 .computer-token{background:#8fc9ef}
+.token.moving{animation:token-bounce .3s ease-in-out}
+@keyframes token-bounce{
+  0%{transform:scale(.85)}
+  50%{transform:scale(1.25)}
+  100%{transform:scale(1)}
+}
 .legend{
-  display:flex;justify-content:center;gap:18px;flex-wrap:wrap;
-  margin:12px 0;font-size:14px;
+  display:flex;justify-content:center;gap:18px;
+  flex-wrap:wrap;margin:12px 0;font-size:14px;
 }
 .legend span{display:flex;align-items:center;gap:6px}
 .dot{width:13px;height:13px;border-radius:50%;display:inline-block}
 .dice{
-  width:90px;height:90px;margin:12px auto;
+  width:100px;height:100px;margin:15px auto;
   display:flex;align-items:center;justify-content:center;
-  border-radius:18px;background:#f4ead1;color:#17213a;
-  font-size:48px;font-weight:bold;border:3px solid #d9b866;
+  border-radius:20px;background:#f4ead1;color:#17213a;
+  font-size:54px;font-weight:bold;
+  border:3px solid #d9b866;
+  box-shadow:0 5px 15px #0005;
+}
+.dice.rolling{
+  animation:dice-spin .22s linear infinite;
+}
+@keyframes dice-spin{
+  0%{transform:rotate(0deg) scale(1)}
+  25%{transform:rotate(12deg) scale(1.08)}
+  50%{transform:rotate(0deg) scale(.94)}
+  75%{transform:rotate(-12deg) scale(1.08)}
+  100%{transform:rotate(0deg) scale(1)}
 }
 .positions{
   display:grid;grid-template-columns:1fr 1fr;gap:10px;
@@ -81,26 +106,31 @@ input{
   background:#202d4d;border:1px solid #655532;
   border-radius:10px;padding:12px;text-align:center;
 }
-.position-number{font-size:30px;color:#e9d8a6;font-weight:bold}
-.log{
-  max-height:190px;overflow:auto;line-height:1.9;
-  font-size:14px;padding:8px;
+.position-number{
+  font-size:30px;color:#e9d8a6;font-weight:bold;
 }
+.turn-indicator{
+  color:#e9d8a6;font-size:17px;font-weight:bold;
+  min-height:32px;
+}
+#moveMessage{min-height:48px}
 @media(max-width:500px){
-  .game-box{margin:12px 5px;padding:12px}
-  .panel{padding:12px}
+  .game-box{margin:10px 4px;padding:10px}
+  .panel{padding:10px}
 }
 </style>
 </head>
-<body>
 
+<body>
 <header class="topbar">
   <a class="brand" href="index.html">☾ ELORA</a>
 </header>
 
 <main class="game-box">
   <h1 class="center">شب نهم | مار و پله</h1>
-  <p class="center">با کامپیوتر رقابت کن؛ هرکس زودتر به خانه ۱۰۰ برسد برنده است.</p>
+  <p class="center">
+    با کامپیوتر رقابت کن؛ هرکس زودتر به خانه ۱۰۰ برسد برنده است.
+  </p>
 
   <section id="joinPanel" class="panel">
     <h2>ورود به مسابقه</h2>
@@ -111,14 +141,16 @@ input{
   </section>
 
   <section id="gamePanel" class="hidden">
+
     <div class="panel center">
       <h2>صفحه بازی</h2>
-      <p>برای حرکت، دکمه تاس را بزن. حرکت کامپیوتر خودکار انجام می‌شود.</p>
+
       <div class="positions">
         <div class="position-card">
           <div>مهره تو</div>
           <div id="memberPosition" class="position-number">۱</div>
         </div>
+
         <div class="position-card">
           <div>مهره کامپیوتر</div>
           <div id="computerPosition" class="position-number">۱</div>
@@ -133,22 +165,26 @@ input{
         <span>🪜 نردبان</span>
         <span>🐍 مار</span>
       </div>
+
       <div class="board-wrap">
         <div id="board" class="board"></div>
       </div>
     </div>
 
     <div class="panel center">
-      <h3 id="turnTitle">نوبت توست</h3>
+      <div id="turnTitle" class="turn-indicator">نوبت توست</div>
+
       <div id="dice" class="dice">🎲</div>
-      <p id="moveMessage" class="status">برای شروع حرکت، تاس را بزن.</p>
-      <button id="rollButton" class="primary">انداختن تاس</button>
+
+      <p id="moveMessage" class="status">
+        برای شروع حرکت، تاس را بزن.
+      </p>
+
+      <button id="rollButton" class="primary">
+        🎲 انداختن تاس
+      </button>
     </div>
 
-    <div class="panel">
-      <h3>گزارش حرکت‌ها</h3>
-      <div id="moveLog" class="log">بازی شروع شد.</div>
-    </div>
   </section>
 
   <section id="finishPanel" class="panel center hidden">
@@ -198,14 +234,28 @@ const snakes = {
 
 const fa = value => Number(value).toLocaleString("fa-IR");
 
-function show(id){ $(id).classList.remove("hidden"); }
-function hide(id){ $(id).classList.add("hidden"); }
+const diceFaces = {
+  1:"⚀",
+  2:"⚁",
+  3:"⚂",
+  4:"⚃",
+  5:"⚄",
+  6:"⚅"
+};
+
+function show(id){
+  $(id).classList.remove("hidden");
+}
+
+function hide(id){
+  $(id).classList.add("hidden");
+}
 
 function resultObject(data){
   return Array.isArray(data) ? data[0] : data;
 }
 
-function readValue(obj, names, fallback){
+function readValue(obj,names,fallback){
   for(const name of names){
     if(obj && obj[name] !== undefined && obj[name] !== null){
       return obj[name];
@@ -214,12 +264,18 @@ function readValue(obj, names, fallback){
   return fallback;
 }
 
+function wait(ms){
+  return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+/* ساخت صفحه ۱۰۰ خانه‌ای */
 function createBoard(){
   const board = $("board");
   board.replaceChildren();
 
   for(let row=0;row<10;row++){
     for(let col=0;col<10;col++){
+
       const number = row%2===0
         ? 100-row*10-col
         : 81-row*10+col;
@@ -230,10 +286,14 @@ function createBoard(){
 
       if(number===1) cell.classList.add("start");
       if(number===100) cell.classList.add("finish");
+
       if(ladders[number]) cell.classList.add("ladder-start");
-      if(Object.values(ladders).includes(number)) cell.classList.add("ladder-end");
+      if(Object.values(ladders).includes(number))
+        cell.classList.add("ladder-end");
+
       if(snakes[number]) cell.classList.add("snake-start");
-      if(Object.values(snakes).includes(number)) cell.classList.add("snake-end");
+      if(Object.values(snakes).includes(number))
+        cell.classList.add("snake-end");
 
       const label = document.createElement("span");
       label.textContent = fa(number);
@@ -252,71 +312,178 @@ function createBoard(){
       board.appendChild(cell);
     }
   }
+
+  createTokens();
+}
+
+/* مهره‌ها فقط یک بار ساخته می‌شوند */
+function createTokens(){
+
+  const member = document.createElement("span");
+  member.id = "memberToken";
+  member.className = "token member-token";
+  member.textContent = "ش";
+
+  const computer = document.createElement("span");
+  computer.id = "computerToken";
+  computer.className = "token computer-token";
+  computer.textContent = "ک";
+
+  placeToken(member,1);
+  placeToken(computer,1);
+}
+
+function placeToken(token,position){
+  const cell = document.querySelector(
+    '.cell[data-number="'+position+'"]'
+  );
+
+  if(!cell) return;
+
+  let tokens = cell.querySelector(".tokens");
+
+  if(!tokens){
+    tokens = document.createElement("div");
+    tokens.className = "tokens";
+    cell.appendChild(tokens);
+  }
+
+  tokens.appendChild(token);
 }
 
 function renderBoard(){
-  document.querySelectorAll(".tokens").forEach(el=>el.remove());
+  if(!gameState) return;
 
   const member = Number(gameState.member_position || 1);
   const computer = Number(gameState.computer_position || 1);
 
-  for(const [position,type,label] of [
-    [member,"member-token","ش"],
-    [computer,"computer-token","ک"]
-  ]){
-    const cell = document.querySelector(
-      '.cell[data-number="'+position+'"]'
-    );
+  const memberToken = $("memberToken");
+  const computerToken = $("computerToken");
 
-    if(!cell) continue;
-
-    let tokens = cell.querySelector(".tokens");
-
-    if(!tokens){
-      tokens = document.createElement("div");
-      tokens.className = "tokens";
-      cell.appendChild(tokens);
-    }
-
-    const token = document.createElement("span");
-    token.className = "token "+type;
-    token.textContent = label;
-    tokens.appendChild(token);
-  }
+  if(memberToken) placeToken(memberToken,member);
+  if(computerToken) placeToken(computerToken,computer);
 
   $("memberPosition").textContent = fa(member);
   $("computerPosition").textContent = fa(computer);
 }
 
-function addLog(message){
-  const log = $("moveLog");
-  const line = document.createElement("div");
-  line.textContent = message;
-  log.prepend(line);
+/* حرکت واقعی مهره روی صفحه */
+async function animateToken(type,oldPosition,newPosition,dice){
+
+  const token = type==="member"
+    ? $("memberToken")
+    : $("computerToken");
+
+  const isMember = type==="member";
+
+  oldPosition = Number(oldPosition);
+  newPosition = Number(newPosition);
+  dice = Number(dice);
+
+  if(!token || !Number.isInteger(dice) || dice<1 || dice>6){
+    return;
+  }
+
+  /*
+    ابتدا حرکت عادی تاس را نمایش می‌دهیم.
+    اگر عدد تاس از ۱۰۰ عبور کند، مهره سر جایش می‌ماند.
+  */
+  const rawLanding = oldPosition+dice <= 100
+    ? oldPosition+dice
+    : oldPosition;
+
+  if(rawLanding !== oldPosition){
+
+    const direction = rawLanding > oldPosition ? 1 : -1;
+
+    for(
+      let position=oldPosition+direction;
+      direction>0 ? position<=rawLanding : position>=rawLanding;
+      position+=direction
+    ){
+      placeToken(token,position);
+
+      token.classList.remove("moving");
+      void token.offsetWidth;
+      token.classList.add("moving");
+
+      if(isMember){
+        $("memberPosition").textContent = fa(position);
+      }else{
+        $("computerPosition").textContent = fa(position);
+      }
+
+      await wait(190);
+    }
+  }
+
+  /*
+    اگر روی سر مار یا ابتدای نردبان فرود آمده باشد،
+    حرکت دوم نمایش داده می‌شود.
+  */
+  if(newPosition !== rawLanding){
+
+    await wait(250);
+
+    const direction = newPosition > rawLanding ? 1 : -1;
+
+    for(
+      let position=rawLanding+direction;
+      direction>0 ? position<=newPosition : position>=newPosition;
+      position+=direction
+    ){
+      placeToken(token,position);
+
+      token.classList.remove("moving");
+      void token.offsetWidth;
+      token.classList.add("moving");
+
+      if(isMember){
+        $("memberPosition").textContent = fa(position);
+      }else{
+        $("computerPosition").textContent = fa(position);
+      }
+
+      await wait(100);
+    }
+  }
+
+  placeToken(token,newPosition);
+
+  if(isMember){
+    $("memberPosition").textContent = fa(newPosition);
+  }else{
+    $("computerPosition").textContent = fa(newPosition);
+  }
 }
 
-function updateState(data){
-  const obj = resultObject(data) || {};
+/* انیمیشن سه ثانیه‌ای تاس */
+async function rollDiceAnimation(finalNumber,playerName){
 
-  gameState = {
-    ...gameState,
-    ...obj,
-    member_position:Number(readValue(
-      obj,["member_position","memberPosition"],gameState?.member_position ?? 1
-    )),
-    computer_position:Number(readValue(
-      obj,["computer_position","computerPosition"],gameState?.computer_position ?? 1
-    )),
-    status:readValue(obj,["status"],gameState?.status || "playing"),
-    member_points:Number(readValue(
-      obj,["member_points","memberPoints"],gameState?.member_points ?? 0
-    ))
-  };
+  const dice = $("dice");
 
-  renderBoard();
+  $("turnTitle").textContent = "نوبت "+playerName;
+  dice.classList.add("rolling");
+  dice.textContent = "🎲";
+
+  const start = Date.now();
+
+  while(Date.now()-start < 3000){
+    const randomNumber = Math.floor(Math.random()*6)+1;
+    dice.textContent = diceFaces[randomNumber];
+    await wait(100);
+  }
+
+  dice.classList.remove("rolling");
+
+  dice.textContent = diceFaces[finalNumber];
+
+  await wait(450);
 }
 
+/* ورود به بازی */
 async function startGame(){
+
   const platoId = $("platoId").value.trim();
 
   if(!platoId){
@@ -328,9 +495,13 @@ async function startGame(){
   $("joinMessage").textContent = "در حال ورود به مسابقه...";
 
   try{
+
     const {data,error} = await supabase.rpc(
       "elora_start_attempt",
-      {p_plato_id:platoId,p_day:9}
+      {
+        p_plato_id:platoId,
+        p_day:9
+      }
     );
 
     if(error) throw error;
@@ -361,7 +532,20 @@ async function startGame(){
       member_points:0
     };
 
-    updateState(gameData);
+    const obj = resultObject(gameData) || {};
+
+    gameState.member_position = Number(
+      readValue(obj,["member_position"],1)
+    );
+
+    gameState.computer_position = Number(
+      readValue(obj,["computer_position"],1)
+    );
+
+    gameState.status = readValue(obj,["status"],"playing");
+
+    createBoard();
+    renderBoard();
 
     hide("joinPanel");
 
@@ -371,56 +555,42 @@ async function startGame(){
     }
 
     show("gamePanel");
-    createBoard();
-    renderBoard();
 
-    $("moveLog").replaceChildren();
-    addLog("بازی شروع شد. هر دو مهره در خانه اول هستند.");
+    $("dice").textContent = "🎲";
+    $("turnTitle").textContent = "نوبت توست";
+    $("moveMessage").textContent = "برای انداختن تاس آماده‌ای؟";
+    $("rollButton").disabled = false;
 
   }catch(error){
+
     $("joinMessage").textContent =
       "ورود ناموفق بود: "+error.message;
+
     $("joinButton").disabled = false;
   }
 }
 
-function describeMove(player,oldPosition,newPosition,dice){
-  let message = player+" تاس "+fa(dice)+" آورد و از خانه "+
-    fa(oldPosition)+" به خانه "+fa(newPosition)+" رفت.";
-
-  const landing = newPosition;
-
-  if(player==="تو" && ladders[landing]){
-    message += " 🪜 از نردبان بالا رفت!";
-  }else if(player==="تو" && Object.values(ladders).includes(landing)){
-    message += " به انتهای یک نردبان رسید.";
-  }else if(player==="تو" && snakes[landing]){
-    message += " 🐍 مار او را پایین آورد!";
-  }
-
-  if(player==="کامپیوتر" && ladders[landing]){
-    message += " 🪜 کامپیوتر از نردبان بالا رفت!";
-  }else if(player==="کامپیوتر" && snakes[landing]){
-    message += " 🐍 کامپیوتر توسط مار پایین آمد!";
-  }
-
-  return message;
-}
-
+/* اجرای یک دور بازی */
 async function rollDice(){
-  if(busy || !attemptId || !accessToken) return;
 
+  if(busy || !attemptId || !accessToken) return;
   if(gameState?.status !== "playing") return;
 
   busy = true;
   $("rollButton").disabled = true;
-  $("turnTitle").textContent = "در حال انجام حرکت‌ها...";
-  $("moveMessage").textContent = "تاس‌ها در حال انداخته‌شدن هستند...";
 
   try{
-    const oldMember = gameState.member_position;
-    const oldComputer = gameState.computer_position;
 
+    const oldMember = Number(gameState.member_position);
+    const oldComputer = Number(gameState.computer_position);
+
+    $("turnTitle").textContent = "نوبت تو";
+    $("moveMessage").textContent = "تاس تو در حال چرخیدن است...";
+
+    /*
+      سرور هر دو تاس و نتیجه نهایی دور را تولید می‌کند.
+      انیمیشن‌ها به ترتیب نمایش داده می‌شوند.
+    */
     const {data,error} = await supabase.rpc(
       "elora_snake_play_round",
       {
@@ -436,54 +606,108 @@ async function rollDice(){
     if(!result) throw new Error("پاسخ بازی معتبر نیست.");
 
     const memberDice = Number(readValue(
-      result,["member_dice","member_roll","member_dice_value"],0
+      result,
+      ["member_dice","member_roll","member_dice_value"],
+      0
     ));
 
-    const computerDice = Number(readValue(
-      result,["computer_dice","computer_roll","computer_dice_value"],0
-    ));
+    const computerDiceValue = readValue(
+      result,
+      ["computer_dice","computer_roll","computer_dice_value"],
+      null
+    );
 
-    if(memberDice>=1 && memberDice<=6){
-      $("dice").textContent = fa(memberDice);
-    }
+    const computerDice = computerDiceValue===null
+      ? null
+      : Number(computerDiceValue);
 
     const newMember = Number(readValue(
-      result,["member_position","memberPosition"],oldMember
+      result,
+      ["member_position","memberPosition"],
+      oldMember
     ));
 
     const newComputer = Number(readValue(
-      result,["computer_position","computerPosition"],oldComputer
+      result,
+      ["computer_position","computerPosition"],
+      oldComputer
     ));
 
-    updateState(result);
-
-    if(memberDice>=1 && memberDice<=6){
-      addLog(describeMove("تو",oldMember,newMember,memberDice));
+    if(memberDice<1 || memberDice>6){
+      throw new Error("عدد تاس بازیکن معتبر نیست.");
     }
 
-    if(result.status !== "member_won" &&
-       computerDice>=1 && computerDice<=6){
-      await new Promise(resolve=>setTimeout(resolve,700));
-      $("dice").textContent = fa(computerDice);
-      addLog(describeMove("کامپیوتر",oldComputer,newComputer,computerDice));
-    }
+    /* اول تاس بازیکن */
+    await rollDiceAnimation(memberDice,"تو");
 
     $("moveMessage").textContent =
-      "موقعیت تو: "+fa(newMember)+" | موقعیت کامپیوتر: "+fa(newComputer);
+      "تو "+fa(memberDice)+" آوردی. مهره‌ات در حال حرکت است...";
 
-    if(gameState.status !== "playing"){
+    await animateToken(
+      "member",
+      oldMember,
+      newMember,
+      memberDice
+    );
+
+    gameState.member_position = newMember;
+    gameState.computer_position = newComputer;
+    gameState.status = result.status;
+    gameState.member_points = Number(result.points || 0);
+
+    if(result.status === "member_won"){
+      renderBoard();
       showFinish(gameState);
       return;
     }
 
+    /* سپس نوبت کامپیوتر */
+    if(computerDice!==null &&
+       computerDice>=1 && computerDice<=6){
+
+      $("moveMessage").textContent =
+        "نوبت کامپیوتر است...";
+
+      await wait(500);
+
+      await rollDiceAnimation(computerDice,"کامپیوتر");
+
+      $("moveMessage").textContent =
+        "مهره کامپیوتر در حال حرکت است...";
+
+      await animateToken(
+        "computer",
+        oldComputer,
+        newComputer,
+        computerDice
+      );
+    }
+
+    gameState.member_position = newMember;
+    gameState.computer_position = newComputer;
+    gameState.status = result.status;
+    gameState.member_points = Number(result.points || 0);
+
+    renderBoard();
+
+    if(gameState.status === "computer_won"){
+      showFinish(gameState);
+      return;
+    }
+
+    $("dice").textContent = "🎲";
     $("turnTitle").textContent = "نوبت توست";
-    $("moveMessage").textContent = "حرکت بعدی آماده است. تاس را بزن.";
+    $("moveMessage").textContent =
+      "نوبت بعدی توست. تاس را بینداز.";
 
   }catch(error){
+
     $("moveMessage").textContent =
-      "حرکت ثبت نشد: "+error.message+
-      "\nاگر مدیر شب را به پایان رسانده باشد، بازی دیگر قابل ادامه نیست.";
+      "حرکت انجام نشد: "+error.message+
+      " اگر درخواست به سرور رسیده ولی پاسخ دریافت نشده، صفحه را پشت‌سرهم دوباره امتحان نکن.";
+
   }finally{
+
     busy = false;
 
     if(gameState?.status === "playing"){
@@ -492,28 +716,43 @@ async function rollDice(){
   }
 }
 
+/* پایان بازی */
 function showFinish(state){
+
   hide("gamePanel");
   hide("joinPanel");
   show("finishPanel");
 
   if(state.status === "member_won"){
+
     $("finishTitle").textContent = "تو برنده شدی!";
     $("finishIcon").textContent = "🏆";
+
     $("finishText").textContent =
       "تبریک! زودتر از کامپیوتر به خانه ۱۰۰ رسیدی.";
-    $("finishPoints").textContent = "۲ امتیاز برای تو ثبت شد.";
+
+    $("finishPoints").textContent =
+      "۵ امتیاز برای تو ثبت شد.";
+
   }else if(state.status === "computer_won"){
+
     $("finishTitle").textContent = "کامپیوتر برنده شد";
     $("finishIcon").textContent = "🤖";
+
     $("finishText").textContent =
       "کامپیوتر زودتر به خانه ۱۰۰ رسید.";
-    $("finishPoints").textContent = "امتیاز این بازی: ۰";
+
+    $("finishPoints").textContent =
+      "امتیاز این بازی: ۰";
+
   }else{
+
     $("finishTitle").textContent = "بازی بسته شده است";
     $("finishIcon").textContent = "🔒";
+
     $("finishText").textContent =
       "مدیر مسابقه شب نهم را به پایان رسانده است.";
+
     $("finishPoints").textContent = "";
   }
 }
@@ -524,8 +763,6 @@ $("rollButton").addEventListener("click",rollDice);
 $("platoId").addEventListener("keydown",event=>{
   if(event.key==="Enter") startGame();
 });
-
-createBoard();
 
 })();
 </script>
