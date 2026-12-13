@@ -277,6 +277,8 @@ async function showFinish(score){
     if(error)throw error;
 
     const rows=Array.isArray(data)?data:[];
+    console.log("OVERALL DATA:",data);
+console.log("PLAYER ID:",playerDisplayId);
     if(!rows.length){
       $("overallRank").textContent="هنوز رتبه‌ای برای نمایش وجود ندارد.";
       $("overallLeaderboard").textContent="جدول رتبه‌بندی خالی است.";
