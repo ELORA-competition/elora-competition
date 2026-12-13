@@ -1,0 +1,876 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELORA | شب هشتم</title>
+<link rel="stylesheet" href="styles.css">
+
+<style>
+.game-box{
+  max-width:760px;margin:35px auto;padding:24px;
+  background:#151e39;border:1px solid #b99a50;border-radius:18px;
+}
+.panel{
+  background:#0b1229;border:1px solid #655532;
+  border-radius:14px;padding:20px;margin:15px 0;
+}
+.center{text-align:center}
+.big-number{
+  font-size:76px;font-weight:bold;color:#e9d8a6;
+  margin:20px 0;
+}
+.timer{
+  font-size:28px;color:#e9d8a6;font-weight:bold;
+}
+.option{
+  display:block;width:100%;padding:15px;margin:10px 0;
+  background:#202d4d;color:white;border:1px solid #a88b4a;
+  border-radius:10px;font:inherit;cursor:pointer;text-align:right;
+}
+.option:hover:not(:disabled){background:#35466d}
+.option:disabled{opacity:.6;cursor:not-allowed}
+.primary{
+  width:100%;padding:14px;border:0;border-radius:10px;
+  background:#d9b866;color:#10172b;font:inherit;
+  font-weight:bold;cursor:pointer;
+}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+input{
+  width:100%;padding:13px;margin:8px 0;
+  background:#080d20;color:white;border:1px solid #655532;
+  border-radius:8px;box-sizing:border-box;font:inherit;
+}
+.status{white-space:pre-wrap;line-height:1.9}
+.hidden{display:none!important}
+#questionText{font-size:20px;line-height:1.9}
+#movieVideo{
+  width:100%;max-height:430px;
+  background:#000;border-radius:12px;
+  display:block;object-fit:contain;
+}
+#movieProgress{
+  width:100%;height:8px;background:#283452;
+  border-radius:8px;overflow:hidden;margin-top:18px;
+}
+#movieProgressFill{
+  width:0;height:100%;background:#d9b866;
+}
+.leaderboard-row{
+  display:flex;justify-content:space-between;
+  padding:12px;border-bottom:1px solid #655532;
+}
+.leaderboard-section{margin-top:22px}
+</style>
+</head>
+
+<body>
+<header class="topbar">
+  <a class="brand" href="index.html">☾ ELORA</a>
+</header>
+
+<main class="game-box">
+  <h1 class="center">شب هشتم | حدس نام فیلم</h1>
+
+  <section id="joinPanel" class="panel">
+    <h2>ورود به مسابقه</h2>
+    <p>شناسه پلیر خود را وارد کن.</p>
+    <input id="platoId" placeholder="شناسه پلیر" autocomplete="off">
+    <button id="joinButton" class="primary">ورود به مسابقه</button>
+    <p id="joinMessage" class="status"></p>
+  </section>
+
+  <section id="gamePanel" class="hidden">
+    <div class="panel center">
+      <div id="stepLabel">سؤال ۱</div>
+      <div class="timer" id="timer">--</div>
+    </div>
+
+    <div id="countdownPanel" class="panel center hidden">
+      <p>برای تماشای ویدئو آماده باش...</p>
+      <div class="big-number" id="countdownNumber">3</div>
+    </div>
+
+    <div id="videoPanel" class="panel center hidden">
+      <h2>به ویدئو توجه کن</h2>
+      <video
+        id="movieVideo"
+        playsinline
+        preload="auto"
+        controlslist="nodownload noplaybackrate"
+        disablepictureinpicture
+      ></video>
+
+      <p id="videoStatus" class="status">در حال آماده‌سازی ویدئو...</p>
+
+      <div id="movieProgress">
+        <div id="movieProgressFill"></div>
+      </div>
+
+      <button id="retryVideoButton" class="primary hidden">
+        تلاش دوباره برای پخش ویدئو
+      </button>
+    </div>
+
+    <div id="answerPanel" class="panel hidden">
+      <h2>نام این فیلم چیست؟</h2>
+      <p id="questionText"></p>
+      <div id="options"></div>
+      <p id="answerStatus" class="status"></p>
+    </div>
+
+    <div id="resultPanel" class="panel center hidden">
+      <h2 id="resultTitle"></h2>
+      <p id="resultText"></p>
+      <button id="nextButton" class="primary">ادامه</button>
+    </div>
+  </section>
+
+  <section id="finishPanel" class="panel center hidden">
+    <h2>مسابقه به پایان رسید</h2>
+    <div class="big-number" id="finalScore">۰</div>
+    <p>امتیاز نهایی تو</p>
+    <button id="leaderboardButton" class="primary">
+      مشاهده جدول رتبه‌بندی
+    </button>
+    <div id="leaderboard" class="status"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+(async function(){
+
+const $ = id => document.getElementById(id);
+
+const config = window.ELORA_CONFIG;
+
+if(!config || !config.SUPABASE_URL ||
+   !config.SUPABASE_PUBLISHABLE_KEY){
+  $("joinMessage").textContent = "تنظیمات اتصال کامل نیست.";
+  $("joinButton").disabled = true;
+  return;
+}
+
+const supabase = window.supabase.createClient(
+  config.SUPABASE_URL,
+  config.SUPABASE_PUBLISHABLE_KEY
+);
+
+let attemptId = null;
+let accessToken = null;
+let currentStep = 1;
+let questionCount = 0;
+let currentQuestion = null;
+
+let selectedAnswer = false;
+let active = false;
+let phase = "idle";
+
+let timerInterval = null;
+let playbackInterval = null;
+
+let answerDeadlinePerf = null;
+let playbackStartedPerf = null;
+let playSeconds = 0;
+
+let signedVideoUrl = null;
+let videoRequestId = 0;
+let answerStarting = false;
+
+const video = $("movieVideo");
+
+function show(id){
+  $(id).classList.remove("hidden");
+}
+
+function hide(id){
+  $(id).classList.add("hidden");
+}
+
+function setMessage(id,text){
+  $(id).textContent = text;
+}
+
+function wait(ms){
+  return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+function stopTimers(){
+  if(timerInterval) clearInterval(timerInterval);
+  if(playbackInterval) clearInterval(playbackInterval);
+
+  timerInterval = null;
+  playbackInterval = null;
+}
+
+function stopVideo(){
+  video.pause();
+  video.removeAttribute("src");
+  video.load();
+  signedVideoUrl = null;
+}
+
+function cleanup(){
+  stopTimers();
+  stopVideo();
+
+  active = false;
+  phase = "idle";
+  answerDeadlinePerf = null;
+  playbackStartedPerf = null;
+  answerStarting = false;
+
+  videoRequestId++;
+}
+
+function showOnlyPhase(phaseName){
+  hide("countdownPanel");
+  hide("videoPanel");
+  hide("answerPanel");
+  hide("resultPanel");
+
+  if(phaseName === "countdown") show("countdownPanel");
+  if(phaseName === "video") show("videoPanel");
+  if(phaseName === "answer") show("answerPanel");
+  if(phaseName === "result") show("resultPanel");
+}
+
+async function startAttempt(){
+  const platoId = $("platoId").value.trim();
+
+  if(!platoId){
+    setMessage("joinMessage","شناسه پلیر را وارد کن.");
+    return;
+  }
+
+  $("joinButton").disabled = true;
+  setMessage("joinMessage","در حال ورود به مسابقه...");
+
+  const {data,error} = await supabase.rpc(
+    "elora_start_attempt",
+    {
+      p_plato_id:platoId,
+      p_day:8
+    }
+  );
+
+  if(error){
+    setMessage("joinMessage",error.message);
+    $("joinButton").disabled = false;
+    return;
+  }
+
+  const result = Array.isArray(data) ? data[0] : data;
+
+  attemptId = result.attempt_id;
+  accessToken = result.access_token;
+  currentStep = Number(result.current_step || 1);
+
+  const countResult = await supabase.rpc(
+    "elora_get_question_count",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(countResult.error){
+    setMessage("joinMessage",countResult.error.message);
+    $("joinButton").disabled = false;
+    return;
+  }
+
+  questionCount = Number(countResult.data);
+
+  if(!Number.isInteger(questionCount) || questionCount < 1){
+    setMessage("joinMessage","برای شب هشتم سؤالی ثبت نشده است.");
+    $("joinButton").disabled = false;
+    return;
+  }
+
+  hide("joinPanel");
+  show("gamePanel");
+
+  active = true;
+  await loadQuestion();
+}
+
+async function loadQuestion(){
+  if(!active) return;
+
+  cleanup();
+  active = true;
+
+  if(currentStep > questionCount){
+    await finishAttempt();
+    return;
+  }
+
+  selectedAnswer = false;
+  currentQuestion = null;
+  answerDeadlinePerf = null;
+  signedVideoUrl = null;
+
+  $("stepLabel").textContent =
+    "سؤال "+currentStep+" از "+questionCount;
+
+  $("timer").textContent = "--";
+
+  $("movieProgressFill").style.width = "0%";
+  hide("retryVideoButton");
+
+  showOnlyPhase("countdown");
+
+  const {data,error} = await supabase.rpc(
+    "elora_get_current_question",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step:currentStep
+    }
+  );
+
+  if(!active) return;
+
+  if(error){
+    setMessage("joinMessage","خطا در دریافت سؤال: "+error.message);
+    await finishAttempt();
+    return;
+  }
+
+  currentQuestion = data;
+
+  if(
+    currentQuestion.content_type !== "movie_guess" ||
+    !currentQuestion.content ||
+    !Array.isArray(currentQuestion.content.options) ||
+    currentQuestion.content.options.length !== 4
+  ){
+    setMessage("joinMessage","ساختار سؤال شب هشتم معتبر نیست.");
+    await finishAttempt();
+    return;
+  }
+
+  const countdown = [3,2,1];
+
+  for(const number of countdown){
+    if(!active) return;
+
+    $("countdownNumber").textContent = String(number);
+    await wait(1000);
+  }
+
+  if(!active) return;
+
+  await playMovie();
+}
+
+async function playMovie(){
+  if(!active || !currentQuestion) return;
+
+  phase = "video";
+  showOnlyPhase("video");
+
+  setMessage("videoStatus","در حال دریافت ویدئو...");
+  hide("retryVideoButton");
+
+  const requestId = ++videoRequestId;
+
+  const {data,error} = await supabase.functions.invoke(
+    "elora-movie-url",
+    {
+      body:{
+        attempt_id:attemptId,
+        access_token:accessToken,
+        step:currentStep
+      }
+    }
+  );
+
+  if(!active || requestId !== videoRequestId) return;
+
+  if(error || !data?.signedUrl){
+    setMessage(
+      "videoStatus",
+      "دریافت ویدئو ناموفق بود. می‌توانی دوباره تلاش کنی."
+    );
+    show("retryVideoButton");
+    return;
+  }
+
+  const seconds = Number(data.playSeconds);
+
+  if(
+    !Number.isInteger(seconds) ||
+    seconds < 1 ||
+    seconds > 300
+  ){
+    setMessage("videoStatus","مدت پخش ویدئو معتبر نیست.");
+    return;
+  }
+
+  playSeconds = seconds;
+  signedVideoUrl = data.signedUrl;
+
+  video.pause();
+  video.src = signedVideoUrl;
+  video.load();
+
+  setMessage("videoStatus","در حال بارگذاری ویدئو...");
+
+  try{
+    await new Promise((resolve,reject)=>{
+      if(video.readyState >= 3){
+        resolve();
+        return;
+      }
+
+      const onReady = ()=>{
+        cleanupListeners();
+        resolve();
+      };
+
+      const onError = ()=>{
+        cleanupListeners();
+        reject(new Error("Video loading failed"));
+      };
+
+      const cleanupListeners = ()=>{
+        video.removeEventListener("canplay",onReady);
+        video.removeEventListener("error",onError);
+      };
+
+      video.addEventListener("canplay",onReady,{once:true});
+      video.addEventListener("error",onError,{once:true});
+    });
+
+    if(!active || requestId !== videoRequestId) return;
+
+    await startVideoPlayback();
+
+  }catch(error){
+    if(!active || requestId !== videoRequestId) return;
+
+    setMessage(
+      "videoStatus",
+      "بارگذاری یا پخش ویدئو ناموفق بود. دوباره تلاش کن."
+    );
+
+    show("retryVideoButton");
+  }
+}
+
+async function startVideoPlayback(){
+  if(!active || !signedVideoUrl) return;
+
+  try{
+    await video.play();
+  }catch(error){
+    setMessage(
+      "videoStatus",
+      "مرورگر اجازه پخش خودکار نداده است. دکمه زیر را بزن."
+    );
+
+    show("retryVideoButton");
+    return;
+  }
+
+  if(!active) return;
+
+  hide("retryVideoButton");
+
+  phase = "video";
+  playbackStartedPerf = performance.now();
+
+  setMessage("videoStatus","ویدئو در حال پخش است...");
+
+  if(playbackInterval){
+    clearInterval(playbackInterval);
+  }
+
+  playbackInterval = setInterval(()=>{
+    if(!active || phase !== "video") return;
+
+    const elapsed = video.currentTime || 0;
+
+    const progress = Math.min(
+      100,
+      (elapsed/playSeconds)*100
+    );
+
+    $("movieProgressFill").style.width = progress+"%";
+
+    if(elapsed >= playSeconds){
+      finishVideoPlayback();
+    }
+  },100);
+}
+
+async function finishVideoPlayback(){
+  if(!active || phase !== "video") return;
+
+  stopTimers();
+
+  video.pause();
+
+  $("movieProgressFill").style.width = "100%";
+
+  await beginAnswerPhase();
+}
+
+video.addEventListener("ended",()=>{
+  if(active && phase === "video"){
+    finishVideoPlayback();
+  }
+});
+
+$("retryVideoButton").addEventListener("click",async()=>{
+  if(!active || phase !== "video") return;
+
+  hide("retryVideoButton");
+
+  if(!signedVideoUrl){
+    await playMovie();
+  }else{
+    await startVideoPlayback();
+  }
+});
+
+async function beginAnswerPhase(){
+  if(!active || answerStarting) return;
+
+  answerStarting = true;
+  phase = "starting-answer";
+
+  setMessage("videoStatus","ویدئو تمام شد. در حال آماده‌سازی گزینه‌ها...");
+
+  const {data,error} = await supabase.rpc(
+    "elora_start_movie_answer",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step:currentStep
+    }
+  );
+
+  if(!active) return;
+
+  if(error){
+    answerStarting = false;
+    setMessage("videoStatus","خطا در شروع زمان پاسخ: "+error.message);
+    show("retryVideoButton");
+    $("retryVideoButton").textContent = "تلاش دوباره";
+    return;
+  }
+
+  const remainingSeconds = Number(data?.remaining_seconds);
+
+  if(!Number.isFinite(remainingSeconds) || remainingSeconds <= 0){
+    answerStarting = false;
+    setMessage("videoStatus","زمان پاسخ معتبر نیست.");
+    return;
+  }
+
+  answerDeadlinePerf =
+    performance.now()+remainingSeconds*1000;
+
+  answerStarting = false;
+  phase = "answer";
+
+  $("questionText").textContent =
+    currentQuestion.content.question || "نام این فیلم چیست؟";
+
+  const options = $("options");
+  options.replaceChildren();
+
+  currentQuestion.content.options.forEach((option,index)=>{
+    const button = document.createElement("button");
+
+    button.className = "option";
+    button.textContent = option;
+
+    button.addEventListener("click",()=>{
+      submitAnswer(index);
+    });
+
+    options.appendChild(button);
+  });
+
+  showOnlyPhase("answer");
+
+  setMessage("answerStatus","");
+  startAnswerTimer();
+}
+
+function startAnswerTimer(){
+  stopTimers();
+
+  const update = async()=>{
+    if(!active || phase !== "answer" || selectedAnswer) return;
+
+    const remaining = Math.max(
+      0,
+      Math.ceil((answerDeadlinePerf-performance.now())/1000)
+    );
+
+    $("timer").textContent = remaining+" ثانیه";
+
+    if(remaining <= 0){
+      stopTimers();
+      await timeoutQuestion();
+    }
+  };
+
+  update();
+  timerInterval = setInterval(update,100);
+}
+
+async function submitAnswer(index){
+  if(!active || phase !== "answer" || selectedAnswer) return;
+
+  selectedAnswer = true;
+  stopTimers();
+
+  const buttons = $("options").querySelectorAll("button");
+  buttons.forEach(button=>button.disabled=true);
+
+  setMessage("answerStatus","در حال ثبت پاسخ...");
+
+  const {data,error} = await supabase.rpc(
+    "elora_submit_movie_choice",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step_index:currentStep,
+      p_answer_index:index
+    }
+  );
+
+  if(error){
+    const remaining = answerDeadlinePerf-performance.now();
+
+    if(remaining > 0){
+      selectedAnswer = false;
+
+      buttons.forEach(button=>button.disabled=false);
+
+      setMessage("answerStatus","خطا در ثبت پاسخ: "+error.message);
+
+      startAnswerTimer();
+    }else{
+      selectedAnswer = false;
+      await timeoutQuestion();
+    }
+
+    return;
+  }
+
+  selectedAnswer = true;
+  showResult(data);
+}
+
+async function timeoutQuestion(){
+  if(!active || phase !== "answer" || selectedAnswer) return;
+
+  selectedAnswer = true;
+  phase = "timeout";
+
+  const buttons = $("options").querySelectorAll("button");
+  buttons.forEach(button=>button.disabled=true);
+
+  setMessage("answerStatus","زمان پاسخ‌گویی تمام شد.");
+
+  const {error} = await supabase.rpc(
+    "elora_timeout_question",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken,
+      p_step:currentStep
+    }
+  );
+
+  if(!active) return;
+
+  if(error){
+    if(error.message.includes("زمان سؤال هنوز تمام نشده است")){
+      selectedAnswer = false;
+      phase = "answer";
+
+      setTimeout(timeoutQuestion,1000);
+      return;
+    }
+
+    setMessage("answerStatus","خطا در ثبت پایان زمان: "+error.message);
+    return;
+  }
+
+  showResult({
+    is_correct:false,
+    points:0,
+    next_step:currentStep+1
+  });
+}
+
+function showResult(result){
+  phase = "result";
+  showOnlyPhase("result");
+
+  $("resultTitle").textContent =
+    result.is_correct ? "آفرین! پاسخ درست بود" : "پاسخ درست نبود";
+
+  $("resultText").textContent =
+    "امتیاز این سؤال: "+Number(result.points || 0);
+
+  currentStep = Number(
+    result.next_step || currentStep+1
+  );
+}
+
+$("nextButton").addEventListener("click",async()=>{
+  if(!active || phase !== "result") return;
+
+  await loadQuestion();
+});
+
+async function finishAttempt(){
+  if(!attemptId || !accessToken) return;
+
+  cleanup();
+
+  hide("gamePanel");
+  show("finishPanel");
+
+  $("finalScore").textContent = "…";
+
+  const {error:completeError} = await supabase.rpc(
+    "elora_complete_attempt",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(completeError){
+    $("finalScore").textContent = "—";
+
+    setMessage(
+      "leaderboard",
+      "خطا در پایان مسابقه: "+completeError.message
+    );
+
+    return;
+  }
+
+  const {data,error} = await supabase.rpc(
+    "elora_get_attempt_score",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(error){
+    $("finalScore").textContent = "—";
+
+    setMessage(
+      "leaderboard",
+      "خطا در دریافت امتیاز: "+error.message
+    );
+
+    return;
+  }
+
+  $("finalScore").textContent = String(data ?? 0);
+}
+
+$("leaderboardButton").addEventListener("click",async()=>{
+  const button = $("leaderboardButton");
+  const container = $("leaderboard");
+
+  button.disabled = true;
+  container.textContent = "در حال دریافت جدول رتبه‌بندی...";
+
+  try{
+    const {data:nightData,error:nightError} =
+      await supabase.rpc(
+        "elora_get_leaderboard",
+        {p_day:8}
+      );
+
+    if(nightError) throw nightError;
+
+    const {data:overallData,error:overallError} =
+      await supabase.rpc(
+        "elora_get_overall_leaderboard",
+        {p_up_to_day:8}
+      );
+
+    if(overallError) throw overallError;
+
+    container.replaceChildren();
+
+    function renderSection(title,data){
+      const section = document.createElement("div");
+      section.className = "leaderboard-section";
+
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+
+      section.appendChild(heading);
+
+      if(!data || data.length===0){
+        const empty = document.createElement("p");
+        empty.textContent = "هنوز رتبه‌ای ثبت نشده است.";
+
+        section.appendChild(empty);
+        container.appendChild(section);
+        return;
+      }
+
+      data.forEach((row,index)=>{
+        const item = document.createElement("div");
+        item.className = "leaderboard-row";
+
+        const name = document.createElement("span");
+        name.textContent =
+          (row.rank || index+1)+". "+row.display_id;
+
+        const score = document.createElement("strong");
+        score.textContent =
+          Number(row.total_points ?? 0)+" امتیاز";
+
+        item.append(name,score);
+        section.appendChild(item);
+      });
+
+      container.appendChild(section);
+    }
+
+    renderSection("رتبه‌بندی شب هشتم",nightData);
+
+    renderSection(
+      "رتبه‌بندی کلی تا پایان شب هشتم",
+      overallData
+    );
+
+  }catch(error){
+    container.textContent = "خطا: "+error.message;
+  }finally{
+    button.disabled = false;
+  }
+});
+
+$("joinButton").addEventListener("click",startAttempt);
+
+window.addEventListener("beforeunload",()=>{
+  cleanup();
+});
+
+})();
+</script>
+</body>
+</html>
