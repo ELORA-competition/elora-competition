@@ -1,0 +1,533 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ELORA | شب نهم - مار و پله</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.game-box{
+  max-width:900px;margin:30px auto;padding:20px;
+  background:#151e39;border:1px solid #b99a50;border-radius:18px;
+}
+.panel{
+  background:#0b1229;border:1px solid #655532;
+  border-radius:14px;padding:18px;margin:15px 0;
+}
+.center{text-align:center}
+.hidden{display:none!important}
+.status{white-space:pre-wrap;line-height:1.9}
+.primary{
+  width:100%;padding:14px;border:0;border-radius:10px;
+  background:#d9b866;color:#10172b;font:inherit;
+  font-weight:bold;cursor:pointer;
+}
+.primary:disabled{opacity:.5;cursor:not-allowed}
+input{
+  width:100%;padding:13px;margin:8px 0;
+  background:#080d20;color:white;border:1px solid #655532;
+  border-radius:8px;box-sizing:border-box;font:inherit;
+}
+.board-wrap{overflow-x:auto;padding:5px}
+.board{
+  display:grid;grid-template-columns:repeat(10,minmax(34px,1fr));
+  gap:3px;min-width:340px;direction:ltr;
+}
+.cell{
+  position:relative;aspect-ratio:1/1;min-width:0;
+  background:#263454;border:1px solid #56617b;
+  border-radius:5px;display:flex;align-items:flex-start;
+  justify-content:flex-start;padding:3px;box-sizing:border-box;
+  font-size:clamp(9px,2vw,13px);color:#fff;
+}
+.cell:nth-child(4n){background:#30415f}
+.cell.ladder-start,.cell.ladder-end{
+  background:#24594c;border-color:#65c5a0;
+}
+.cell.snake-start,.cell.snake-end{
+  background:#673d48;border-color:#d98787;
+}
+.cell.start{outline:2px solid #d9b866}
+.cell.finish{outline:2px solid #f5df8b;background:#69552b}
+.tokens{
+  position:absolute;inset:auto 2px 3px 2px;
+  display:flex;justify-content:center;gap:3px;
+}
+.token{
+  width:clamp(13px,3vw,22px);height:clamp(13px,3vw,22px);
+  border-radius:50%;display:inline-flex;align-items:center;
+  justify-content:center;font-size:10px;font-weight:bold;
+  border:1px solid white;color:#10172b;
+}
+.member-token{background:#e8c66c}
+.computer-token{background:#8fc9ef}
+.legend{
+  display:flex;justify-content:center;gap:18px;flex-wrap:wrap;
+  margin:12px 0;font-size:14px;
+}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:13px;height:13px;border-radius:50%;display:inline-block}
+.dice{
+  width:90px;height:90px;margin:12px auto;
+  display:flex;align-items:center;justify-content:center;
+  border-radius:18px;background:#f4ead1;color:#17213a;
+  font-size:48px;font-weight:bold;border:3px solid #d9b866;
+}
+.positions{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+.position-card{
+  background:#202d4d;border:1px solid #655532;
+  border-radius:10px;padding:12px;text-align:center;
+}
+.position-number{font-size:30px;color:#e9d8a6;font-weight:bold}
+.log{
+  max-height:190px;overflow:auto;line-height:1.9;
+  font-size:14px;padding:8px;
+}
+@media(max-width:500px){
+  .game-box{margin:12px 5px;padding:12px}
+  .panel{padding:12px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">☾ ELORA</a>
+</header>
+
+<main class="game-box">
+  <h1 class="center">شب نهم | مار و پله</h1>
+  <p class="center">با کامپیوتر رقابت کن؛ هرکس زودتر به خانه ۱۰۰ برسد برنده است.</p>
+
+  <section id="joinPanel" class="panel">
+    <h2>ورود به مسابقه</h2>
+    <p>شناسه پلیر خود را وارد کن.</p>
+    <input id="platoId" placeholder="شناسه پلیر" autocomplete="off">
+    <button id="joinButton" class="primary">ورود به بازی</button>
+    <p id="joinMessage" class="status"></p>
+  </section>
+
+  <section id="gamePanel" class="hidden">
+    <div class="panel center">
+      <h2>صفحه بازی</h2>
+      <p>برای حرکت، دکمه تاس را بزن. حرکت کامپیوتر خودکار انجام می‌شود.</p>
+      <div class="positions">
+        <div class="position-card">
+          <div>مهره تو</div>
+          <div id="memberPosition" class="position-number">۱</div>
+        </div>
+        <div class="position-card">
+          <div>مهره کامپیوتر</div>
+          <div id="computerPosition" class="position-number">۱</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="legend">
+        <span><i class="dot" style="background:#e8c66c"></i> مهره تو</span>
+        <span><i class="dot" style="background:#8fc9ef"></i> کامپیوتر</span>
+        <span>🪜 نردبان</span>
+        <span>🐍 مار</span>
+      </div>
+      <div class="board-wrap">
+        <div id="board" class="board"></div>
+      </div>
+    </div>
+
+    <div class="panel center">
+      <h3 id="turnTitle">نوبت توست</h3>
+      <div id="dice" class="dice">🎲</div>
+      <p id="moveMessage" class="status">برای شروع حرکت، تاس را بزن.</p>
+      <button id="rollButton" class="primary">انداختن تاس</button>
+    </div>
+
+    <div class="panel">
+      <h3>گزارش حرکت‌ها</h3>
+      <div id="moveLog" class="log">بازی شروع شد.</div>
+    </div>
+  </section>
+
+  <section id="finishPanel" class="panel center hidden">
+    <h2 id="finishTitle">بازی تمام شد</h2>
+    <div id="finishIcon" style="font-size:60px">🏁</div>
+    <p id="finishText" class="status"></p>
+    <p id="finishPoints"></p>
+    <p>نتیجه این بازی ثبت شده است.</p>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+(async function(){
+
+const $ = id => document.getElementById(id);
+const config = window.ELORA_CONFIG;
+
+if(!config || !config.SUPABASE_URL ||
+   !config.SUPABASE_PUBLISHABLE_KEY){
+  $("joinMessage").textContent = "تنظیمات اتصال کامل نیست.";
+  $("joinButton").disabled = true;
+  return;
+}
+
+const supabase = window.supabase.createClient(
+  config.SUPABASE_URL,
+  config.SUPABASE_PUBLISHABLE_KEY
+);
+
+let attemptId = null;
+let accessToken = null;
+let gameState = null;
+let busy = false;
+
+const ladders = {
+  4:14, 9:31, 20:38, 28:84,
+  40:59, 51:67, 63:81, 71:91
+};
+
+const snakes = {
+  17:7, 54:34, 62:19, 64:60,
+  87:24, 93:73, 95:75, 99:78
+};
+
+const fa = value => Number(value).toLocaleString("fa-IR");
+
+function show(id){ $(id).classList.remove("hidden"); }
+function hide(id){ $(id).classList.add("hidden"); }
+
+function resultObject(data){
+  return Array.isArray(data) ? data[0] : data;
+}
+
+function readValue(obj, names, fallback){
+  for(const name of names){
+    if(obj && obj[name] !== undefined && obj[name] !== null){
+      return obj[name];
+    }
+  }
+  return fallback;
+}
+
+function createBoard(){
+  const board = $("board");
+  board.replaceChildren();
+
+  for(let row=0;row<10;row++){
+    for(let col=0;col<10;col++){
+      const number = row%2===0
+        ? 100-row*10-col
+        : 81-row*10+col;
+
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.number = number;
+
+      if(number===1) cell.classList.add("start");
+      if(number===100) cell.classList.add("finish");
+      if(ladders[number]) cell.classList.add("ladder-start");
+      if(Object.values(ladders).includes(number)) cell.classList.add("ladder-end");
+      if(snakes[number]) cell.classList.add("snake-start");
+      if(Object.values(snakes).includes(number)) cell.classList.add("snake-end");
+
+      const label = document.createElement("span");
+      label.textContent = fa(number);
+      cell.appendChild(label);
+
+      if(ladders[number]){
+        const mark = document.createElement("small");
+        mark.textContent = "🪜";
+        cell.appendChild(mark);
+      }else if(snakes[number]){
+        const mark = document.createElement("small");
+        mark.textContent = "🐍";
+        cell.appendChild(mark);
+      }
+
+      board.appendChild(cell);
+    }
+  }
+}
+
+function renderBoard(){
+  document.querySelectorAll(".tokens").forEach(el=>el.remove());
+
+  const member = Number(gameState.member_position || 1);
+  const computer = Number(gameState.computer_position || 1);
+
+  for(const [position,type,label] of [
+    [member,"member-token","ش"],
+    [computer,"computer-token","ک"]
+  ]){
+    const cell = document.querySelector(
+      '.cell[data-number="'+position+'"]'
+    );
+
+    if(!cell) continue;
+
+    let tokens = cell.querySelector(".tokens");
+
+    if(!tokens){
+      tokens = document.createElement("div");
+      tokens.className = "tokens";
+      cell.appendChild(tokens);
+    }
+
+    const token = document.createElement("span");
+    token.className = "token "+type;
+    token.textContent = label;
+    tokens.appendChild(token);
+  }
+
+  $("memberPosition").textContent = fa(member);
+  $("computerPosition").textContent = fa(computer);
+}
+
+function addLog(message){
+  const log = $("moveLog");
+  const line = document.createElement("div");
+  line.textContent = message;
+  log.prepend(line);
+}
+
+function updateState(data){
+  const obj = resultObject(data) || {};
+
+  gameState = {
+    ...gameState,
+    ...obj,
+    member_position:Number(readValue(
+      obj,["member_position","memberPosition"],gameState?.member_position ?? 1
+    )),
+    computer_position:Number(readValue(
+      obj,["computer_position","computerPosition"],gameState?.computer_position ?? 1
+    )),
+    status:readValue(obj,["status"],gameState?.status || "playing"),
+    member_points:Number(readValue(
+      obj,["member_points","memberPoints"],gameState?.member_points ?? 0
+    ))
+  };
+
+  renderBoard();
+}
+
+async function startGame(){
+  const platoId = $("platoId").value.trim();
+
+  if(!platoId){
+    $("joinMessage").textContent = "شناسه پلیر را وارد کن.";
+    return;
+  }
+
+  $("joinButton").disabled = true;
+  $("joinMessage").textContent = "در حال ورود به مسابقه...";
+
+  try{
+    const {data,error} = await supabase.rpc(
+      "elora_start_attempt",
+      {p_plato_id:platoId,p_day:9}
+    );
+
+    if(error) throw error;
+
+    const attempt = resultObject(data);
+
+    if(!attempt?.attempt_id || !attempt?.access_token){
+      throw new Error("اطلاعات ورود به بازی دریافت نشد.");
+    }
+
+    attemptId = attempt.attempt_id;
+    accessToken = attempt.access_token;
+
+    const {data:gameData,error:gameError} = await supabase.rpc(
+      "elora_snake_start",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
+
+    if(gameError) throw gameError;
+
+    gameState = {
+      member_position:1,
+      computer_position:1,
+      status:"playing",
+      member_points:0
+    };
+
+    updateState(gameData);
+
+    hide("joinPanel");
+
+    if(gameState.status !== "playing"){
+      showFinish(gameState);
+      return;
+    }
+
+    show("gamePanel");
+    createBoard();
+    renderBoard();
+
+    $("moveLog").replaceChildren();
+    addLog("بازی شروع شد. هر دو مهره در خانه اول هستند.");
+
+  }catch(error){
+    $("joinMessage").textContent =
+      "ورود ناموفق بود: "+error.message;
+    $("joinButton").disabled = false;
+  }
+}
+
+function describeMove(player,oldPosition,newPosition,dice){
+  let message = player+" تاس "+fa(dice)+" آورد و از خانه "+
+    fa(oldPosition)+" به خانه "+fa(newPosition)+" رفت.";
+
+  const landing = newPosition;
+
+  if(player==="تو" && ladders[landing]){
+    message += " 🪜 از نردبان بالا رفت!";
+  }else if(player==="تو" && Object.values(ladders).includes(landing)){
+    message += " به انتهای یک نردبان رسید.";
+  }else if(player==="تو" && snakes[landing]){
+    message += " 🐍 مار او را پایین آورد!";
+  }
+
+  if(player==="کامپیوتر" && ladders[landing]){
+    message += " 🪜 کامپیوتر از نردبان بالا رفت!";
+  }else if(player==="کامپیوتر" && snakes[landing]){
+    message += " 🐍 کامپیوتر توسط مار پایین آمد!";
+  }
+
+  return message;
+}
+
+async function rollDice(){
+  if(busy || !attemptId || !accessToken) return;
+
+  if(gameState?.status !== "playing") return;
+
+  busy = true;
+  $("rollButton").disabled = true;
+  $("turnTitle").textContent = "در حال انجام حرکت‌ها...";
+  $("moveMessage").textContent = "تاس‌ها در حال انداخته‌شدن هستند...";
+
+  try{
+    const oldMember = gameState.member_position;
+    const oldComputer = gameState.computer_position;
+
+    const {data,error} = await supabase.rpc(
+      "elora_snake_play_round",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
+
+    if(error) throw error;
+
+    const result = resultObject(data);
+
+    if(!result) throw new Error("پاسخ بازی معتبر نیست.");
+
+    const memberDice = Number(readValue(
+      result,["member_dice","member_roll","member_dice_value"],0
+    ));
+
+    const computerDice = Number(readValue(
+      result,["computer_dice","computer_roll","computer_dice_value"],0
+    ));
+
+    if(memberDice>=1 && memberDice<=6){
+      $("dice").textContent = fa(memberDice);
+    }
+
+    const newMember = Number(readValue(
+      result,["member_position","memberPosition"],oldMember
+    ));
+
+    const newComputer = Number(readValue(
+      result,["computer_position","computerPosition"],oldComputer
+    ));
+
+    updateState(result);
+
+    if(memberDice>=1 && memberDice<=6){
+      addLog(describeMove("تو",oldMember,newMember,memberDice));
+    }
+
+    if(result.status !== "member_won" &&
+       computerDice>=1 && computerDice<=6){
+      await new Promise(resolve=>setTimeout(resolve,700));
+      $("dice").textContent = fa(computerDice);
+      addLog(describeMove("کامپیوتر",oldComputer,newComputer,computerDice));
+    }
+
+    $("moveMessage").textContent =
+      "موقعیت تو: "+fa(newMember)+" | موقعیت کامپیوتر: "+fa(newComputer);
+
+    if(gameState.status !== "playing"){
+      showFinish(gameState);
+      return;
+    }
+
+    $("turnTitle").textContent = "نوبت توست";
+    $("moveMessage").textContent = "حرکت بعدی آماده است. تاس را بزن.";
+
+  }catch(error){
+    $("moveMessage").textContent =
+      "حرکت ثبت نشد: "+error.message+
+      "\nاگر مدیر شب را به پایان رسانده باشد، بازی دیگر قابل ادامه نیست.";
+  }finally{
+    busy = false;
+
+    if(gameState?.status === "playing"){
+      $("rollButton").disabled = false;
+    }
+  }
+}
+
+function showFinish(state){
+  hide("gamePanel");
+  hide("joinPanel");
+  show("finishPanel");
+
+  if(state.status === "member_won"){
+    $("finishTitle").textContent = "تو برنده شدی!";
+    $("finishIcon").textContent = "🏆";
+    $("finishText").textContent =
+      "تبریک! زودتر از کامپیوتر به خانه ۱۰۰ رسیدی.";
+    $("finishPoints").textContent = "۲ امتیاز برای تو ثبت شد.";
+  }else if(state.status === "computer_won"){
+    $("finishTitle").textContent = "کامپیوتر برنده شد";
+    $("finishIcon").textContent = "🤖";
+    $("finishText").textContent =
+      "کامپیوتر زودتر به خانه ۱۰۰ رسید.";
+    $("finishPoints").textContent = "امتیاز این بازی: ۰";
+  }else{
+    $("finishTitle").textContent = "بازی بسته شده است";
+    $("finishIcon").textContent = "🔒";
+    $("finishText").textContent =
+      "مدیر مسابقه شب نهم را به پایان رسانده است.";
+    $("finishPoints").textContent = "";
+  }
+}
+
+$("joinButton").addEventListener("click",startGame);
+$("rollButton").addEventListener("click",rollDice);
+
+$("platoId").addEventListener("keydown",event=>{
+  if(event.key==="Enter") startGame();
+});
+
+createBoard();
+
+})();
+</script>
+</body>
+</html>
