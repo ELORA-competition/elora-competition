@@ -6,25 +6,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مدیریت ELORA</title>
 <link rel="stylesheet" href="styles.css">
-
 <style>
-.manager-box{
-  max-width:850px;margin:35px auto;padding:24px;
-  background:#151e39;border:1px solid #b99a50;border-radius:18px;
-}
-input,select,textarea,button{
-  width:100%;padding:12px;margin:7px 0;
-  border-radius:8px;box-sizing:border-box;font:inherit;
-}
-input,select,textarea{
-  background:#080d20;color:white;border:1px solid #655532;
-}
+.manager-box{max-width:850px;margin:35px auto;padding:24px;background:#151e39;border:1px solid #b99a50;border-radius:18px}
+input,select,textarea,button{width:100%;padding:12px;margin:7px 0;border-radius:8px;box-sizing:border-box;font:inherit}
+input,select,textarea{background:#080d20;color:white;border:1px solid #655532}
 button{background:#d9b866;color:#080d20;border:0;cursor:pointer;font-weight:bold}
 button:disabled{opacity:.5;cursor:not-allowed}
 section{margin-bottom:25px}
-.card,.field-group,.saved-question{
-  border:1px solid #655532;border-radius:12px;padding:15px;margin:12px 0;
-}
+.card,.field-group,.saved-question{border:1px solid #655532;border-radius:12px;padding:15px;margin:12px 0}
 small,.hint{color:#e9d8a6}
 #managerPanel,#resetBox{display:none}
 textarea{min-height:90px;direction:rtl;text-align:right}
@@ -36,19 +25,12 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 .question-options{padding-right:22px;line-height:2}
 .question-meta,.empty-state{color:#e9d8a6;font-size:13px}
 .empty-state{padding:15px;text-align:center}
-.preview-image{
-  display:block;max-width:100%;max-height:260px;
-  margin:12px auto;border-radius:10px;
-}
-.editing-banner{
-  display:none;background:#293b61;border:1px solid #d9b866;
-  padding:12px;border-radius:10px;margin:12px 0;
-}
+.preview-image{display:block;max-width:100%;max-height:260px;margin:12px auto;border-radius:10px}
+.editing-banner{display:none;background:#293b61;border:1px solid #d9b866;padding:12px;border-radius:10px;margin:12px 0}
 .cancel-button{background:#777;color:white}
 .danger-button{background:#a94444;color:white}
 </style>
 </head>
-
 <body>
 <header class="topbar">
   <a class="brand" href="index.html">☾ ELORA</a>
@@ -56,7 +38,6 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 </header>
 
 <main class="manager-box">
-
 <section id="loginBox">
   <h1>ورود مدیر ELORA</h1>
   <input id="email" type="email" placeholder="ایمیل مدیر">
@@ -75,7 +56,6 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 
 <section id="managerPanel">
 <h1>پنل مدیریت ELORA</h1>
-
 <div id="nights"></div>
 
 <div class="card">
@@ -102,13 +82,14 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="5">شب ۵</option>
   <option value="6">شب ۶</option>
   <option value="7">شب ۷</option>
+  <option value="8">شب ۸ - حدس نام فیلم</option>
 </select>
 
 <div class="grid">
   <div>
     <label>شماره سؤال</label>
     <input id="step" type="number" min="1" value="1">
-    <small>در حالت ویرایش، شماره سؤال ثابت می‌ماند.</small>
+    <small>شماره سؤال بعد از ذخیره، خودکار ادامه پیدا می‌کند.</small>
   </div>
   <div>
     <label>زمان پاسخ (ثانیه)</label>
@@ -125,6 +106,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="image_puzzle">پازل تصویری</option>
   <option value="blurred_image">حدس تصویر تار</option>
   <option value="song_continuation">حدس ادامه آهنگ (شب هفتم)</option>
+  <option value="movie_guess">حدس نام فیلم (شب هشتم)</option>
 </select>
 
 <div id="questionGroup" class="field-group">
@@ -182,12 +164,22 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 
 <div id="songGroup" class="field-group" style="display:none">
   <h3>تنظیم آهنگ شب هفتم</h3>
+  <p class="hint">ابتدا شمارش ۱، ۲، ۳ نمایش داده می‌شود. سپس موسیقی پخش می‌شود و بعد از پایان زمان پخش، چهار گزینه ظاهر می‌شوند.</p>
+  <p class="hint">فایل موسیقی برای هر سؤال جداگانه بارگذاری می‌شود.</p>
+</div>
+
+<div id="movieGroup" class="field-group" style="display:none">
+  <h3>تنظیم فیلم شب هشتم</h3>
   <p class="hint">
     ابتدا شمارش ۱، ۲، ۳ نمایش داده می‌شود.
-    سپس موسیقی پخش می‌شود و بعد از پایان زمان پخش،
-    چهار گزینه برای پاسخ ظاهر می‌شوند.
+    سپس کلیپ فیلم پخش می‌شود و پس از پایان مدت تعیین‌شده،
+    چهار گزینه به‌صورت خودکار نمایش داده می‌شوند.
   </p>
-  <p class="hint">فایل موسیقی برای هر سؤال جداگانه بارگذاری می‌شود.</p>
+  <p class="hint">برای هر سؤال یک ویدیوی جداگانه انتخاب کن. فرمت‌های MP4 و WebM پشتیبانی می‌شوند.</p>
+  <input id="videoPath" type="hidden">
+  <label>مدت پخش ویدیو (ثانیه)</label>
+  <input id="videoDuration" type="number" min="1" max="300" value="10">
+  <p id="videoStatus" class="status-text hint">هنوز ویدیویی انتخاب نشده است.</p>
 </div>
 
 <button id="saveContent">ذخیره سؤال</button>
@@ -197,7 +189,8 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 <div class="card">
 <h2>بارگذاری فایل رسانه‌ای</h2>
 <p class="hint">فایل‌ها در فضای خصوصی elora-media ذخیره می‌شوند.</p>
-<input id="mediaFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.webm">
+<input id="mediaFile" type="file"
+ accept="image/png,image/jpeg,image/webp,image/gif,audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,video/mp4,video/webm,.mp4,.webm">
 <button id="uploadMedia">بارگذاری فایل</button>
 <p id="uploadMessage" class="status-text"></p>
 </div>
@@ -238,7 +231,8 @@ const typeNames = {
   word_scramble:"جورچین کلمات",
   image_puzzle:"پازل تصویری",
   blurred_image:"حدس تصویر تار",
-  song_continuation:"حدس ادامه آهنگ"
+  song_continuation:"حدس ادامه آهنگ",
+  movie_guess:"حدس نام فیلم"
 };
 
 function addText(parent,tag,text,className){
@@ -288,7 +282,9 @@ function loadQuestionDetails(card,question){
   }
 
   if(content.audio_path) addText(card,"p","فایل صوتی: "+content.audio_path);
-  if(content.play_seconds) addText(card,"p","مدت پخش موسیقی: "+content.play_seconds+" ثانیه");
+  if(content.video_path) addText(card,"p","فایل ویدیو: "+content.video_path);
+
+  if(content.play_seconds) addText(card,"p","مدت پخش: "+content.play_seconds+" ثانیه");
 
   if(content.image_path) addText(card,"p","فایل تصویر: "+content.image_path);
   if(type === "image_puzzle") addText(card,"p","تعداد قطعات: ۱۶ (۴ × ۴)");
@@ -356,7 +352,6 @@ function clearEditMode(){
   $("saveContent").textContent = "ذخیره سؤال";
   $("step").disabled = false;
   $("day").disabled = false;
-
   $("contentMessage").textContent = "";
 }
 
@@ -372,7 +367,6 @@ function editQuestion(q){
   $("step").value = q.step_index;
   $("step").disabled = true;
   $("day").disabled = true;
-
   $("timeLimit").value = q.time_limit_seconds || 30;
 
   $("contentType").value = type;
@@ -388,24 +382,27 @@ function editQuestion(q){
 
   $("blurImagePath").value = c.image_path || "";
   $("blurAmount").value = c.blur_amount || 8;
-
   $("imagePath").value = c.image_path || "";
   $("audioPath").value = c.audio_path || "";
+  $("videoPath").value = c.video_path || "";
 
   $("audioDuration").value = c.play_seconds || 10;
-
+  $("videoDuration").value = c.play_seconds || 10;
   $("correctWord").value = a.correct_word || "";
 
   $("imageStatus").textContent = c.image_path
     ? "تصویر قبلی: "+c.image_path
     : "هنوز تصویری انتخاب نشده است.";
 
+  $("videoStatus").textContent = c.video_path
+    ? "ویدیوی قبلی: "+c.video_path
+    : "هنوز ویدیویی انتخاب نشده است.";
+
   $("editingBanner").style.display = "block";
   $("editingText").textContent =
     "در حال ویرایش شب "+editingDay+"، سؤال شماره "+editingStep;
 
   $("saveContent").textContent = "ذخیره تغییرات سؤال";
-
   showFields();
 
   $("contentMessage").textContent =
@@ -598,24 +595,36 @@ function showFields(){
   if(!["audio_guess","song_continuation"].includes(type))
     $("audioPath").value = "";
 
+  if(type !== "movie_guess")
+    $("videoPath").value = "";
+
   $("questionGroup").style.display =
-    ["multiple_choice","word_scramble","reverse_words","song_continuation"].includes(type)
+    ["multiple_choice","word_scramble","reverse_words","song_continuation","movie_guess"].includes(type)
       ? "block" : "none";
 
   $("optionsGroup").style.display =
-    ["multiple_choice","reverse_words","audio_guess","blurred_image","song_continuation"].includes(type)
+    ["multiple_choice","reverse_words","audio_guess","blurred_image","song_continuation","movie_guess"].includes(type)
       ? "block" : "none";
 
   $("wordGroup").style.display = type === "word_scramble" ? "block" : "none";
   $("imageGroup").style.display = type === "image_puzzle" ? "block" : "none";
   $("blurGroup").style.display = type === "blurred_image" ? "block" : "none";
+
   $("audioGroup").style.display =
     ["audio_guess","song_continuation"].includes(type) ? "block" : "none";
+
   $("songGroup").style.display =
     type === "song_continuation" ? "block" : "none";
 
+  $("movieGroup").style.display =
+    type === "movie_guess" ? "block" : "none";
+
   if(type === "image_puzzle" && Number($("day").value) !== 4){
     $("imageStatus").textContent = "پازل تصویری در این نسخه مخصوص شب چهارم است.";
+  }
+
+  if(type === "movie_guess" && Number($("day").value) !== 8){
+    $("videoStatus").textContent = "حدس نام فیلم فقط برای شب هشتم است.";
   }
 }
 
@@ -663,6 +672,11 @@ $("saveContent").addEventListener("click",async()=>{
 
   if(type === "song_continuation" && day !== 7){
     $("contentMessage").textContent = "حدس ادامه آهنگ فقط برای شب هفتم است.";
+    return;
+  }
+
+  if(type === "movie_guess" && day !== 8){
+    $("contentMessage").textContent = "حدس نام فیلم فقط برای شب هشتم است.";
     return;
   }
 
@@ -760,9 +774,7 @@ $("saveContent").addEventListener("click",async()=>{
       options:checked.options
     };
 
-    answer = {
-      correct_index:Number($("correctOption").value)
-    };
+    answer = {correct_index:Number($("correctOption").value)};
   }
 
   else if(type === "song_continuation"){
@@ -793,6 +805,46 @@ $("saveContent").addEventListener("click",async()=>{
     content = {
       question:question,
       audio_path:path,
+      play_seconds:playSeconds,
+      options:checked.options
+    };
+
+    answer = {correct_index:Number($("correctOption").value)};
+  }
+
+  else if(type === "movie_guess"){
+    const path = $("videoPath").value.trim();
+    const checked = validateOptions();
+    const playSeconds = Number($("videoDuration").value);
+
+    if(day !== 8){
+      $("contentMessage").textContent = "این نوع سؤال فقط برای شب هشتم است.";
+      return;
+    }
+
+    if(!path){
+      $("contentMessage").textContent = "ابتدا ویدیوی فیلم را بارگذاری کن.";
+      return;
+    }
+
+    if(!question){
+      $("contentMessage").textContent = "متن سؤال را وارد کن.";
+      return;
+    }
+
+    if(!Number.isInteger(playSeconds) || playSeconds < 1 || playSeconds > 300){
+      $("contentMessage").textContent = "مدت پخش ویدیو باید بین ۱ تا ۳۰۰ ثانیه باشد.";
+      return;
+    }
+
+    if(!checked.valid){
+      $("contentMessage").textContent = checked.message;
+      return;
+    }
+
+    content = {
+      question:question,
+      video_path:path,
       play_seconds:playSeconds,
       options:checked.options
     };
@@ -833,7 +885,6 @@ $("saveContent").addEventListener("click",async()=>{
       : "سؤال با موفقیت ذخیره شد. شب "+day+"، سؤال "+step;
 
     clearEditMode();
-
     await loadSavedQuestions();
     await loadNextStep(day);
 
@@ -853,27 +904,53 @@ $("uploadMedia").addEventListener("click",async()=>{
   }
 
   const type = $("contentType").value;
-  const isImage = file.type.startsWith("image/");
-  const isAudio = file.type.startsWith("audio/") ||
-    /\.(mp3|wav|m4a|aac|ogg|flac|webm)$/i.test(file.name);
+  const day = Number($("day").value);
 
-  if(!isImage && !isAudio){
+  const isImage = file.type.startsWith("image/");
+  const isVideo = file.type === "video/mp4" ||
+    file.type === "video/webm" ||
+    /\.(mp4|webm)$/i.test(file.name);
+
+  const isAudio = file.type.startsWith("audio/") ||
+    /\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(file.name);
+
+  if(!isImage && !isAudio && !isVideo){
     $("uploadMessage").textContent = "فرمت فایل پشتیبانی نمی‌شود.";
     return;
   }
 
-  if(type === "image_puzzle" && (!isImage || Number($("day").value) !== 4)){
+  if(isVideo && type !== "movie_guess"){
+    $("uploadMessage").textContent = "برای بارگذاری ویدیو، نوع چالش را روی حدس نام فیلم قرار بده.";
+    return;
+  }
+
+  if(type === "movie_guess" && day !== 8){
+    $("uploadMessage").textContent = "ویدیوی فیلم فقط برای شب هشتم است.";
+    return;
+  }
+
+  if(type === "movie_guess" && !isVideo){
+    $("uploadMessage").textContent = "برای شب هشتم باید ویدیوی MP4 یا WebM انتخاب کنی.";
+    return;
+  }
+
+  if(type === "image_puzzle" && (!isImage || day !== 4)){
     $("uploadMessage").textContent = "برای پازل شب چهارم باید یک تصویر انتخاب کنی.";
     return;
   }
 
-  if(type === "blurred_image" && (!isImage || Number($("day").value) !== 6)){
+  if(type === "blurred_image" && (!isImage || day !== 6)){
     $("uploadMessage").textContent = "برای تصویر تار شب ششم باید یک تصویر انتخاب کنی.";
     return;
   }
 
   if(["audio_guess","song_continuation"].includes(type) && !isAudio){
     $("uploadMessage").textContent = "برای این چالش باید فایل صوتی انتخاب کنی.";
+    return;
+  }
+
+  if(isVideo && file.size > 50*1024*1024){
+    $("uploadMessage").textContent = "حجم ویدیو نباید بیشتر از ۵۰ مگابایت باشد.";
     return;
   }
 
@@ -893,7 +970,6 @@ $("uploadMedia").addEventListener("click",async()=>{
     return;
   }
 
-  const day = $("day").value;
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
   const path = day+"/"+crypto.randomUUID()+"-"+safeName;
 
@@ -926,6 +1002,11 @@ $("uploadMedia").addEventListener("click",async()=>{
     }
     else if(isAudio && ["audio_guess","song_continuation"].includes(type)){
       $("audioPath").value = path;
+    }
+    else if(isVideo && type === "movie_guess"){
+      $("videoPath").value = path;
+      $("videoStatus").textContent = "ویدیوی جدید بارگذاری شد: "+path;
+      $("videoStatus").style.color = "#a9e6b0";
     }
     else{
       $("uploadMessage").textContent = "فایل بارگذاری شد، اما به سؤال انتخاب‌شده متصل نشد.";
