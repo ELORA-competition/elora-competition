@@ -519,9 +519,7 @@ async function loadNights(){
 
     const end = document.createElement("button");
     end.textContent = "پایان دادن به مسابقه";
-    end.className = "dange
-
-r-button";
+    end.className = "danger-button";
 
     const isLive = night.status === "live" && night.ends_at &&
       new Date(night.ends_at).getTime() > Date.now();
