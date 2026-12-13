@@ -512,6 +512,9 @@ async function loadNights(){
     duration.max = "1440";
     duration.value = night.duration_minutes || 30;
     duration.disabled = !!night.started_at;
+    if (Number(night.day_no) === 9) {
+  duration.style.display = "none";
+}
 
     const start = document.createElement("button");
     start.textContent = night.started_at ? "مسابقه قبلاً شروع شده" : "شروع مسابقه";
