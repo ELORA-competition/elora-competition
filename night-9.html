@@ -693,12 +693,12 @@ function drawBoardDecorations(){
   svg.setAttribute("viewBox","0 0 1000 1000");
 
   // مارها ابتدا رسم می‌شوند تا نردبان‌ها واضح‌تر باشند
-  Object.entries(snakes).forEach(([from,to],index=>{
+  Object.entries(snakes).forEach(([from,to],index)=>{
     drawSnake(svg,Number(from),Number(to),index);
   }));
 
   // نردبان‌ها با رنگ طلایی
-  Object.entries(ladders).forEach(([from,to],index=>{
+  Object.entries(ladders).forEach(([from,to],index)=>{
     drawLadder(svg,Number(from),Number(to),index);
   }));
 
