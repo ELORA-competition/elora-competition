@@ -1,99 +1,236 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ELORA | شب نهم - مار و پله</title>
 <link rel="stylesheet" href="styles.css">
 
 <style>
+*{
+  box-sizing:border-box;
+}
+
+html,body{
+  width:100%;
+  max-width:100%;
+  margin:0;
+  overflow-x:hidden;
+}
+
 .game-box{
-  max-width:950px;margin:25px auto;padding:16px;
+  width:calc(100% - 24px);
+  max-width:950px;
+  min-width:0;
+  margin:25px auto;
+  padding:16px;
   background:linear-gradient(145deg,#151e39,#10182f);
-  border:1px solid #b99a50;border-radius:18px;
+  border:1px solid #b99a50;
+  border-radius:18px;
   box-shadow:0 12px 35px #0005;
 }
+
 .panel{
-  background:#0b1229;border:1px solid #655532;
-  border-radius:14px;padding:16px;margin:14px 0;
+  min-width:0;
+  background:#0b1229;
+  border:1px solid #655532;
+  border-radius:14px;
+  padding:16px;
+  margin:14px 0;
 }
+
 .center{text-align:center}
 .hidden{display:none!important}
-.status{line-height:1.9}
+.status{line-height:1.9;overflow-wrap:anywhere}
+
 .primary{
-  width:100%;padding:14px;border:0;border-radius:10px;
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:10px;
   background:linear-gradient(135deg,#f0d58b,#c39a45);
-  color:#10172b;font:inherit;font-weight:bold;
-  cursor:pointer;transition:.2s;
+  color:#10172b;
+  font:inherit;
+  font-weight:bold;
+  cursor:pointer;
+  transition:.2s;
 }
+
 .primary:disabled{opacity:.45;cursor:not-allowed}
+
 input{
-  width:100%;padding:13px;margin:8px 0;
-  background:#080d20;color:white;border:1px solid #655532;
-  border-radius:8px;box-sizing:border-box;font:inherit;
+  width:100%;
+  max-width:100%;
+  padding:13px;
+  margin:8px 0;
+  background:#080d20;
+  color:white;
+  border:1px solid #655532;
+  border-radius:8px;
+  font:inherit;
 }
-.board-wrap{overflow-x:auto;padding:8px;position:relative}
+
+.board-wrap{
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  overflow:hidden;
+  padding:0;
+  position:relative;
+}
+
 .board{
+  width:100%;
+  max-width:100%;
+  min-width:0;
   display:grid;
-  grid-template-columns:repeat(10,minmax(34px,1fr));
-  gap:3px;min-width:340px;direction:ltr;
-  position:relative;isolation:isolate;border-radius:8px;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:2px;
+  direction:ltr;
+  position:relative;
+  isolation:isolate;
+  border-radius:8px;
+  overflow:visible;
 }
+
 .board-decor{
-  position:absolute;inset:0;width:100%;height:100%;
-  z-index:1;pointer-events:none;overflow:visible;
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  z-index:1;
+  pointer-events:none;
+  overflow:visible;
 }
+
 .cell{
-  position:relative;aspect-ratio:1/1;min-width:0;
+  position:relative;
+  aspect-ratio:1/1;
+  min-width:0;
   background:linear-gradient(145deg,#293958,#202e4c);
-  border:1px solid #56617b;border-radius:5px;
-  display:flex;align-items:flex-start;justify-content:flex-start;
-  padding:3px;box-sizing:border-box;
-  font-size:clamp(9px,2vw,13px);color:#fff;overflow:visible;
+  border:1px solid #56617b;
+  border-radius:5px;
+  display:flex;
+  align-items:flex-start;
+  justify-content:flex-start;
+  padding:3px;
+  font-size:clamp(8px,2vw,13px);
+  color:#fff;
+  overflow:visible;
 }
-.cell:nth-child(4n){background:linear-gradient(145deg,#344563,#293957)}
-.cell.ladder-start,.cell.ladder-end{background:#24594c;border-color:#65c5a0}
-.cell.snake-start,.cell.snake-end{background:#673d48;border-color:#d98787}
+
+.cell:nth-child(4n){
+  background:linear-gradient(145deg,#344563,#293957);
+}
+
+.cell.ladder-start,.cell.ladder-end{
+  background:#24594c;
+  border-color:#65c5a0;
+}
+
+.cell.snake-start,.cell.snake-end{
+  background:#673d48;
+  border-color:#d98787;
+}
+
 .cell.start{outline:2px solid #d9b866}
-.cell.finish{outline:2px solid #f5df8b;background:#69552b}
-.cell.current-step{box-shadow:inset 0 0 0 3px #fff;background:#53668e!important;z-index:4}
-.cell>span,.cell>small{position:relative;z-index:3}
-.cell>small{display:none}
-.tokens{
-  position:absolute;inset:auto 2px 3px 2px;
-  display:flex;justify-content:center;gap:3px;
-  pointer-events:none;z-index:5;
+
+.cell.finish{
+  outline:2px solid #f5df8b;
+  background:#69552b;
 }
+
+.cell.current-step{
+  box-shadow:inset 0 0 0 3px #fff;
+  background:#53668e!important;
+  z-index:4;
+}
+
+.cell>span,.cell>small{
+  position:relative;
+  z-index:3;
+}
+
+.cell>small{display:none}
+
+.tokens{
+  position:absolute;
+  inset:auto 2px 3px 2px;
+  display:flex;
+  justify-content:center;
+  gap:3px;
+  pointer-events:none;
+  z-index:5;
+}
+
 .token{
-  width:clamp(14px,3vw,23px);height:clamp(14px,3vw,23px);
-  border-radius:50%;display:inline-flex;
-  align-items:center;justify-content:center;
-  font-size:10px;font-weight:bold;border:2px solid white;
-  color:#10172b;box-shadow:0 2px 5px #0009;
+  width:clamp(14px,3vw,23px);
+  height:clamp(14px,3vw,23px);
+  border-radius:50%;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-size:10px;
+  font-weight:bold;
+  border:2px solid white;
+  color:#10172b;
+  box-shadow:0 2px 5px #0009;
   transition:transform .15s;
 }
+
 .member-token{background:#e8c66c}
 .computer-token{background:#8fc9ef}
+
 .token.moving{animation:token-bounce .3s ease-in-out}
+
 @keyframes token-bounce{
   0%{transform:scale(.85)}
   50%{transform:scale(1.25)}
   100%{transform:scale(1)}
 }
+
 .legend{
-  display:flex;justify-content:center;gap:18px;
-  flex-wrap:wrap;margin:12px 0;font-size:14px;
+  display:flex;
+  justify-content:center;
+  gap:18px;
+  flex-wrap:wrap;
+  margin:12px 0;
+  font-size:14px;
 }
-.legend span{display:flex;align-items:center;gap:6px}
-.dot{width:13px;height:13px;border-radius:50%;display:inline-block}
+
+.legend span{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+
+.dot{
+  width:13px;
+  height:13px;
+  border-radius:50%;
+  display:inline-block;
+}
+
 .dice{
-  width:100px;height:100px;margin:15px auto;
-  display:flex;align-items:center;justify-content:center;
-  border-radius:20px;background:#f4ead1;color:#17213a;
-  font-size:54px;font-weight:bold;border:3px solid #d9b866;
+  width:100px;
+  height:100px;
+  margin:15px auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:20px;
+  background:#f4ead1;
+  color:#17213a;
+  font-size:54px;
+  font-weight:bold;
+  border:3px solid #d9b866;
   box-shadow:0 5px 15px #0005;
 }
+
 .dice.rolling{animation:dice-spin .22s linear infinite}
+
 @keyframes dice-spin{
   0%{transform:rotate(0deg) scale(1)}
   25%{transform:rotate(12deg) scale(1.08)}
@@ -101,17 +238,95 @@ input{
   75%{transform:rotate(-12deg) scale(1.08)}
   100%{transform:rotate(0deg) scale(1)}
 }
-.positions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.position-card{
-  background:#202d4d;border:1px solid #655532;
-  border-radius:10px;padding:12px;text-align:center;
+
+.positions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
 }
-.position-number{font-size:30px;color:#e9d8a6;font-weight:bold}
-.turn-indicator{color:#e9d8a6;font-size:17px;font-weight:bold;min-height:32px}
+
+.position-card{
+  min-width:0;
+  background:#202d4d;
+  border:1px solid #655532;
+  border-radius:10px;
+  padding:12px;
+  text-align:center;
+}
+
+.position-number{
+  font-size:30px;
+  color:#e9d8a6;
+  font-weight:bold;
+}
+
+.turn-indicator{
+  color:#e9d8a6;
+  font-size:17px;
+  font-weight:bold;
+  min-height:32px;
+}
+
 #moveMessage{min-height:48px}
+
 @media(max-width:500px){
-  .game-box{margin:10px 4px;padding:10px}
-  .panel{padding:10px}
+  .game-box{
+    width:calc(100% - 16px);
+    max-width:100%;
+    margin:8px auto;
+    padding:8px;
+    border-radius:13px;
+  }
+
+  .panel{
+    padding:8px;
+    margin:9px 0;
+  }
+
+  .board-wrap{
+    padding:0;
+    overflow:hidden;
+  }
+
+  .board{
+    width:100%;
+    gap:1px;
+  }
+
+  .cell{
+    padding:2px;
+    border-radius:3px;
+    font-size:clamp(7px,2.4vw,11px);
+  }
+
+  .token{
+    width:clamp(11px,3.2vw,18px);
+    height:clamp(11px,3.2vw,18px);
+    font-size:8px;
+    border-width:1px;
+  }
+
+  .tokens{
+    inset:auto 0 2px 0;
+    gap:1px;
+  }
+
+  .legend{
+    gap:8px;
+    font-size:11px;
+  }
+
+  .positions{gap:6px}
+
+  .position-card{padding:8px 4px}
+
+  .position-number{font-size:25px}
+
+  .dice{
+    width:85px;
+    height:85px;
+    font-size:46px;
+  }
 }
 </style>
 </head>
@@ -214,7 +429,6 @@ const ladders={
   40:59,51:67,63:81,71:91
 };
 
-/* مارهای باقی‌مانده؛ مارهای ۹۵ و ۹۹ حذف شده‌اند */
 const snakes={
   17:7,54:34,62:19,64:60,
   87:24,93:73
@@ -238,7 +452,7 @@ function readValue(obj,names,fallback){
 function wait(ms){
   return new Promise(resolve=>setTimeout(resolve,ms));
 }
-  /* ابزار ساخت عناصر SVG */
+
 function svgElement(name,attributes={}){
   const element=document.createElementNS(
     "http://www.w3.org/2000/svg",name
@@ -251,7 +465,6 @@ function svgElement(name,attributes={}){
   return element;
 }
 
-/* مرکز هر خانه روی مختصات SVG */
 function getCellCenter(number){
   const board=$("board");
   const cell=board.querySelector(
@@ -266,7 +479,6 @@ function getCellCenter(number){
   };
 }
 
-/* رسم نردبان */
 function drawLadder(svg,from,to,index){
   const a=getCellCenter(from);
   const b=getCellCenter(to);
@@ -339,7 +551,6 @@ function drawLadder(svg,from,to,index){
   svg.appendChild(group);
 }
 
-/* رسم مار */
 function drawSnake(svg,from,to,index){
   const head=getCellCenter(from);
   const tail=getCellCenter(to);
@@ -429,7 +640,6 @@ function drawSnake(svg,from,to,index){
   svg.appendChild(group);
 }
 
-/* نشان پررنگ‌تر ELORA در مرکز زمین */
 function drawCenterBrand(svg){
   const group=svgElement("g",{
     opacity:"0.88",
@@ -488,7 +698,6 @@ function drawCenterBrand(svg){
   svg.appendChild(group);
 }
 
-/* بازسازی مسیرهای زمین */
 function drawBoardDecorations(){
   const svg=$("boardDecor");
   const board=$("board");
@@ -509,7 +718,6 @@ function drawBoardDecorations(){
   drawCenterBrand(svg);
 }
 
-/* ساخت خانه‌های زمین */
 function createBoard(){
   const board=$("board");
   const svg=$("boardDecor");
@@ -549,7 +757,6 @@ function createBoard(){
   requestAnimationFrame(drawBoardDecorations);
 }
 
-/* ساخت مهره‌ها */
 function createTokens(){
   const member=document.createElement("span");
   member.id="memberToken";
@@ -582,7 +789,6 @@ function placeToken(token,position){
   tokens.appendChild(token);
 }
 
-/* نمایش وضعیت مهره‌ها */
 function renderBoard(){
   if(!gameState)return;
 
@@ -598,7 +804,7 @@ function renderBoard(){
   $("memberPosition").textContent=fa(member);
   $("computerPosition").textContent=fa(computer);
 }
-  /* حرکت خانه‌به‌خانه مهره */
+
 async function animateToken(type,oldPosition,newPosition,dice){
   const token=type==="member"?$("memberToken"):$("computerToken");
 
@@ -665,7 +871,6 @@ async function animateToken(type,oldPosition,newPosition,dice){
   updatePosition(newPosition);
 }
 
-/* انیمیشن تاس */
 async function rollDiceAnimation(finalNumber,playerName){
   const dice=$("dice");
 
@@ -686,7 +891,6 @@ async function rollDiceAnimation(finalNumber,playerName){
   await wait(450);
 }
 
-/* دریافت وضعیت بازی از سرور */
 async function syncGameState(){
   const {data,error}=await supabase.rpc(
     "elora_snake_start",
@@ -713,7 +917,6 @@ async function syncGameState(){
   return gameState;
 }
 
-/* ورود به بازی */
 async function startGame(){
   const platoId=$("platoId").value.trim();
 
@@ -809,7 +1012,6 @@ async function startGame(){
   }
 }
 
-/* کنترل دکمه تاس */
 function updateRollButton(){
   if(gameState?.status!=="playing"){
     $("rollButton").disabled=true;
@@ -823,7 +1025,6 @@ function updateRollButton(){
     :"🎲 انداختن تاس";
 }
 
-/* نوبت کامپیوتر */
 async function runComputerTurn(){
   if(!attemptId||!accessToken)return;
 
@@ -880,7 +1081,6 @@ async function runComputerTurn(){
   updateRollButton();
 }
 
-/* نوبت بازیکن */
 async function rollDice(){
   if(busy||!attemptId||!accessToken)return;
   if(gameState?.status!=="playing")return;
@@ -973,7 +1173,6 @@ async function rollDice(){
   }
 }
 
-/* پایان بازی */
 function showFinish(state){
   hide("gamePanel");
   hide("joinPanel");
@@ -1004,7 +1203,6 @@ function showFinish(state){
   }
 }
 
-/* رویدادها */
 $("joinButton").addEventListener("click",startGame);
 $("rollButton").addEventListener("click",rollDice);
 
