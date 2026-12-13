@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -28,6 +29,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 .editing-banner{display:none;background:#293b61;border:1px solid #d9b866;padding:12px;border-radius:10px;margin:12px 0}
 .cancel-button{background:#777;color:white}
 .danger-button{background:#a94444;color:white}
+.night-game-note{color:#e9d8a6;line-height:1.9}
 </style>
 </head>
 <body>
@@ -83,6 +85,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="7">شب ۷</option>
   <option value="8">شب ۸ - حدس نام فیلم</option>
   <option value="9">شب ۹ - مار و پله</option>
+  <option value="10">شب ۱۰ - گل یا پوچ</option>
 </select>
 
 <div class="grid">
@@ -170,11 +173,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 
 <div id="movieGroup" class="field-group" style="display:none">
   <h3>تنظیم فیلم شب هشتم</h3>
-  <p class="hint">
-    ابتدا شمارش ۱، ۲، ۳ نمایش داده می‌شود.
-    سپس کلیپ فیلم پخش می‌شود و پس از پایان مدت تعیین‌شده،
-    چهار گزینه به‌صورت خودکار نمایش داده می‌شوند.
-  </p>
+  <p class="hint">ابتدا شمارش ۱، ۲، ۳ نمایش داده می‌شود. سپس کلیپ فیلم پخش می‌شود و پس از پایان مدت تعیین‌شده، چهار گزینه نمایش داده می‌شوند.</p>
   <p class="hint">برای هر سؤال یک ویدیوی جداگانه انتخاب کن. فرمت‌های MP4 و WebM پشتیبانی می‌شوند.</p>
   <input id="videoPath" type="hidden">
   <label>مدت پخش ویدیو (ثانیه)</label>
@@ -243,12 +242,32 @@ function addText(parent,tag,text,className){
   return element;
 }
 
+function isGameOnlyDay(day){
+  return Number(day) === 9 || Number(day) === 10;
+}
+
+function updateEditorVisibility(){
+  const gameOnly = isGameOnlyDay($("day").value);
+
+  $("savedQuestionsCard").style.display = gameOnly ? "none" : "block";
+  $("editorCard").style.display = gameOnly ? "none" : "block";
+  $("mediaUploadCard").style.display = gameOnly ? "none" : "block";
+
+  if(gameOnly){
+    $("savedQuestions").textContent = "";
+    $("contentMessage").textContent =
+      Number($("day").value) === 10
+        ? "شب دهم یک بازی مستقل گل یا پوچ است و نیازی به ثبت سؤال یا رسانه ندارد."
+        : "شب نهم یک بازی مستقل مار و پله است و نیازی به ثبت سؤال ندارد.";
+  }
+}
+
 async function loadNextStep(day){
   if(editingStep !== null) return;
 
   const stepInput = $("step");
 
-  if(Number(day) === 9){
+  if(isGameOnlyDay(day)){
     stepInput.value = 1;
     stepInput.disabled = true;
     return true;
@@ -290,9 +309,7 @@ function loadQuestionDetails(card,question){
 
   if(content.audio_path) addText(card,"p","فایل صوتی: "+content.audio_path);
   if(content.video_path) addText(card,"p","فایل ویدیو: "+content.video_path);
-
   if(content.play_seconds) addText(card,"p","مدت پخش: "+content.play_seconds+" ثانیه");
-
   if(content.image_path) addText(card,"p","فایل تصویر: "+content.image_path);
   if(type === "image_puzzle") addText(card,"p","تعداد قطعات: ۱۶ (۴ × ۴)");
   if(content.blur_amount) addText(card,"p","شدت تاری: "+content.blur_amount);
@@ -306,17 +323,12 @@ async function loadSavedQuestions(){
   const day = Number($("day").value);
   const container = $("savedQuestions");
 
-  if(day === 9){
-    $("savedQuestionsCard").style.display = "none";
-    $("editorCard").style.display = "none";
-    $("mediaUploadCard").style.display = "none";
-    container.textContent = "";
+  if(isGameOnlyDay(day)){
+    updateEditorVisibility();
     return;
   }
 
-  $("savedQuestionsCard").style.display = "block";
-  $("editorCard").style.display = "block";
-  $("mediaUploadCard").style.display = "block";
+  updateEditorVisibility();
   container.textContent = "در حال دریافت سؤال‌ها...";
 
   const {data,error} = await client
@@ -448,6 +460,7 @@ $("day").addEventListener("change",async()=>{
   }
 
   $("contentMessage").textContent = "";
+  updateEditorVisibility();
   await loadNextStep(Number($("day").value));
   await loadSavedQuestions();
 });
@@ -476,6 +489,7 @@ async function showManager(){
   $("managerPanel").style.display = "block";
 
   await loadNights();
+  updateEditorVisibility();
   await loadNextStep(Number($("day").value));
   await loadSavedQuestions();
 }
@@ -500,10 +514,13 @@ async function loadNights(){
   nights.appendChild(refresh);
 
   (data || []).forEach(night=>{
+    const dayNo = Number(night.day_no);
+    const gameOnly = isGameOnlyDay(dayNo);
+
     const card = document.createElement("article");
     card.className = "card";
 
-    addText(card,"h3","شب "+night.day_no+" - "+night.title);
+    addText(card,"h3","شب "+dayNo+" - "+night.title);
     addText(card,"p","وضعیت: "+night.status);
 
     const duration = document.createElement("input");
@@ -512,9 +529,7 @@ async function loadNights(){
     duration.max = "1440";
     duration.value = night.duration_minutes || 30;
     duration.disabled = !!night.started_at;
-    if (Number(night.day_no) === 9) {
-  duration.style.display = "none";
-}
+    if(gameOnly) duration.style.display = "none";
 
     const start = document.createElement("button");
     start.textContent = night.started_at ? "مسابقه قبلاً شروع شده" : "شروع مسابقه";
@@ -524,25 +539,33 @@ async function loadNights(){
     end.textContent = "پایان دادن به مسابقه";
     end.className = "danger-button";
 
-    
-const isLive = Number(night.day_no) === 9
-  ? night.status === "live"
-  : night.status === "live" &&
-    night.ends_at &&
-    new Date(night.ends_at).getTime() > Date.now();
+    const isLive = night.status === "live" &&
+      night.ends_at &&
+      (dayNo === 9 || dayNo === 10 ||
+       new Date(night.ends_at).getTime() > Date.now());
 
-end.disabled = !isLive;
-
+    end.disabled = !isLive;
 
     const result = document.createElement("p");
+    result.className = "status-text";
     result.textContent = night.ends_at
       ? "پایان: "+new Date(night.ends_at).toLocaleString("fa-IR")
       : "هنوز شروع نشده است.";
 
+    if(dayNo === 10){
+      addText(card,"p",
+        "بازی گل یا پوچ شامل ۱۰ دور است؛ هر پاسخ صحیح ۲ امتیاز دارد و حداکثر امتیاز ۲۰ است.",
+        "night-game-note"
+      );
+    }else if(dayNo === 9){
+      addText(card,"p","بازی مار و پله بدون محدودیت زمانی اجرا می‌شود.","night-game-note");
+    }
+
     start.addEventListener("click",async()=>{
       const minutes = Number(duration.value);
 
-      if(!Number.isInteger(minutes) || minutes < 1 || minutes > 1440){
+      if(!gameOnly &&
+         (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)){
         result.textContent = "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
         return;
       }
@@ -551,15 +574,13 @@ end.disabled = !isLive;
 
       start.disabled = true;
 
-      if(Number(night.day_no) === 9){
-        result.textContent = "در حال آماده‌سازی بازی مار و پله...";
-      }else{
+      if(!gameOnly){
         result.textContent = "در حال بررسی سؤال‌ها...";
 
         const {data:questions,error:questionError} = await client
           .from("elora_content")
           .select("step_index")
-          .eq("day_no",night.day_no)
+          .eq("day_no",dayNo)
           .order("step_index",{ascending:true});
 
         if(questionError){
@@ -581,15 +602,19 @@ end.disabled = !isLive;
           start.disabled = false;
           return;
         }
+      }else{
+        result.textContent = dayNo === 10
+          ? "در حال آماده‌سازی بازی گل یا پوچ..."
+          : "در حال آماده‌سازی بازی مار و پله...";
       }
 
-      const {error} = await client.rpc("elora_start_challenge",{
-        p_day:night.day_no,
-        p_duration_minutes:minutes
+      const {error:startError} = await client.rpc("elora_start_challenge",{
+        p_day:dayNo,
+        p_duration_minutes:gameOnly ? 30 : minutes
       });
 
-      if(error){
-        result.textContent = "خطا: "+error.message;
+      if(startError){
+        result.textContent = "خطا: "+startError.message;
         start.disabled = false;
         return;
       }
@@ -604,10 +629,12 @@ end.disabled = !isLive;
       end.disabled = true;
       result.textContent = "در حال پایان دادن...";
 
-      const {error} = await client.rpc("elora_end_challenge",{p_day:night.day_no});
+      const {error:endError} = await client.rpc("elora_end_challenge",{
+        p_day:dayNo
+      });
 
-      if(error){
-        result.textContent = "خطا: "+error.message;
+      if(endError){
+        result.textContent = "خطا: "+endError.message;
         end.disabled = false;
         return;
       }
@@ -689,6 +716,11 @@ $("saveContent").addEventListener("click",async()=>{
   let content = {};
   let answer = {};
   const question = $("questionText").value.trim();
+
+  if(isGameOnlyDay(day)){
+    $("contentMessage").textContent = "برای شب‌های ۹ و ۱۰ نیازی به ثبت سؤال نیست.";
+    return;
+  }
 
   if(editingStep !== null &&
      (day !== editingDay || step !== editingStep)){
@@ -820,9 +852,7 @@ $("saveContent").addEventListener("click",async()=>{
     }
 
     if(!question){
-      $("contentMessage").text
-
-Content = "متن سؤال را وارد کن.";
+      $("contentMessage").textContent = "متن سؤال را وارد کن.";
       return;
     }
 
@@ -883,9 +913,7 @@ Content = "متن سؤال را وارد کن.";
       options:checked.options
     };
 
-    answer = {
-      correct_index:Number($("correctOption").value)
-    };
+    answer = {correct_index:Number($("correctOption").value)};
   }
 
   else{
