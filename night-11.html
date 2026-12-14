@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -144,7 +143,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   display:flex;
   justify-content:center;
   align-items:flex-end;
-  gap:clamp(25px,12vw,110px);
+  gap:clamp(8px,4vw,35px);
   min-height:245px;
   position:relative;
   width:100%;
@@ -152,7 +151,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
 }
 
 .cup-slot{
-  width:clamp(115px,27vw,190px);
+  width:clamp(82px,24vw,170px);
   height:230px;
   flex:0 0 auto;
   position:relative;
@@ -341,8 +340,8 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   .game-container{padding:13px}
   .panel{padding:13px}
   .arena{padding-top:20px;min-height:350px}
-  .cups-area{min-height:225px;gap:25px}
-  .cup-slot{width:clamp(115px,36vw,145px);height:215px}
+  .cups-area{min-height:225px;gap:8px}
+  .cup-slot{width:clamp(82px,27vw,120px);height:215px}
   .cup{height:125px}
   .cup-choice{height:145px}
   .cup-slot.reveal .cup-choice{bottom:78px}
@@ -366,7 +365,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   <h2>پیدا کردن توپ زیر سطل قرمز</h2>
 
   <p class="subtitle">
-    توپ فلزی را به خاطر بسپار! سطل‌ها جابه‌جا می‌شوند؛
+    توپ فلزی را به خاطر بسپار! سه سطل جابه‌جا می‌شوند؛
     بعد از توقف، سطلی را که توپ زیر آن است انتخاب کن.
   </p>
 
@@ -420,6 +419,15 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
           </button>
         </div>
 
+        <div class="cup-slot" id="slot3">
+          <div class="ball hidden" id="ball3"></div>
+          <button class="cup-choice" id="cup3" disabled
+            aria-label="سطل شماره سه">
+            <span class="cup"></span>
+            <span class="cup-number" id="number3">۳</span>
+          </button>
+        </div>
+
       </div>
 
       <div class="shuffle-label" id="shuffleLabel">آماده شو...</div>
@@ -459,9 +467,10 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
     <h3>قوانین بازی</h3>
     <ul class="rules">
       <li>بازی شامل ۱۰ دور است.</li>
-      <li>ابتدا توپ زیر یکی از دو سطل نمایش داده می‌شود.</li>
-      <li>سطل‌ها به مدت ۳ ثانیه جابه‌جا می‌شوند.</li>
-      <li>بعد از توقف، یکی از سطل‌ها را انتخاب کن.</li>
+      <li>ابتدا توپ زیر یکی از سه سطل نمایش داده می‌شود.</li>
+      <li>سه سطل به مدت ۳ ثانیه جابه‌جا می‌شوند.</li>
+      <li>ترتیب و تعداد جابه‌جایی‌ها در هر دور تصادفی است.</li>
+      <li>بعد از توقف، یکی از سه سطل را انتخاب کن.</li>
       <li>هر پاسخ درست ۲ امتیاز دارد.</li>
       <li>پاسخ اشتباه امتیازی ندارد.</li>
       <li>راند بعدی به‌صورت خودکار شروع می‌شود.</li>
@@ -504,8 +513,12 @@ let currentBallCup = null;
 let animationFrame = null;
 let animationTimers = [];
 
-let shuffleDelta = 0;
-let cupsSwapped = false;
+/*
+  cupPositions مشخص می‌کند هر سطل به کدام
+  موقعیت اولیه منتقل شده است.
+*/
+let cupPositions = [0,1,2];
+let cupOriginalLeft = [];
 
 const faNumber = value =>
   Number(value).toLocaleString("fa-IR");
@@ -521,13 +534,15 @@ function showMessage(element,text,type=""){
 }
 
 function setChoicesEnabled(enabled){
-  $("cup1").disabled = !enabled;
-  $("cup2").disabled = !enabled;
+  [1,2,3].forEach(n=>{
+    $("cup"+n).disabled = !enabled;
+  });
 }
 
 function setCupNumbers(visible){
-  $("number1").classList.toggle("visible",visible);
-  $("number2").classList.toggle("visible",visible);
+  [1,2,3].forEach(n=>{
+    $("number"+n).classList.toggle("visible",visible);
+  });
 }
 
 function updateStats(){
@@ -557,121 +572,112 @@ function resetVisuals(){
   setChoicesEnabled(false);
   setCupNumbers(false);
 
-  $("cup1").classList.remove("selected");
-  $("cup2").classList.remove("selected");
+  [1,2,3].forEach(n=>{
+    $("cup"+n).classList.remove("selected");
 
-  $("slot1").classList.remove("reveal","cover");
-  $("slot2").classList.remove("reveal","cover");
+    $("slot"+n).classList.remove("reveal","cover");
+    $("slot"+n).style.transform = "translateX(0)";
 
-  $("slot1").style.transform = "translateX(0)";
-  $("slot2").style.transform = "translateX(0)";
+    $("ball"+n).classList.add("hidden");
+  });
 
-  $("ball1").classList.add("hidden");
-  $("ball2").classList.add("hidden");
+  cupPositions = [0,1,2];
+  cupOriginalLeft = [];
 
   $("countdown").textContent = "";
 }
 
 function setBallUnderCup(cupNo){
-  $("ball1").classList.toggle("hidden",cupNo !== 1);
-  $("ball2").classList.toggle("hidden",cupNo !== 2);
+  [1,2,3].forEach(n=>{
+    $("ball"+n).classList.toggle("hidden",cupNo !== n);
+  });
 }
 
 /*
-  جابه‌جایی هر دو سطل با فاصله ثابت.
-  فاصله در شروع انیمیشن محاسبه می‌شود،
-  نه در هر مرحله از حرکت.
+  انتخاب دو سطل متفاوت و جابه‌جایی موقعیت آن‌ها.
+  خود سطل و توپ همراه آن حرکت می‌کنند.
 */
 function swapCups(){
 
-  const slot1 = $("slot1");
-  const slot2 = $("slot2");
+  const a = Math.floor(Math.random()*3);
 
-  cupsSwapped = !cupsSwapped;
+  let b = Math.floor(Math.random()*3);
 
-  if(cupsSwapped){
-    slot1.style.transform =
-      "translateX("+shuffleDelta+"px)";
+  while(b === a){
+    b = Math.floor(Math.random()*3);
+  }
 
-    slot2.style.transform =
-      "translateX("+(-shuffleDelta)+"px)";
-  }else{
-    slot1.style.transform = "translateX(0)";
-    slot2.style.transform = "translateX(0)";
+  [cupPositions[a],cupPositions[b]] =
+    [cupPositions[b],cupPositions[a]];
+
+  for(let i=0;i<3;i++){
+
+    const slot = $("slot"+(i+1));
+
+    const distance =
+      cupOriginalLeft[cupPositions[i]] -
+      cupOriginalLeft[i];
+
+    slot.style.transform =
+      "translateX("+distance+"px)";
   }
 }
-
 
 async function runShuffleAnimation(){
 
   resetVisuals();
 
-  const slot1 = $("slot1");
-  const slot2 = $("slot2");
-
-  cupsSwapped = false;
-
-  slot1.style.transform = "translateX(0)";
-  slot2.style.transform = "translateX(0)";
-
   $("arenaTitle").textContent = "توپ را به خاطر بسپار!";
-  $("shuffleLabel").textContent = "توپ زیر یکی از سطل‌ها قرار دارد.";
+  $("shuffleLabel").textContent =
+    "توپ زیر یکی از سطل‌ها قرار دارد.";
 
-  // نمایش توپ زیر سطل صحیح
+  // نمایش توپ زیر سطل اولیه
   setBallUnderCup(currentBallCup);
 
-  slot1.classList.add("reveal");
-  slot2.classList.add("reveal");
+  [1,2,3].forEach(n=>{
+    $("slot"+n).classList.add("reveal");
+  });
 
   await delay(1100);
 
   // پوشاندن توپ
-  slot1.classList.remove("reveal");
-  slot2.classList.remove("reveal");
-
-  slot1.classList.add("cover");
-  slot2.classList.add("cover");
+  [1,2,3].forEach(n=>{
+    $("slot"+n).classList.remove("reveal");
+    $("slot"+n).classList.add("cover");
+  });
 
   await delay(600);
 
-  $("arenaTitle").textContent = "حالا سطل‌ها را دنبال کن!";
-  $("shuffleLabel").textContent = "جابه‌جایی سطل‌ها...";
+  $("arenaTitle").textContent =
+    "حالا سطل‌ها را دنبال کن!";
 
-  // محاسبه فاصله واقعی بین دو سطل
-  const rect1 = slot1.getBoundingClientRect();
-  const rect2 = slot2.getBoundingClientRect();
+  $("shuffleLabel").textContent =
+    "جابه‌جایی سطل‌ها...";
 
-  // علامت فاصله را حفظ کن چون صفحه RTL است
-  shuffleDelta = rect2.left - rect1.left;
+  // ثبت موقعیت اولیه سه سطل
+  cupOriginalLeft = [1,2,3].map(n=>
+    $("slot"+n).getBoundingClientRect().left
+  );
+
+  cupPositions = [0,1,2];
 
   const startTime = performance.now();
   const duration = 3000;
 
-  // تعداد جابه‌جایی‌ها در هر دور: تصادفی بین ۶ تا ۱۰
-  const swapCount = 6 + Math.floor(Math.random() * 5);
+  // تعداد جابه‌جایی تصادفی بین ۸ تا ۱۴
+  const swapCount =
+    8 + Math.floor(Math.random()*7);
 
-  // زمان‌های تصادفی برای جابه‌جایی‌ها
-  const swapTimes = [];
+  // ساخت زمان‌های تصادفی با فاصله مناسب
+  const swapTimes = Array.from(
+    {length:swapCount},
+    (_,i)=>{
+      const base =
+        180 + i*(2520/(swapCount-1));
 
-  const minTime = 180;
-  const maxTime = 2750;
-
-  while(swapTimes.length < swapCount){
-
-    const randomTime =
-      minTime + Math.random() * (maxTime - minTime);
-
-    // فاصله زمانی حداقل ۱۸۰ میلی‌ثانیه
-    const isFarEnough = swapTimes.every(
-      time => Math.abs(time - randomTime) >= 180
-    );
-
-    if(isFarEnough){
-      swapTimes.push(randomTime);
+      return base + (Math.random()-.5)*100;
     }
-  }
-
-  swapTimes.sort((a,b)=>a-b);
+  ).sort((a,b)=>a-b);
 
   let nextSwap = 0;
 
@@ -679,17 +685,17 @@ async function runShuffleAnimation(){
 
     function animate(now){
 
-      const elapsed = now - startTime;
+      const elapsed = now-startTime;
 
       const remaining = Math.max(
         0,
-        Math.ceil((duration - elapsed) / 1000)
+        Math.ceil((duration-elapsed)/1000)
       );
 
       $("countdown").textContent =
         remaining ? faNumber(remaining) : "";
 
-      // اجرای جابه‌جایی‌ها در زمان‌های تصادفی
+      // اجرای جابه‌جایی‌ها در زمان‌های تعیین‌شده
       while(
         nextSwap < swapTimes.length &&
         elapsed >= swapTimes[nextSwap]
@@ -700,22 +706,27 @@ async function runShuffleAnimation(){
 
       if(elapsed < duration){
 
-        animationFrame = requestAnimationFrame(animate);
+        animationFrame =
+          requestAnimationFrame(animate);
 
       }else{
 
         animationFrame = null;
 
         $("countdown").textContent = "";
-        $("arenaTitle").textContent = "توپ زیر کدام سطل است؟";
-        $("shuffleLabel").textContent = "حالا انتخاب کن!";
+
+        $("arenaTitle").textContent =
+          "توپ زیر کدام سطل است؟";
+
+        $("shuffleLabel").textContent =
+          "حالا انتخاب کن!";
 
         setCupNumbers(true);
         setChoicesEnabled(true);
 
         showMessage(
           $("feedback"),
-          "سطل شمارهٔ ۱ یا ۲ را انتخاب کن."
+          "یکی از سطل‌های شمارهٔ ۱، ۲ یا ۳ را انتخاب کن."
         );
 
         resolve();
@@ -748,7 +759,7 @@ async function fetchCurrentRound(){
   totalPoints = Number(game.total_points || 0);
   currentBallCup = Number(game.ball_cup);
 
-  if(![1,2].includes(currentBallCup)){
+  if(![1,2,3].includes(currentBallCup)){
     throw new Error("جای توپ از سرور دریافت نشد.");
   }
 
@@ -777,7 +788,7 @@ async function startAttempt(){
   busy = true;
   $("startButton").disabled = true;
 
-  showMessage($("loginMessage"),"در حال اتصال به بازی...");
+  showMessage($("loginMessage"),"در حال اتصال به سرور...");
 
   try{
 
@@ -830,13 +841,20 @@ async function startAttempt(){
 
 async function chooseCup(selectedCup){
 
-  if(busy || $("cup1").disabled || $("cup2").disabled) return;
+  if(
+    busy ||
+    $("cup1").disabled ||
+    $("cup2").disabled ||
+    $("cup3").disabled
+  ) return;
 
   busy = true;
   setChoicesEnabled(false);
 
   $("cup"+selectedCup).classList.add("selected");
-  $("shuffleLabel").textContent = "در حال بررسی انتخاب...";
+
+  $("shuffleLabel").textContent =
+    "در حال بررسی انتخاب...";
 
   try{
 
@@ -853,7 +871,9 @@ async function chooseCup(selectedCup){
 
     const result = normalizeResult(data);
 
-    totalPoints = Number(result.total_points ?? totalPoints);
+    totalPoints =
+      Number(result.total_points ?? totalPoints);
+
     updateStats();
 
     if(result.correct === true){
@@ -906,7 +926,7 @@ async function chooseCup(selectedCup){
     );
 
     $("shuffleLabel").textContent =
-      "برای جلوگیری از ثبت پاسخ تکراری، بازی را دوباره بررسی کن.";
+      "برای جلوگیری از ثبت پاسخ تکراری، وضعیت بازی را بررسی کن.";
 
   }finally{
     busy = false;
@@ -1029,8 +1049,12 @@ $("platoId").addEventListener("keydown",event=>{
   if(event.key === "Enter") startAttempt();
 });
 
-$("cup1").addEventListener("click",()=>chooseCup(1));
-$("cup2").addEventListener("click",()=>chooseCup(2));
+[1,2,3].forEach(n=>{
+  $("cup"+n).addEventListener(
+    "click",
+    ()=>chooseCup(n)
+  );
+});
 
 })();
 </script>
