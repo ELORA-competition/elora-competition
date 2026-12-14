@@ -524,26 +524,81 @@ function updateTimer(){
   }
 }
 
-function handleLocalTimeout(){
+/*
+  پایان زمان:
+  نتیجه فقط پس از پاسخ سرور نمایش داده می‌شود.
+*/
+
+async function handleLocalTimeout(){
   if(gameFinished) return;
 
   gameFinished = true;
   busy = true;
 
-  if(timerInterval) clearInterval(timerInterval);
-  if(mismatchTimeout) clearTimeout(mismatchTimeout);
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  if(mismatchTimeout){
+    clearTimeout(mismatchTimeout);
+    mismatchTimeout = null;
+  }
 
   $("board").querySelectorAll("button").forEach(button=>{
     button.disabled = true;
   });
 
-  setGameStatus("زمان بازی تمام شد.");
+  setGameStatus("زمان تمام شد؛ در حال ثبت نتیجه در سرور...");
 
-  showResult(
-    false,
-    "زمان مجاز به پایان رسید.",
-    0
-  );
+  try{
+    const {data,error} = await supabase.rpc(
+      "elora_memory_expire",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
+
+    if(error) throw error;
+
+    const result = unwrap(data);
+
+    const status = getField(result,["status"]);
+    const points = Number(getField(result,["points"]) ?? 0);
+
+    if(status === "completed"){
+      showResult(
+        true,
+        "بازی پیش از پایان زمان با موفقیت تکمیل شده است.",
+        points || 3
+      );
+      return;
+    }
+
+    if(status === "expired" || status === "failed"){
+      showResult(
+        false,
+        "زمان مجاز به پایان رسید. نتیجه در سرور ثبت شد.",
+        0
+      );
+      return;
+    }
+
+    throw new Error("پاسخ پایان بازی از سرور معتبر نیست.");
+
+  }catch(error){
+    console.error("Memory expiration error:",error);
+
+    showResult(
+      false,
+      "زمان بازی تمام شده، اما ثبت نتیجه در سرور با خطا روبه‌رو شد.",
+      0
+    );
+
+    $("resultStatus").textContent =
+      "خطای سرور: " + getErrorMessage(error);
+  }
 }
 
 /* ساخت کارت‌ها */
@@ -666,8 +721,15 @@ function updateProgress(){
 /* پایان بازی */
 
 function showResult(success,description,points){
-  if(timerInterval) clearInterval(timerInterval);
-  if(mismatchTimeout) clearTimeout(mismatchTimeout);
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+
+  if(mismatchTimeout){
+    clearTimeout(mismatchTimeout);
+    mismatchTimeout = null;
+  }
 
   gameFinished = true;
   busy = true;
@@ -851,7 +913,7 @@ async function chooseCard(index){
     );
 
     if(status === "expired"){
-      handleLocalTimeout();
+      await handleLocalTimeout();
       return;
     }
 
@@ -1029,14 +1091,16 @@ async function finishSuccessfulGame(points){
 
     showResult(
       true,
-      "تمام ۱۲ جفت را پیدا کردی. نتیجه بازی ثبت شد.",
+      "تمام ۱۲ جفت را پیدا کردی. نتیجه بازی ثبت شده است.",
       points || 3
     );
 
   }catch(error){
+    console.error("Complete attempt:",error);
+
     showResult(
       true,
-      "تمام جفت‌ها پیدا شدند. امتیاز در بازی ثبت شده است.",
+      "تمام جفت‌ها پیدا شدند. امتیاز بازی در سرور ثبت شده است.",
       3
     );
   }
