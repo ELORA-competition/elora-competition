@@ -76,6 +76,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
 }
 
 .main-button:disabled{opacity:.45;cursor:not-allowed}
+
 .secondary-button{
   display:inline-block;
   padding:11px 22px;
@@ -143,14 +144,15 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   display:flex;
   justify-content:center;
   align-items:flex-end;
-  gap:clamp(30px,12vw,110px);
+  gap:clamp(25px,12vw,110px);
   min-height:245px;
   position:relative;
   width:100%;
+  direction:rtl;
 }
 
 .cup-slot{
-  width:clamp(125px,27vw,190px);
+  width:clamp(115px,27vw,190px);
   height:230px;
   flex:0 0 auto;
   position:relative;
@@ -236,6 +238,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
 .cup-number.visible{opacity:1}
 
 .cup-choice:disabled{cursor:default}
+
 .cup-choice:not(:disabled):hover .cup{
   filter:brightness(1.2);
   transform:translateY(-7px);
@@ -501,6 +504,9 @@ let currentBallCup = null;
 let animationFrame = null;
 let animationTimers = [];
 
+let shuffleDelta = 0;
+let cupsSwapped = false;
+
 const faNumber = value =>
   Number(value).toLocaleString("fa-IR");
 
@@ -571,91 +577,132 @@ function setBallUnderCup(cupNo){
   $("ball2").classList.toggle("hidden",cupNo !== 2);
 }
 
+/*
+  جابه‌جایی هر دو سطل با فاصله ثابت.
+  فاصله در شروع انیمیشن محاسبه می‌شود،
+  نه در هر مرحله از حرکت.
+*/
 function swapCups(){
+
   const slot1 = $("slot1");
   const slot2 = $("slot2");
 
-  const rect1 = slot1.getBoundingClientRect();
-  const rect2 = slot2.getBoundingClientRect();
+  cupsSwapped = !cupsSwapped;
 
-  const distance = rect2.left - rect1.left;
+  if(cupsSwapped){
+    slot1.style.transform =
+      "translateX("+shuffleDelta+"px)";
 
-  const current1 = slot1.dataset.position === "right" ? "right" : "left";
-  const next = current1 === "left" ? "right" : "left";
-
-  slot1.style.transform =
-    next === "right"
-      ? "translateX("+distance+"px)"
-      : "translateX(0)";
-
-  slot2.style.transform =
-    next === "left"
-      ? "translateX("+(-distance)+"px)"
-      : "translateX(0)";
-
-  slot1.dataset.position = next;
-  slot2.dataset.position = next === "right" ? "left" : "right";
+    slot2.style.transform =
+      "translateX("+(-shuffleDelta)+"px)";
+  }else{
+    slot1.style.transform = "translateX(0)";
+    slot2.style.transform = "translateX(0)";
+  }
 }
 
 async function runShuffleAnimation(){
 
   resetVisuals();
 
-  $("slot1").dataset.position = "left";
-  $("slot2").dataset.position = "right";
+  const slot1 = $("slot1");
+  const slot2 = $("slot2");
+
+  cupsSwapped = false;
+
+  slot1.style.transform = "translateX(0)";
+  slot2.style.transform = "translateX(0)";
 
   $("arenaTitle").textContent = "توپ را به خاطر بسپار!";
   $("shuffleLabel").textContent = "توپ زیر یکی از سطل‌ها قرار دارد.";
 
-  // توپ زیر سطل واقعی این دور نمایش داده می‌شود.
+  // نمایش توپ زیر سطل صحیح
   setBallUnderCup(currentBallCup);
 
-  // ابتدا سطل‌ها بالا می‌روند تا توپ دیده شود.
-  $("slot1").classList.add("reveal");
-  $("slot2").classList.add("reveal");
+  // بالا رفتن هم‌زمان هر دو سطل
+  slot1.classList.add("reveal");
+  slot2.classList.add("reveal");
 
   await delay(1100);
 
-  // سطل‌ها روی توپ قرار می‌گیرند.
-  $("slot1").classList.remove("reveal");
-  $("slot2").classList.remove("reveal");
-  $("slot1").classList.add("cover");
-  $("slot2").classList.add("cover");
+  // پوشاندن توپ
+  slot1.classList.remove("reveal");
+  slot2.classList.remove("reveal");
+
+  slot1.classList.add("cover");
+  slot2.classList.add("cover");
 
   await delay(600);
 
   $("arenaTitle").textContent = "حالا سطل‌ها را دنبال کن!";
   $("shuffleLabel").textContent = "جابه‌جایی سطل‌ها...";
 
-  // توپ دیگر دیده نمی‌شود؛ اما همراه سطل درست جابه‌جا خواهد شد.
+  /*
+    نکته مهم:
+    چون صفحه RTL است، ممکن است فاصله منفی باشد.
+    قدرمطلق فاصله باعث می‌شود هر دو سطل
+    دقیقاً به جای یکدیگر منتقل شوند.
+  */
+  const rect1 = slot1.getBoundingClientRect();
+  const rect2 = slot2.getBoundingClientRect();
+
+  shuffleDelta = Math.abs(rect2.left - rect1.left);
+
   const startTime = performance.now();
   const duration = 3000;
-  const swapTimes = [250,650,1050,1450,1900,2350,2750];
+
+  // هفت جابه‌جایی در سه ثانیه
+  const swapTimes = [
+    180, 580, 980, 1380, 1780, 2180, 2580
+  ];
+
   let nextSwap = 0;
-  let swapped = false;
 
   await new Promise(resolve=>{
 
     function animate(now){
-      const elapsed = now-startTime;
-      const remaining = Math.max(0,Math.ceil((duration-elapsed)/1000));
+
+      const elapsed = now - startTime;
+
+      const remaining = Math.max(
+        0,
+        Math.ceil((duration - elapsed) / 1000)
+      );
 
       $("countdown").textContent =
         remaining ? faNumber(remaining) : "";
 
-      while(nextSwap < swapTimes.length &&
-            elapsed >= swapTimes[nextSwap]){
+      while(
+        nextSwap < swapTimes.length &&
+        elapsed >= swapTimes[nextSwap]
+      ){
         swapCups();
         nextSwap++;
-        swapped = !swapped;
       }
 
       if(elapsed < duration){
+
         animationFrame = requestAnimationFrame(animate);
+
       }else{
+
         animationFrame = null;
 
-        // جای سطل‌ها و شماره‌ها ثابت می‌شود.
+        // ثبت موقعیت نهایی هر دو سطل
+        if(cupsSwapped){
+
+          slot1.style.transform =
+            "translateX("+shuffleDelta+"px)";
+
+          slot2.style.transform =
+            "translateX("+(-shuffleDelta)+"px)";
+
+        }else{
+
+          slot1.style.transform = "translateX(0)";
+          slot2.style.transform = "translateX(0)";
+        }
+
         $("countdown").textContent = "";
         $("arenaTitle").textContent = "توپ زیر کدام سطل است؟";
         $("shuffleLabel").textContent = "حالا انتخاب کن!";
@@ -677,6 +724,7 @@ async function runShuffleAnimation(){
 }
 
 async function fetchCurrentRound(){
+
   const {data,error} = await supabase.rpc(
     "elora_bucket_start",
     {
@@ -722,6 +770,7 @@ async function startAttempt(){
   }
 
   if(busy) return;
+
   busy = true;
   $("startButton").disabled = true;
 
@@ -805,12 +854,15 @@ async function chooseCup(selectedCup){
     updateStats();
 
     if(result.correct === true){
+
       showMessage(
         $("feedback"),
         "آفرین! توپ را پیدا کردی. +۲ امتیاز",
         "good"
       );
+
     }else{
+
       showMessage(
         $("feedback"),
         "این بار درست حدس نزدی. ۰ امتیاز",
@@ -819,19 +871,23 @@ async function chooseCup(selectedCup){
     }
 
     $("arenaTitle").textContent = "نتیجه این دور";
+
     $("shuffleLabel").textContent =
       "امتیاز کل: "+faNumber(totalPoints);
 
-    // راند دهم تمام شده است.
+    // پایان دور دهم
     if(result.status === "completed"){
+
       currentRound = 10;
       updateStats();
+
       await delay(1200);
       await showFinish();
+
       return;
     }
 
-    // مکث کوتاه و شروع خودکار راند بعد.
+    // شروع خودکار دور بعد
     await delay(1300);
 
     await fetchCurrentRound();
@@ -896,14 +952,17 @@ async function showFinish(){
   );
 
   if(error){
+
     $("finishRank").textContent =
       "امتیاز نهایی ثبت شد، اما دریافت رتبه با خطا مواجه شد.";
+
     $("leaderboardMessage").textContent = error.message;
     return;
   }
 
   const rows = Array.isArray(data) ? data : [];
   const body = $("leaderboardBody");
+
   body.replaceChildren();
 
   let myRank = null;
@@ -913,6 +972,7 @@ async function showFinish(){
 
     const displayId = getPlayerId(row);
     const points = getPlayerScore(row);
+
     const tr = document.createElement("tr");
 
     if(displayId.toLowerCase() === playerDisplayId.toLowerCase()){
@@ -935,6 +995,7 @@ async function showFinish(){
   });
 
   if(myRank !== null){
+
     $("finishRank").textContent =
       "رتبه کلی تو: "+faNumber(myRank)+
       " از "+faNumber(rows.length)+
@@ -942,7 +1003,9 @@ async function showFinish(){
 
     $("leaderboardMessage").textContent =
       "نام تو در جدول رتبه‌بندی مشخص شده است.";
+
   }else{
+
     $("finishRank").textContent =
       "امتیاز بازی ثبت شد؛ شناسه تو در جدول کلی پیدا نشد.";
 
@@ -951,6 +1014,7 @@ async function showFinish(){
   }
 
   if(rows.length === 0){
+
     $("leaderboardMessage").textContent =
       "هنوز اطلاعاتی برای جدول رتبه‌بندی دریافت نشده است.";
   }
