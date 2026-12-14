@@ -274,14 +274,28 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   z-index:2;
 }
 
+/* بالا رفتن سطل برای نمایش توپ */
 .cup-slot.reveal .cup-choice{
   bottom:83px;
   transition:bottom .55s ease;
 }
 
+/* برگشت سطل روی توپ */
 .cup-slot.cover .cup-choice{
   bottom:25px;
   transition:bottom .55s ease;
+}
+
+/* مخفی شدن کامل توپ پس از پوشاندن */
+.cup-slot.cover .ball{
+  visibility:hidden !important;
+  opacity:0 !important;
+  box-shadow:none !important;
+}
+
+/* هنگام جابه‌جایی نیز توپ قابل مشاهده نیست */
+.cup-slot.cover .ball.hidden{
+  display:none !important;
 }
 
 .shuffle-label{
@@ -310,6 +324,24 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   font-weight:bold;
   color:#f0d48b;
   margin:15px;
+}
+
+.score-card{
+  border:1px solid #78663e;
+  border-radius:14px;
+  background:#0b1429;
+  padding:18px 10px;
+  margin:14px 0;
+}
+
+.score-card h3{
+  color:#e9d8a6;
+  margin:5px 0;
+}
+
+.score-description{
+  color:#c8cbd8;
+  font-size:13px;
 }
 
 .leaderboard-wrap{overflow-x:auto;margin-top:20px}
@@ -440,9 +472,27 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   </section>
 
   <section id="finishPanel" class="panel hidden">
+
     <h2 class="game-title">بازی به پایان رسید!</h2>
-    <p>امتیاز نهایی تو:</p>
-    <div class="finish-score" id="finishScore">۰ از ۲۰</div>
+
+    <div class="score-card">
+      <h3>امتیاز شب یازدهم</h3>
+      <div class="finish-score" id="finishScore">۰ از ۲۰</div>
+      <p class="score-description">
+        امتیاز کسب‌شده در بازی پیدا کردن توپ
+      </p>
+    </div>
+
+    <div class="score-card">
+      <h3>مجموع امتیاز تمام شب‌ها تا شب یازدهم</h3>
+      <div class="finish-score" id="finishOverallScore">
+        در حال محاسبه...
+      </div>
+      <p class="score-description">
+        مجموع امتیاز شب‌های اول تا یازدهم
+      </p>
+    </div>
+
     <p id="finishRank">در حال دریافت رتبه...</p>
 
     <div class="leaderboard-wrap">
@@ -461,6 +511,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
 
     <p id="leaderboardMessage" class="feedback"></p>
     <a class="secondary-button" href="index.html">بازگشت به صفحه اصلی</a>
+
   </section>
 
   <section class="panel">
@@ -513,10 +564,6 @@ let currentBallCup = null;
 let animationFrame = null;
 let animationTimers = [];
 
-/*
-  cupPositions مشخص می‌کند هر سطل به کدام
-  موقعیت اولیه منتقل شده است.
-*/
 let cupPositions = [0,1,2];
 let cupOriginalLeft = [];
 
@@ -593,10 +640,7 @@ function setBallUnderCup(cupNo){
   });
 }
 
-/*
-  انتخاب دو سطل متفاوت و جابه‌جایی موقعیت آن‌ها.
-  خود سطل و توپ همراه آن حرکت می‌کنند.
-*/
+/* جابه‌جایی تصادفی دو سطل از میان سه سطل */
 function swapCups(){
 
   const a = Math.floor(Math.random()*3);
@@ -640,12 +684,16 @@ async function runShuffleAnimation(){
 
   await delay(1100);
 
-  // پوشاندن توپ
+  /*
+    سطل‌ها پایین می‌آیند.
+    کلاس cover باعث مخفی شدن کامل توپ می‌شود.
+  */
   [1,2,3].forEach(n=>{
     $("slot"+n).classList.remove("reveal");
     $("slot"+n).classList.add("cover");
   });
 
+  // فرصت برای پوشانده شدن کامل توپ
   await delay(600);
 
   $("arenaTitle").textContent =
@@ -654,7 +702,7 @@ async function runShuffleAnimation(){
   $("shuffleLabel").textContent =
     "جابه‌جایی سطل‌ها...";
 
-  // ثبت موقعیت اولیه سه سطل
+  // ثبت موقعیت اولیه سطل‌ها
   cupOriginalLeft = [1,2,3].map(n=>
     $("slot"+n).getBoundingClientRect().left
   );
@@ -668,7 +716,7 @@ async function runShuffleAnimation(){
   const swapCount =
     8 + Math.floor(Math.random()*7);
 
-  // ساخت زمان‌های تصادفی با فاصله مناسب
+  // زمان‌بندی تصادفی جابه‌جایی‌ها
   const swapTimes = Array.from(
     {length:swapCount},
     (_,i)=>{
@@ -695,7 +743,6 @@ async function runShuffleAnimation(){
       $("countdown").textContent =
         remaining ? faNumber(remaining) : "";
 
-      // اجرای جابه‌جایی‌ها در زمان‌های تعیین‌شده
       while(
         nextSwap < swapTimes.length &&
         elapsed >= swapTimes[nextSwap]
@@ -896,7 +943,7 @@ async function chooseCup(selectedCup){
     $("arenaTitle").textContent = "نتیجه این دور";
 
     $("shuffleLabel").textContent =
-      "امتیاز کل: "+faNumber(totalPoints);
+      "امتیاز شب یازدهم: "+faNumber(totalPoints);
 
     // پایان دور دهم
     if(result.status === "completed"){
@@ -960,8 +1007,13 @@ async function showFinish(){
   $("gamePanel").classList.add("hidden");
   $("finishPanel").classList.remove("hidden");
 
+  // امتیاز مستقل شب یازدهم
   $("finishScore").textContent =
     faNumber(totalPoints)+" از ۲۰";
+
+  // امتیاز کلی از جدول رتبه‌بندی دریافت می‌شود
+  $("finishOverallScore").textContent =
+    "در حال محاسبه...";
 
   $("finishRank").textContent =
     "در حال محاسبه رتبه کلی...";
@@ -976,10 +1028,15 @@ async function showFinish(){
 
   if(error){
 
-    $("finishRank").textContent =
-      "امتیاز نهایی ثبت شد، اما دریافت رتبه با خطا مواجه شد.";
+    $("finishOverallScore").textContent =
+      "دریافت نشد";
 
-    $("leaderboardMessage").textContent = error.message;
+    $("finishRank").textContent =
+      "امتیاز شب یازدهم: "+faNumber(totalPoints)+" از ۲۰";
+
+    $("leaderboardMessage").textContent =
+      "دریافت امتیاز کلی با خطا مواجه شد: "+error.message;
+
     return;
   }
 
@@ -999,6 +1056,7 @@ async function showFinish(){
     const tr = document.createElement("tr");
 
     if(displayId.toLowerCase() === playerDisplayId.toLowerCase()){
+
       tr.classList.add("me");
       myRank = index+1;
       myTotal = points;
@@ -1019,24 +1077,33 @@ async function showFinish(){
 
   if(myRank !== null){
 
+    // امتیاز کل شامل شب یازدهم نیز هست
+    $("finishOverallScore").textContent =
+      faNumber(myTotal);
+
     $("finishRank").textContent =
       "رتبه کلی تو: "+faNumber(myRank)+
-      " از "+faNumber(rows.length)+
-      " شرکت‌کننده | امتیاز کل: "+faNumber(myTotal);
+      " از "+faNumber(rows.length)+" شرکت‌کننده";
 
     $("leaderboardMessage").textContent =
-      "نام تو در جدول رتبه‌بندی مشخص شده است.";
+      "امتیاز شب یازدهم و مجموع امتیاز تمام شب‌ها نمایش داده شد.";
 
   }else{
 
+    $("finishOverallScore").textContent =
+      "در جدول پیدا نشد";
+
     $("finishRank").textContent =
-      "امتیاز بازی ثبت شد؛ شناسه تو در جدول کلی پیدا نشد.";
+      "امتیاز شب یازدهم: "+faNumber(totalPoints)+" از ۲۰";
 
     $("leaderboardMessage").textContent =
-      "ممکن است شناسه نمایشی در جدول با شناسه واردشده متفاوت باشد.";
+      "شناسه تو در جدول کلی پیدا نشد. ممکن است شناسه نمایشی متفاوت باشد.";
   }
 
   if(rows.length === 0){
+
+    $("finishOverallScore").textContent =
+      "اطلاعاتی موجود نیست";
 
     $("leaderboardMessage").textContent =
       "هنوز اطلاعاتی برای جدول رتبه‌بندی دریافت نشده است.";
