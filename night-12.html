@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شب دوازدهم | حافظه تصویری ELORA</title>
+
+<link rel="stylesheet" href="styles.css">
+
+<style>
+:root{
+  --gold:#d9b866;
+  --gold-light:#f3dfaa;
+  --navy:#101a35;
+  --navy-light:#1b294a;
+  --white:#fff;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at top,#26365b 0%,#10182e 55%,#080d1b 100%);
+  color:var(--white);
+  font-family:inherit;
+}
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:15px 6%;
+  border-bottom:1px solid rgba(217,184,102,.3);
+}
+
+.brand{
+  color:var(--gold-light);
+  text-decoration:none;
+  font-size:23px;
+  font-weight:bold;
+  letter-spacing:3px;
+}
+
+.page{
+  width:min(760px,94%);
+  margin:30px auto 60px;
+}
+
+.panel{
+  background:rgba(16,26,53,.94);
+  border:1px solid rgba(217,184,102,.45);
+  border-radius:20px;
+  padding:22px;
+  box-shadow:0 15px 45px rgba(0,0,0,.25);
+}
+
+h1,h2{
+  color:var(--gold-light);
+  text-align:center;
+}
+
+.subtitle{
+  color:#c8d0e0;
+  text-align:center;
+  line-height:2;
+}
+
+input,button{
+  font:inherit;
+}
+
+input{
+  display:block;
+  width:100%;
+  padding:14px;
+  border:1px solid #78643a;
+  border-radius:10px;
+  background:#080f23;
+  color:white;
+  margin:12px 0;
+  outline:none;
+}
+
+button{
+  cursor:pointer;
+}
+
+.primary-button{
+  width:100%;
+  border:0;
+  border-radius:10px;
+  padding:14px;
+  background:linear-gradient(135deg,#f0d58f,#bd9748);
+  color:#151a27;
+  font-weight:bold;
+  margin-top:10px;
+}
+
+.primary-button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.status{
+  text-align:center;
+  color:#f0d58f;
+  line-height:1.9;
+  min-height:25px;
+  overflow-wrap:anywhere;
+}
+
+.hidden{
+  display:none!important;
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin:22px 0;
+}
+
+.stat{
+  text-align:center;
+  padding:13px 5px;
+  border:1px solid rgba(217,184,102,.4);
+  border-radius:12px;
+  background:#111e3b;
+}
+
+.stat-label{
+  color:#bdc8dc;
+  font-size:12px;
+}
+
+.stat-value{
+  display:block;
+  color:var(--gold-light);
+  font-size:22px;
+  font-weight:bold;
+  margin-top:5px;
+  direction:ltr;
+  font-variant-numeric:tabular-nums;
+}
+
+.progress-wrap{
+  height:9px;
+  background:#080f23;
+  border-radius:20px;
+  overflow:hidden;
+  margin:15px 0 22px;
+}
+
+.progress-bar{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#bd9748,#f5df9e);
+  transition:width .25s;
+}
+
+.board{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  direction:ltr;
+}
+
+.memory-card{
+  position:relative;
+  aspect-ratio:3/3.6;
+  min-width:0;
+  border:1px solid #b99a50;
+  border-radius:12px;
+  background:linear-gradient(145deg,#293b64,#101a35);
+  color:white;
+  padding:0;
+  overflow:hidden;
+  transition:transform .2s,background .2s;
+  box-shadow:0 5px 12px rgba(0,0,0,.25);
+}
+
+.memory-card:active{
+  transform:scale(.96);
+}
+
+.memory-card:disabled{
+  cursor:default;
+  opacity:1;
+}
+
+.card-back{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:5px;
+  height:100%;
+}
+
+.card-logo{
+  color:var(--gold-light);
+  font-size:clamp(12px,3vw,19px);
+  font-weight:bold;
+  letter-spacing:2px;
+}
+
+.card-moon{
+  color:var(--gold);
+  font-size:clamp(23px,6vw,36px);
+}
+
+.card-question{
+  color:#d5c08c;
+  font-size:clamp(15px,4vw,23px);
+}
+
+.card-front{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100%;
+  background:linear-gradient(145deg,#f5e5bb,#d6bd82);
+  color:#18213a;
+  font-size:clamp(27px,8vw,48px);
+}
+
+.memory-card.matched{
+  border:2px solid #e8cf8d;
+  background:#293d38;
+  box-shadow:0 0 13px rgba(217,184,102,.25);
+}
+
+.memory-card.matched .card-front{
+  background:linear-gradient(145deg,#d9e8ca,#9fbc99);
+}
+
+.memory-card.revealed{
+  border-color:#f5df9e;
+}
+
+.instructions{
+  line-height:2;
+  color:#d2d9e7;
+  font-size:14px;
+  margin:20px 0;
+}
+
+.instructions strong{
+  color:var(--gold-light);
+}
+
+.result-panel{
+  text-align:center;
+  padding:22px 10px;
+}
+
+.result-icon{
+  font-size:55px;
+  margin:10px;
+}
+
+.result-score{
+  font-size:38px;
+  font-weight:bold;
+  color:var(--gold-light);
+}
+
+@media(max-width:420px){
+  .page{margin-top:15px}
+  .panel{padding:15px}
+  .board{gap:7px}
+  .memory-card{border-radius:9px}
+  .stats{gap:6px}
+  .stat{padding:10px 3px}
+  .stat-value{font-size:19px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">☾ ELORA</a>
+  <a href="index.html" style="color:#e9d8a6;text-decoration:none">صفحه اصلی</a>
+</header>
+
+<main class="page">
+
+  <!-- ورود شرکت‌کننده -->
+  <section id="loginPanel" class="panel">
+
+    <h1>شب دوازدهم</h1>
+    <h2>حافظه تصویری ELORA</h2>
+
+    <p class="subtitle">
+      ۲۴ کارت را باز کن و ۱۲ جفت یکسان را پیدا کن.
+      <br>
+      اگر تمام جفت‌ها را در زمان مجاز پیدا کنی، ۳ امتیاز می‌گیری.
+    </p>
+
+    <label for="participantId">شناسه شرکت‌کننده</label>
+    <input
+      id="participantId"
+      type="text"
+      autocomplete="off"
+      placeholder="شناسه خود را وارد کن"
+    >
+
+    <button id="startButton" class="primary-button">
+      ورود به بازی
+    </button>
+
+    <p id="loginStatus" class="status"></p>
+
+  </section>
+
+
+  <!-- صفحه بازی -->
+  <section id="gamePanel" class="panel hidden">
+
+    <h1>حافظه تصویری</h1>
+
+    <p class="subtitle">
+      دو کارت را انتخاب کن و جفت‌های مشابه را پیدا کن.
+    </p>
+
+    <div class="stats">
+
+      <div class="stat">
+        <span class="stat-label">زمان باقی‌مانده</span>
+        <span id="timer" class="stat-value">--:--</span>
+      </div>
+
+      <div class="stat">
+        <span class="stat-label">جفت‌های پیدا شده</span>
+        <span id="pairs" class="stat-value">۰ / ۱۲</span>
+      </div>
+
+      <div class="stat">
+        <span class="stat-label">امتیاز این شب</span>
+        <span id="score" class="stat-value">۰</span>
+      </div>
+
+    </div>
+
+    <div class="progress-wrap">
+      <div id="progressBar" class="progress-bar"></div>
+    </div>
+
+    <div id="board" class="board"></div>
+
+    <div class="instructions">
+      <strong>راهنمای بازی</strong>
+      <br>
+      ۱. در هر نوبت دو کارت انتخاب کن.
+      <br>
+      ۲. اگر تصاویر مشابه باشند، کارت‌ها باز می‌مانند.
+      <br>
+      ۳. اگر متفاوت باشند، دوباره پنهان می‌شوند.
+      <br>
+      ۴. برای گرفتن ۳ امتیاز باید تمام ۱۲ جفت را در زمان مجاز پیدا کنی.
+    </div>
+
+    <p id="gameStatus" class="status">
+      منتظر انتخاب کارت هستیم.
+    </p>
+
+  </section>
+
+
+  <!-- نتیجه -->
+  <section id="resultPanel" class="panel hidden">
+
+    <div class="result-panel">
+
+      <div id="resultIcon" class="result-icon">☾</div>
+
+      <h1 id="resultTitle">بازی به پایان رسید</h1>
+
+      <p id="resultDescription" class="subtitle"></p>
+
+      <div id="finalScore" class="result-score">۰</div>
+
+      <p class="subtitle">امتیاز شب دوازدهم</p>
+
+      <p id="resultStatus" class="status"></p>
+
+      <a
+        href="index.html"
+        class="primary-button"
+        style="display:block;text-decoration:none"
+      >
+        بازگشت به صفحه اصلی
+      </a>
+
+    </div>
+
+  </section>
+
+</main>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+(async function(){
+
+"use strict";
+
+/* -----------------------------
+   تنظیمات اتصال
+----------------------------- */
+
+const config = window.ELORA_CONFIG;
+
+if(
+  !config ||
+  !config.SUPABASE_URL ||
+  !config.SUPABASE_PUBLISHABLE_KEY
+){
+  document.getElementById("loginStatus").textContent =
+    "تنظیمات اتصال به سرور کامل نیست.";
+  return;
+}
+
+const supabase = window.supabase.createClient(
+  config.SUPABASE_URL,
+  config.SUPABASE_PUBLISHABLE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+
+/* -----------------------------
+   وضعیت بازی
+----------------------------- */
+
+let attemptId = null;
+let accessToken = null;
+let gameId = null;
+
+let deadlineAt = null;
+let deadlinePerformance = null;
+
+let matchedCards = new Set();
+let revealedCards = new Map();
+
+let firstSelected = null;
+
+let busy = false;
+let gameFinished = false;
+let timerInterval = null;
+let mismatchTimeout = null;
+
+const TOTAL_CARDS = 24;
+const TOTAL_PAIRS = 12;
+
+
+/* -----------------------------
+   ابزارهای عمومی
+----------------------------- */
+
+function unwrap(data){
+  if(Array.isArray(data)){
+    return data[0] || {};
+  }
+
+  return data || {};
+}
+
+function toPersianNumber(value){
+  return String(value).replace(/[0-9]/g,d=>"۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+}
+
+function showPanel(name){
+  $("loginPanel").classList.add("hidden");
+  $("gamePanel").classList.add("hidden");
+  $("resultPanel").classList.add("hidden");
+
+  $(name).classList.remove("hidden");
+}
+
+function setLoginStatus(text){
+  $("loginStatus").textContent = text || "";
+}
+
+function setGameStatus(text){
+  $("gameStatus").textContent = text || "";
+}
+
+function getErrorMessage(error){
+  return error?.message || error?.details || "خطای نامشخص";
+}
+
+function getField(data,names){
+  for(const name of names){
+    if(data && data[name] !== undefined && data[name] !== null){
+      return data[name];
+    }
+  }
+
+  return null;
+}
+
+
+/* -----------------------------
+   زمان بازی
+----------------------------- */
+
+function startTimer(deadline){
+  deadlineAt = new Date(deadline).getTime();
+
+  if(!Number.isFinite(deadlineAt)){
+    throw new Error("زمان پایان بازی از سرور معتبر نیست.");
+  }
+
+  const remaining = Math.max(0,deadlineAt-Date.now());
+
+  // زمان باقی‌مانده با ساعت monotonic ادامه پیدا می‌کند.
+  deadlinePerformance = performance.now() + remaining;
+
+  updateTimer();
+
+  if(timerInterval) clearInterval(timerInterval);
+
+  timerInterval = setInterval(updateTimer,250);
+}
+
+function updateTimer(){
+  if(gameFinished || deadlinePerformance === null) return;
+
+  const remaining = Math.max(
+    0,
+    deadlinePerformance-performance.now()
+  );
+
+  const totalSeconds = Math.ceil(remaining/1000);
+
+  const minutes = Math.floor(totalSeconds/60);
+  const seconds = totalSeconds%60;
+
+  $("timer").textContent =
+    toPersianNumber(
+      String(minutes).padStart(2,"0")+
+      ":"+
+      String(seconds).padStart(2,"0")
+    );
+
+  if(remaining <= 0){
+    handleLocalTimeout();
+  }
+}
+
+function handleLocalTimeout(){
+  if(gameFinished) return;
+
+  gameFinished = true;
+  busy = true;
+
+  if(timerInterval) clearInterval(timerInterval);
+  if(mismatchTimeout) clearTimeout(mismatchTimeout);
+
+  $("board").querySelectorAll("button").forEach(button=>{
+    button.disabled = true;
+  });
+
+  setGameStatus("زمان بازی تمام شد.");
+
+  showResult(
+    false,
+    "زمان مجاز به پایان رسید.",
+    0
+  );
+}
+
+
+/* -----------------------------
+   ساخت کارت‌ها
+----------------------------- */
+
+function createCard(index){
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.className = "memory-card";
+  button.dataset.index = String(index);
+  button.setAttribute("aria-label","کارت شماره "+(index+1));
+
+  const back = document.createElement("div");
+  back.className = "card-back";
+
+  const logo = document.createElement("span");
+  logo.className = "card-logo";
+  logo.textContent = "ELORA";
+
+  const moon = document.createElement("span");
+  moon.className = "card-moon";
+  moon.textContent = "☾";
+
+  const question = document.createElement("span");
+  question.className = "card-question";
+  question.textContent = "?";
+
+  back.append(logo,moon,question);
+  button.appendChild(back);
+
+  button.addEventListener("click",()=>chooseCard(index));
+
+  return button;
+}
+
+function renderBoard(){
+  const board = $("board");
+  board.replaceChildren();
+
+  for(let i=0;i<TOTAL_CARDS;i++){
+    board.appendChild(createCard(i));
+  }
+}
+
+function revealCard(index,emoji){
+  const button = $("board").querySelector(
+    '[data-index="'+index+'"]'
+  );
+
+  if(!button) return;
+
+  button.classList.add("revealed");
+  button.replaceChildren();
+
+  const front = document.createElement("div");
+  front.className = "card-front";
+  front.textContent = emoji;
+
+  button.appendChild(front);
+  button.disabled = true;
+}
+
+function hideCard(index){
+  const button = $("board").querySelector(
+    '[data-index="'+index+'"]'
+  );
+
+  if(!button) return;
+
+  if(matchedCards.has(index)) return;
+
+  button.classList.remove("revealed");
+  button.replaceChildren();
+
+  const back = document.createElement("div");
+  back.className = "card-back";
+
+  const logo = document.createElement("span");
+  logo.className = "card-logo";
+  logo.textContent = "ELORA";
+
+  const moon = document.createElement("span");
+  moon.className = "card-moon";
+  moon.textContent = "☾";
+
+  const question = document.createElement("span");
+  question.className = "card-question";
+  question.textContent = "?";
+
+  back.append(logo,moon,question);
+  button.appendChild(back);
+  button.disabled = false;
+}
+
+function markMatched(index){
+  const button = $("board").querySelector(
+    '[data-index="'+index+'"]'
+  );
+
+  if(!button) return;
+
+  button.classList.add("matched");
+  button.classList.remove("revealed");
+  button.disabled = true;
+}
+
+function updateProgress(){
+  const pairsFound = matchedCards.size/2;
+
+  $("pairs").textContent =
+    toPersianNumber(pairsFound)+" / ۱۲";
+
+  $("progressBar").style.width =
+    (pairsFound/TOTAL_PAIRS*100)+"%";
+
+  $("score").textContent =
+    toPersianNumber(pairsFound === TOTAL_PAIRS ? 3 : 0);
+}
+
+
+/* -----------------------------
+   پایان بازی
+----------------------------- */
+
+function showResult(success,description,points){
+  if(timerInterval) clearInterval(timerInterval);
+  if(mismatchTimeout) clearTimeout(mismatchTimeout);
+
+  gameFinished = true;
+  busy = true;
+
+  showPanel("resultPanel");
+
+  $("resultIcon").textContent = success ? "🏆" : "☾";
+
+  $("resultTitle").textContent = success
+    ? "آفرین! تمام جفت‌ها پیدا شدند"
+    : "بازی به پایان رسید";
+
+  $("resultDescription").textContent = description;
+
+  $("finalScore").textContent =
+    toPersianNumber(points);
+
+  $("resultStatus").textContent =
+    success
+      ? "هر ۱۲ جفت با موفقیت پیدا شدند."
+      : "امتیاز این بازی صفر است.";
+}
+
+
+/* -----------------------------
+   شروع تلاش شرکت‌کننده
+----------------------------- */
+
+async function startAttempt(participantId){
+  const {data,error} = await supabase.rpc(
+    "elora_start_attempt",
+    {
+      p_plato_id:participantId,
+      p_day:12
+    }
+  );
+
+  if(error) throw error;
+
+  const attempt = unwrap(data);
+
+  attemptId = getField(attempt,[
+    "attempt_id",
+    "id"
+  ]);
+
+  accessToken = getField(attempt,[
+    "access_token"
+  ]);
+
+  const attemptDeadline = getField(attempt,[
+    "deadline_at"
+  ]);
+
+  if(!attemptId || !accessToken || !attemptDeadline){
+    throw new Error(
+      "اطلاعات تلاش از سرور کامل دریافت نشد. خروجی تابع elora_start_attempt را بررسی کن."
+    );
+  }
+
+  return attempt;
+}
+
+
+/* -----------------------------
+   شروع بازی حافظه
+----------------------------- */
+
+async function startMemoryGame(){
+  const {data,error} = await supabase.rpc(
+    "elora_memory_start",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(error) throw error;
+
+  const game = unwrap(data);
+
+  gameId = getField(game,[
+    "game_id",
+    "id"
+  ]);
+
+  const status = getField(game,[
+    "status"
+  ]);
+
+  const gameDeadline = getField(game,[
+    "deadline_at"
+  ]);
+
+  if(status === "completed"){
+    showResult(
+      true,
+      "این بازی قبلاً با موفقیت تکمیل شده است.",
+      Number(game.points || 3)
+    );
+    return;
+  }
+
+  if(["failed","expired"].includes(status)){
+    showResult(
+      false,
+      "این تلاش قبلاً به پایان رسیده است.",
+      0
+    );
+    return;
+  }
+
+  if(!gameDeadline){
+    throw new Error("زمان پایان بازی از سرور دریافت نشد.");
+  }
+
+  if(!gameId){
+    throw new Error("شناسه بازی از سرور دریافت نشد.");
+  }
+
+  matchedCards = new Set(
+    Array.isArray(game.matched_cards)
+      ? game.matched_cards.map(Number)
+      : []
+  );
+
+  showPanel("gamePanel");
+  renderBoard();
+
+  updateProgress();
+
+  startTimer(gameDeadline);
+
+  // اگر بازی قبلاً شروع شده باشد، کارت‌های پیدا شده را نمایش بده.
+  for(const index of matchedCards){
+    // ایموجی کارت‌های قبلی در RPC start افشا نمی‌شود.
+    // بنابراین فقط وضعیت تکمیل آن‌ها در سرور نگهداری می‌شود.
+    const button = $("board").querySelector(
+      '[data-index="'+index+'"]'
+    );
+
+    if(button){
+      button.classList.add("matched");
+      button.disabled = true;
+      button.textContent = "✓";
+    }
+  }
+
+  setGameStatus("بازی آماده است. دو کارت انتخاب کن.");
+}
+
+
+/* -----------------------------
+   انتخاب کارت
+----------------------------- */
+
+async function chooseCard(index){
+  if(gameFinished || busy) return;
+  if(matchedCards.has(index)) return;
+  if(revealedCards.has(index)) return;
+
+  if(deadlinePerformance === null ||
+     performance.now() >= deadlinePerformance){
+    handleLocalTimeout();
+    return;
+  }
+
+  busy = true;
+
+  setGameStatus("در حال بررسی انتخاب...");
+
+  try{
+    const {data,error} = await supabase.rpc(
+      "elora_memory_choose",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken,
+        p_card_index:index
+      }
+    );
+
+    if(error) throw error;
+
+    const result = unwrap(data);
+
+    const status = getField(result,[
+      "status"
+    ]);
+
+    const points = Number(
+      getField(result,["points"]) || 0
+    );
+
+    if(status === "expired"){
+      handleLocalTimeout();
+      return;
+    }
+
+    if(status === "failed"){
+      showResult(false,"بازی ناموفق به پایان رسید.",0);
+      return;
+    }
+
+    /*
+      پاسخ اولین انتخاب:
+      سرور ایموجی همان کارت انتخاب‌شده را می‌دهد.
+      هیچ کارت دیگری از مرورگر قابل کشف نیست.
+    */
+
+    const singleEmoji = getField(result,[
+      "emoji",
+      "card_emoji",
+      "selected_emoji"
+    ]);
+
+    const firstEmojiFromResult = getField(result,[
+      "first_emoji"
+    ]);
+
+    const secondEmojiFromResult = getField(result,[
+      "second_emoji"
+    ]);
+
+    const firstIndexFromResult = getField(result,[
+      "first_card",
+      "first_card_index"
+    ]);
+
+    const secondIndexFromResult = getField(result,[
+      "second_card",
+      "second_card_index"
+    ]);
+
+    const isMatch = getField(result,[
+      "is_match",
+      "matched"
+    ]);
+
+    /*
+      انتخاب اول
+    */
+
+    if(firstSelected === null){
+      const emoji = firstEmojiFromResult || singleEmoji;
+
+      if(!emoji){
+        throw new Error(
+          "ایموجی کارت انتخاب‌شده در پاسخ سرور وجود ندارد."
+        );
+      }
+
+      firstSelected = index;
+      revealedCards.set(index,emoji);
+
+      revealCard(index,emoji);
+
+      setGameStatus("حالا کارت دوم را انتخاب کن.");
+
+      return;
+    }
+
+    /*
+      انتخاب دوم
+    */
+
+    const firstIndex = firstIndexFromResult !== null
+      ? Number(firstIndexFromResult)
+      : firstSelected;
+
+    const secondIndex = secondIndexFromResult !== null
+      ? Number(secondIndexFromResult)
+      : index;
+
+    const firstEmoji =
+      firstEmojiFromResult ||
+      revealedCards.get(firstIndex);
+
+    const secondEmoji =
+      secondEmojiFromResult ||
+      singleEmoji;
+
+    if(!firstEmoji || !secondEmoji){
+      throw new Error(
+        "اطلاعات دو کارت از سرور کامل دریافت نشد."
+      );
+    }
+
+    revealCard(firstIndex,firstEmoji);
+    revealCard(secondIndex,secondEmoji);
+
+    revealedCards.set(firstIndex,firstEmoji);
+    revealedCards.set(secondIndex,secondEmoji);
+
+    firstSelected = null;
+
+    const matchedList = getField(result,[
+      "matched_cards"
+    ]);
+
+    let pairMatched = Boolean(isMatch);
+
+    if(Array.isArray(matchedList)){
+      matchedCards = new Set(
+        matchedList.map(Number)
+      );
+
+      if(
+        matchedCards.has(firstIndex) &&
+        matchedCards.has(secondIndex)
+      ){
+        pairMatched = true;
+      }
+    }
+
+    if(pairMatched){
+      matchedCards.add(firstIndex);
+      matchedCards.add(secondIndex);
+
+      markMatched(firstIndex);
+      markMatched(secondIndex);
+
+      updateProgress();
+
+      setGameStatus("آفرین! یک جفت دیگر پیدا شد.");
+
+      if(matchedCards.size === TOTAL_CARDS ||
+         status === "completed"){
+        await finishSuccessfulGame(points);
+        return;
+      }
+
+      return;
+    }
+
+    /*
+      اگر جفت نبودند، بعد از مکث کوتاه برگردند.
+    */
+
+    setGameStatus("این دو کارت مشابه نیستند.");
+
+    mismatchTimeout = setTimeout(()=>{
+      hideCard(firstIndex);
+      hideCard(secondIndex);
+
+      revealedCards.delete(firstIndex);
+      revealedCards.delete(secondIndex);
+
+      setGameStatus("دو کارت دیگر انتخاب کن.");
+      busy = false;
+
+    },800);
+
+  }catch(error){
+    setGameStatus("خطا: "+getErrorMessage(error));
+  }finally{
+    if(!mismatchTimeout){
+      busy = false;
+    }
+  }
+}
+
+
+/* -----------------------------
+   تکمیل موفق بازی
+----------------------------- */
+
+async function finishSuccessfulGame(points){
+  if(gameFinished) return;
+
+  busy = true;
+  setGameStatus("در حال ثبت نتیجه نهایی...");
+
+  try{
+    /*
+      امتیاز ۳ در تابع elora_memory_choose
+      هنگام تکمیل ۱۲ جفت ثبت می‌شود.
+    */
+
+    const {error} = await supabase.rpc(
+      "elora_complete_attempt",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
+
+    if(error){
+      console.warn("Complete attempt:",error.message);
+    }
+
+    showResult(
+      true,
+      "تمام ۱۲ جفت را پیدا کردی. نتیجه بازی ثبت شد.",
+      points || 3
+    );
+
+  }catch(error){
+    showResult(
+      true,
+      "تمام جفت‌ها پیدا شدند. امتیاز در بازی ثبت شده است.",
+      3
+    );
+  }
+}
+
+
+/* -----------------------------
+   دکمه ورود به بازی
+----------------------------- */
+
+$("startButton").addEventListener("click",async()=>{
+  if(gameFinished) return;
+
+  const participantId = $("participantId").value.trim();
+
+  if(!participantId){
+    setLoginStatus("شناسه شرکت‌کننده را وارد کن.");
+    return;
+  }
+
+  if(participantId.length > 100){
+    setLoginStatus("شناسه واردشده معتبر نیست.");
+    return;
+  }
+
+  $("startButton").disabled = true;
+  setLoginStatus("در حال اتصال به سرور...");
+
+  try{
+    await startAttempt(participantId);
+    await startMemoryGame();
+
+  }catch(error){
+    console.error(error);
+
+    setLoginStatus(
+      "خطا در شروع بازی: "+getErrorMessage(error)
+    );
+
+  }finally{
+    $("startButton").disabled = false;
+  }
+});
+
+
+/* -----------------------------
+   شروع اولیه
+----------------------------- */
+
+showPanel("loginPanel");
+
+})();
+</script>
+
+</body>
+</html>
