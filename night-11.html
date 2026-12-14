@@ -646,7 +646,7 @@ async function runShuffleAnimation(){
   const rect1 = slot1.getBoundingClientRect();
   const rect2 = slot2.getBoundingClientRect();
 
-  shuffleDelta = Math.abs(rect2.left - rect1.left);
+  shuffleDelta = rect2.left - rect1.left;
 
   const startTime = performance.now();
   const duration = 3000;
