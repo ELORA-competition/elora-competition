@@ -503,7 +503,7 @@ function createCard(index){
   const button = document.createElement("button");
   button.type = "button";
   button.className = "memory-card";
-  button.dataset.index = String(index);
+  button.dataset.index = String(index + 1);
   button.setAttribute("aria-label","کارت شماره "+(index+1));
 
   button.appendChild(createBack());
@@ -779,7 +779,7 @@ async function chooseCard(index){
       {
         p_attempt_id:attemptId,
         p_access_token:accessToken,
-        p_card_index:index
+        p_card_index:index + 1
       }
     );
 
@@ -817,7 +817,7 @@ async function chooseCard(index){
       "second_card","second_card_index"
     ]);
 
-    const isMatch = getField(result,["is_match","matched"]);
+    const isMatch = getField(result,["match","is_match","matched"]);
 
     /* انتخاب اول */
 
