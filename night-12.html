@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -141,7 +142,7 @@ button{
   font-size:22px;
   font-weight:bold;
   margin-top:5px;
-  direction:ltr;
+  direction:rtl;
   font-variant-numeric:tabular-nums;
 }
 
@@ -288,7 +289,6 @@ button{
 
 <main class="page">
 
-  <!-- ورود شرکت‌کننده -->
   <section id="loginPanel" class="panel">
 
     <h1>شب دوازدهم</h1>
@@ -316,8 +316,6 @@ button{
 
   </section>
 
-
-  <!-- صفحه بازی -->
   <section id="gamePanel" class="panel hidden">
 
     <h1>حافظه تصویری</h1>
@@ -330,7 +328,7 @@ button{
 
       <div class="stat">
         <span class="stat-label">زمان باقی‌مانده</span>
-        <span id="timer" class="stat-value">--:--</span>
+        <span id="timer" class="stat-value">-- ثانیه</span>
       </div>
 
       <div class="stat">
@@ -369,8 +367,6 @@ button{
 
   </section>
 
-
-  <!-- نتیجه -->
   <section id="resultPanel" class="panel hidden">
 
     <div class="result-panel">
@@ -401,7 +397,6 @@ button{
 
 </main>
 
-
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 
@@ -409,10 +404,6 @@ button{
 (async function(){
 
 "use strict";
-
-/* -----------------------------
-   تنظیمات اتصال
------------------------------ */
 
 const config = window.ELORA_CONFIG;
 
@@ -433,11 +424,6 @@ const supabase = window.supabase.createClient(
 
 const $ = id => document.getElementById(id);
 
-
-/* -----------------------------
-   وضعیت بازی
------------------------------ */
-
 let attemptId = null;
 let accessToken = null;
 let gameId = null;
@@ -457,11 +443,6 @@ let mismatchTimeout = null;
 
 const TOTAL_CARDS = 24;
 const TOTAL_PAIRS = 12;
-
-
-/* -----------------------------
-   ابزارهای عمومی
------------------------------ */
 
 function unwrap(data){
   if(Array.isArray(data)){
@@ -505,10 +486,7 @@ function getField(data,names){
   return null;
 }
 
-
-/* -----------------------------
-   زمان بازی
------------------------------ */
+/* تایمر ثانیه‌ای */
 
 function startTimer(deadline){
   deadlineAt = new Date(deadline).getTime();
@@ -519,7 +497,6 @@ function startTimer(deadline){
 
   const remaining = Math.max(0,deadlineAt-Date.now());
 
-  // زمان باقی‌مانده با ساعت monotonic ادامه پیدا می‌کند.
   deadlinePerformance = performance.now() + remaining;
 
   updateTimer();
@@ -539,15 +516,8 @@ function updateTimer(){
 
   const totalSeconds = Math.ceil(remaining/1000);
 
-  const minutes = Math.floor(totalSeconds/60);
-  const seconds = totalSeconds%60;
-
   $("timer").textContent =
-    toPersianNumber(
-      String(minutes).padStart(2,"0")+
-      ":"+
-      String(seconds).padStart(2,"0")
-    );
+    toPersianNumber(totalSeconds) + " ثانیه";
 
   if(remaining <= 0){
     handleLocalTimeout();
@@ -576,10 +546,7 @@ function handleLocalTimeout(){
   );
 }
 
-
-/* -----------------------------
-   ساخت کارت‌ها
------------------------------ */
+/* ساخت کارت‌ها */
 
 function createCard(index){
   const button = document.createElement("button");
@@ -696,10 +663,7 @@ function updateProgress(){
     toPersianNumber(pairsFound === TOTAL_PAIRS ? 3 : 0);
 }
 
-
-/* -----------------------------
-   پایان بازی
------------------------------ */
+/* پایان بازی */
 
 function showResult(success,description,points){
   if(timerInterval) clearInterval(timerInterval);
@@ -727,10 +691,7 @@ function showResult(success,description,points){
       : "امتیاز این بازی صفر است.";
 }
 
-
-/* -----------------------------
-   شروع تلاش شرکت‌کننده
------------------------------ */
+/* شروع تلاش شرکت‌کننده */
 
 async function startAttempt(participantId){
   const {data,error} = await supabase.rpc(
@@ -767,10 +728,7 @@ async function startAttempt(participantId){
   return attempt;
 }
 
-
-/* -----------------------------
-   شروع بازی حافظه
------------------------------ */
+/* شروع بازی حافظه */
 
 async function startMemoryGame(){
   const {data,error} = await supabase.rpc(
@@ -837,10 +795,7 @@ async function startMemoryGame(){
 
   startTimer(gameDeadline);
 
-  // اگر بازی قبلاً شروع شده باشد، کارت‌های پیدا شده را نمایش بده.
   for(const index of matchedCards){
-    // ایموجی کارت‌های قبلی در RPC start افشا نمی‌شود.
-    // بنابراین فقط وضعیت تکمیل آن‌ها در سرور نگهداری می‌شود.
     const button = $("board").querySelector(
       '[data-index="'+index+'"]'
     );
@@ -855,10 +810,7 @@ async function startMemoryGame(){
   setGameStatus("بازی آماده است. دو کارت انتخاب کن.");
 }
 
-
-/* -----------------------------
-   انتخاب کارت
------------------------------ */
+/* انتخاب کارت */
 
 async function chooseCard(index){
   if(gameFinished || busy) return;
@@ -872,6 +824,7 @@ async function chooseCard(index){
   }
 
   busy = true;
+  let mismatchPending = false;
 
   setGameStatus("در حال بررسی انتخاب...");
 
@@ -907,12 +860,6 @@ async function chooseCard(index){
       return;
     }
 
-    /*
-      پاسخ اولین انتخاب:
-      سرور ایموجی همان کارت انتخاب‌شده را می‌دهد.
-      هیچ کارت دیگری از مرورگر قابل کشف نیست.
-    */
-
     const singleEmoji = getField(result,[
       "emoji",
       "card_emoji",
@@ -942,10 +889,6 @@ async function chooseCard(index){
       "matched"
     ]);
 
-    /*
-      انتخاب اول
-    */
-
     if(firstSelected === null){
       const emoji = firstEmojiFromResult || singleEmoji;
 
@@ -964,10 +907,6 @@ async function chooseCard(index){
 
       return;
     }
-
-    /*
-      انتخاب دوم
-    */
 
     const firstIndex = firstIndexFromResult !== null
       ? Number(firstIndexFromResult)
@@ -1038,13 +977,15 @@ async function chooseCard(index){
       return;
     }
 
-    /*
-      اگر جفت نبودند، بعد از مکث کوتاه برگردند.
-    */
-
     setGameStatus("این دو کارت مشابه نیستند.");
 
+    mismatchPending = true;
+
     mismatchTimeout = setTimeout(()=>{
+      mismatchTimeout = null;
+
+      if(gameFinished) return;
+
       hideCard(firstIndex);
       hideCard(secondIndex);
 
@@ -1059,16 +1000,13 @@ async function chooseCard(index){
   }catch(error){
     setGameStatus("خطا: "+getErrorMessage(error));
   }finally{
-    if(!mismatchTimeout){
+    if(!mismatchPending){
       busy = false;
     }
   }
 }
 
-
-/* -----------------------------
-   تکمیل موفق بازی
------------------------------ */
+/* تکمیل موفق بازی */
 
 async function finishSuccessfulGame(points){
   if(gameFinished) return;
@@ -1077,11 +1015,6 @@ async function finishSuccessfulGame(points){
   setGameStatus("در حال ثبت نتیجه نهایی...");
 
   try{
-    /*
-      امتیاز ۳ در تابع elora_memory_choose
-      هنگام تکمیل ۱۲ جفت ثبت می‌شود.
-    */
-
     const {error} = await supabase.rpc(
       "elora_complete_attempt",
       {
@@ -1109,14 +1042,9 @@ async function finishSuccessfulGame(points){
   }
 }
 
-
-/* -----------------------------
-   دکمه ورود به بازی
------------------------------ */
+/* دکمه ورود به بازی */
 
 $("startButton").addEventListener("click",async()=>{
-  if(gameFinished) return;
-
   const participantId = $("participantId").value.trim();
 
   if(!participantId){
@@ -1148,10 +1076,7 @@ $("startButton").addEventListener("click",async()=>{
   }
 });
 
-
-/* -----------------------------
-   شروع اولیه
------------------------------ */
+/* شروع اولیه */
 
 showPanel("loginPanel");
 
