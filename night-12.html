@@ -66,6 +66,7 @@ h1,h2{
 }
 
 input,button{font:inherit}
+
 input{
   display:block;
   width:100%;
@@ -238,6 +239,10 @@ button{cursor:pointer}
 .memory-card.pending{
   border-color:#f5df9e;
   box-shadow:0 0 12px rgba(245,223,158,.3);
+}
+
+.memory-card.waiting{
+  opacity:.8;
 }
 
 .instructions{
@@ -477,7 +482,7 @@ function updateTimer(){
   }
 }
 
-/* ساخت و نمایش کارت */
+/* ساخت کارت */
 
 function createBack(){
   const back = document.createElement("div");
@@ -499,15 +504,24 @@ function createBack(){
   return back;
 }
 
+/*
+  شماره کارت در تمام برنامه ۱ تا ۲۴ است.
+  این شماره دقیقاً همان شماره‌ای است که SQL دریافت می‌کند.
+*/
+
 function createCard(index){
   const button = document.createElement("button");
+
   button.type = "button";
   button.className = "memory-card";
-  button.dataset.index = String(index + 1);
-  button.setAttribute("aria-label","کارت شماره "+(index+1));
+  button.dataset.index = String(index);
+  button.setAttribute("aria-label","کارت شماره "+index);
 
   button.appendChild(createBack());
-  button.addEventListener("click",()=>chooseCard(index));
+
+  button.addEventListener("click",()=>{
+    chooseCard(index);
+  });
 
   return button;
 }
@@ -515,7 +529,7 @@ function createCard(index){
 function renderBoard(){
   const fragment = document.createDocumentFragment();
 
-  for(let i=0;i<TOTAL_CARDS;i++){
+  for(let i=1;i<=TOTAL_CARDS;i++){
     fragment.appendChild(createCard(i));
   }
 
@@ -523,7 +537,9 @@ function renderBoard(){
 }
 
 function getCard(index){
-  return $("board").querySelector('[data-index="'+index+'"]');
+  return $("board").querySelector(
+    '[data-index="'+Number(index)+'"]'
+  );
 }
 
 function revealCard(index,emoji){
@@ -536,16 +552,17 @@ function revealCard(index,emoji){
 
   button.replaceChildren(front);
   button.classList.add("revealed");
-  button.classList.remove("pending");
+  button.classList.remove("pending","waiting");
   button.disabled = true;
 }
 
 function hideCard(index){
   const button = getCard(index);
-  if(!button || matchedCards.has(index)) return;
+
+  if(!button || matchedCards.has(Number(index))) return;
 
   button.replaceChildren(createBack());
-  button.classList.remove("revealed","pending");
+  button.classList.remove("revealed","pending","waiting");
   button.disabled = false;
 }
 
@@ -553,12 +570,9 @@ function markMatched(index,emoji){
   const button = getCard(index);
   if(!button) return;
 
-  if(emoji){
-    revealCard(index,emoji);
-  }
+  revealCard(index,emoji);
 
   button.classList.add("matched");
-  button.classList.remove("pending");
   button.disabled = true;
 }
 
@@ -578,17 +592,23 @@ function updateProgress(){
 /* پایان بازی */
 
 function showResult(success,description,points,statusText){
-  if(gameFinished && !$("resultPanel").classList.contains("hidden")) return;
+  if(gameFinished) return;
 
   gameFinished = true;
   busy = true;
+  requestInProgress = false;
 
   stopTimer();
   stopMismatchTimer();
 
+  $("board").querySelectorAll("button").forEach(button=>{
+    button.disabled = true;
+  });
+
   showPanel("resultPanel");
 
   $("resultIcon").textContent = success ? "🏆" : "☾";
+
   $("resultTitle").textContent = success
     ? "آفرین! تمام جفت‌ها پیدا شدند"
     : "بازی به پایان رسید";
@@ -607,6 +627,7 @@ async function handleLocalTimeout(){
 
   timeoutStarted = true;
   busy = true;
+  requestInProgress = true;
 
   stopTimer();
   stopMismatchTimer();
@@ -633,7 +654,11 @@ async function handleLocalTimeout(){
     const points = Number(getField(result,["points"]) ?? 0);
 
     if(status === "completed"){
-      showResult(true,"بازی پیش از پایان زمان تکمیل شده است.",points || 3);
+      showResult(
+        true,
+        "بازی پیش از پایان زمان تکمیل شده است.",
+        points || 3
+      );
       return;
     }
 
@@ -653,6 +678,8 @@ async function handleLocalTimeout(){
       0,
       "خطای سرور: "+getErrorMessage(error)
     );
+  }finally{
+    requestInProgress = false;
   }
 }
 
@@ -704,7 +731,11 @@ async function startMemoryGame(){
   const deadline = getField(game,["deadline_at"]);
 
   if(status === "completed"){
-    showResult(true,"این بازی قبلاً با موفقیت تکمیل شده است.",3);
+    showResult(
+      true,
+      "این بازی قبلاً با موفقیت تکمیل شده است.",
+      3
+    );
     return;
   }
 
@@ -733,21 +764,23 @@ async function startMemoryGame(){
   startTimer(deadline);
 
   /*
-    کارت‌های قبلی جفت‌شده از سرور بازیابی می‌شوند.
-    برای نمایش ایموجی واقعی آن‌ها باید RPC جداگانه
-    اطلاعات کارت‌های matched را برگرداند.
+    فقط کارت‌هایی که سرور اعلام کرده قبلاً جفت شده‌اند
+    به‌صورت پیدا‌شده نمایش داده می‌شوند.
+    ایموجی کارت‌های قبلی در پاسخ فعلی SQL موجود نیست.
   */
+
   for(const index of matchedCards){
     const button = getCard(index);
+
     if(button){
       button.classList.add("matched");
       button.disabled = true;
-      button.replaceChildren(
-        Object.assign(document.createElement("div"),{
-          className:"card-front",
-          textContent:"✓"
-        })
-      );
+
+      const front = document.createElement("div");
+      front.className = "card-front";
+      front.textContent = "✓";
+
+      button.replaceChildren(front);
     }
   }
 
@@ -757,7 +790,10 @@ async function startMemoryGame(){
 /* انتخاب کارت */
 
 async function chooseCard(index){
+  index = Number(index);
+
   if(gameFinished || busy || requestInProgress) return;
+  if(!Number.isInteger(index) || index<1 || index>TOTAL_CARDS) return;
   if(matchedCards.has(index) || revealedCards.has(index)) return;
 
   if(deadlinePerformance === null ||
@@ -766,8 +802,23 @@ async function chooseCard(index){
     return;
   }
 
+  const clickedButton = getCard(index);
+
+  if(!clickedButton || clickedButton.disabled) return;
+
+  /*
+    قبل از ارسال درخواست، تمام کارت‌ها موقتاً غیرفعال می‌شوند
+    تا کلیک سریع یا هم‌زمان باعث انتخاب چند کارت نشود.
+  */
+
   busy = true;
   requestInProgress = true;
+
+  $("board").querySelectorAll("button").forEach(button=>{
+    button.disabled = true;
+  });
+
+  clickedButton.classList.add("waiting");
 
   const previousFirst = firstSelected;
 
@@ -779,7 +830,7 @@ async function chooseCard(index){
       {
         p_attempt_id:attemptId,
         p_access_token:accessToken,
-        p_card_index:index + 1
+        p_card_index:index
       }
     );
 
@@ -809,42 +860,72 @@ async function chooseCard(index){
     const firstEmojiFromResult = getField(result,["first_emoji"]);
     const secondEmojiFromResult = getField(result,["second_emoji"]);
 
-    const firstIndexFromResult = getField(result,[
-      "first_card","first_card_index"
-    ]);
+    const firstIndexFromResult = getField(result,["first_card"]);
+    const secondIndexFromResult = getField(result,["second_card"]);
 
-    const secondIndexFromResult = getField(result,[
-      "second_card","second_card_index"
-    ]);
-
-    const isMatch = getField(result,["match","is_match","matched"]);
+    const isMatch = getField(result,["match"]);
 
     /* انتخاب اول */
 
-    if(previousFirst === null){
-      const emoji = firstEmojiFromResult || singleEmoji;
+    if(status === "first_card"){
+      const emoji = singleEmoji;
 
       if(!emoji){
         throw new Error("ایموجی کارت در پاسخ سرور وجود ندارد.");
       }
 
       firstSelected = index;
+
       revealedCards.set(index,emoji);
       revealCard(index,emoji);
+
+      /*
+        فقط کارت‌های جفت‌شده و کارت اول فعال باقی می‌مانند.
+      */
+
+      $("board").querySelectorAll("button").forEach(button=>{
+        const cardIndex = Number(button.dataset.index);
+
+        button.disabled =
+          matchedCards.has(cardIndex) ||
+          cardIndex === firstSelected;
+      });
+
+      busy = false;
 
       setGameStatus("حالا کارت دوم را انتخاب کن.");
       return;
     }
 
-    /* انتخاب دوم */
+    /* پاسخ انتخاب دوم */
 
-    const firstIndex = firstIndexFromResult !== null
-      ? Number(firstIndexFromResult)
-      : previousFirst;
+    if(
+      status !== "matched" &&
+      status !== "mismatch" &&
+      status !== "completed"
+    ){
+      throw new Error("وضعیت برگشتی سرور ناشناخته است: "+status);
+    }
 
-    const secondIndex = secondIndexFromResult !== null
-      ? Number(secondIndexFromResult)
-      : index;
+    const firstIndex = Number(
+      firstIndexFromResult ?? previousFirst
+    );
+
+    const secondIndex = Number(
+      secondIndexFromResult ?? index
+    );
+
+    if(
+      !Number.isInteger(firstIndex) ||
+      !Number.isInteger(secondIndex) ||
+      firstIndex<1 ||
+      firstIndex>TOTAL_CARDS ||
+      secondIndex<1 ||
+      secondIndex>TOTAL_CARDS ||
+      firstIndex===secondIndex
+    ){
+      throw new Error("شماره کارت‌های برگشتی سرور معتبر نیست.");
+    }
 
     const firstEmoji =
       firstEmojiFromResult || revealedCards.get(firstIndex);
@@ -864,74 +945,116 @@ async function chooseCard(index){
 
     firstSelected = null;
 
-    let pairMatched = Boolean(isMatch);
+    /* جفت درست */
 
-    const matchedList = getField(result,["matched_cards"]);
-
-    if(Array.isArray(matchedList)){
-      matchedCards = new Set(matchedList.map(Number));
-
-      if(matchedCards.has(firstIndex) &&
-         matchedCards.has(secondIndex)){
-        pairMatched = true;
+    if(status === "matched" || status === "completed"){
+      if(isMatch !== true){
+        throw new Error("وضعیت جفت با پاسخ سرور هماهنگ نیست.");
       }
-    }
 
-    if(pairMatched){
       matchedCards.add(firstIndex);
       matchedCards.add(secondIndex);
 
       markMatched(firstIndex,firstEmoji);
       markMatched(secondIndex,secondEmoji);
 
+      const serverMatched = getField(result,["matched_cards"]);
+
+      if(Array.isArray(serverMatched)){
+        matchedCards = new Set(serverMatched.map(Number));
+      }
+
       updateProgress();
 
-      setGameStatus("آفرین! یک جفت دیگر پیدا شد.");
+      if(status === "completed"){
+        const points = Number(getField(result,["points"]) ?? 0);
 
-      if(matchedCards.size === TOTAL_CARDS || status === "completed"){
-        requestInProgress = false;
-        await finishSuccessfulGame(Number(getField(result,["points"]) ?? 3));
+        if(points !== 3 || matchedCards.size !== TOTAL_CARDS){
+          throw new Error("تکمیل بازی از طرف سرور تأیید کامل نشده است.");
+        }
+
+        showResult(
+          true,
+          "تمام ۱۲ جفت را پیدا کردی. نتیجه با موفقیت در سرور ثبت شد.",
+          3
+        );
+
         return;
       }
 
+      $("board").querySelectorAll("button").forEach(button=>{
+        const cardIndex = Number(button.dataset.index);
+        button.disabled = matchedCards.has(cardIndex);
+      });
+
+      busy = false;
+
+      setGameStatus("آفرین! یک جفت دیگر پیدا شد.");
       return;
     }
 
     /* جفت اشتباه */
 
-    const firstButton = getCard(firstIndex);
-    const secondButton = getCard(secondIndex);
+    if(status === "mismatch" && isMatch === false){
+      const firstButton = getCard(firstIndex);
+      const secondButton = getCard(secondIndex);
 
-    if(firstButton) firstButton.classList.add("pending");
-    if(secondButton) secondButton.classList.add("pending");
+      if(firstButton) firstButton.classList.add("pending");
+      if(secondButton) secondButton.classList.add("pending");
 
-    setGameStatus("این دو کارت مشابه نیستند.");
+      setGameStatus("این دو کارت مشابه نیستند.");
 
-    mismatchTimeout = setTimeout(()=>{
-      mismatchTimeout = null;
+      mismatchTimeout = setTimeout(()=>{
+        mismatchTimeout = null;
 
-      if(gameFinished) return;
+        if(gameFinished) return;
 
-      hideCard(firstIndex);
-      hideCard(secondIndex);
+        hideCard(firstIndex);
+        hideCard(secondIndex);
 
-      revealedCards.delete(firstIndex);
-      revealedCards.delete(secondIndex);
+        revealedCards.delete(firstIndex);
+        revealedCards.delete(secondIndex);
 
-      setGameStatus("دو کارت دیگر انتخاب کن.");
-      busy = false;
+        /*
+          بعد از بسته شدن هر دو کارت،
+          فقط کارت‌های پیدا‌نشده دوباره فعال می‌شوند.
+        */
 
-    },MISMATCH_DELAY);
+        $("board").querySelectorAll("button").forEach(button=>{
+          const cardIndex = Number(button.dataset.index);
+          button.disabled = matchedCards.has(cardIndex);
+        });
+
+        busy = false;
+
+        setGameStatus("دو کارت دیگر انتخاب کن.");
+
+      },MISMATCH_DELAY);
+
+      return;
+    }
+
+    throw new Error("پاسخ جفت‌سازی سرور معتبر نیست.");
 
   }catch(error){
     console.error("Memory choose error:",error);
 
-    /*
-      در صورت خطا، بازی قفل دائمی نمی‌شود.
-      وضعیت انتخاب قبلی حفظ می‌شود تا کاربر بتواند
-      دوباره تلاش کند.
-    */
     if(!gameFinished){
+      /*
+        اگر درخواست با خطا روبه‌رو شد، کارت‌های قبلی حفظ می‌شوند.
+        انتخاب اول قبلی نیز از دست نمی‌رود.
+      */
+
+      firstSelected = previousFirst;
+
+      $("board").querySelectorAll("button").forEach(button=>{
+        const cardIndex = Number(button.dataset.index);
+
+        button.disabled =
+          matchedCards.has(cardIndex) ||
+          revealedCards.has(cardIndex);
+      });
+
       setGameStatus("خطا در بررسی کارت: "+getErrorMessage(error));
     }
 
@@ -941,50 +1064,6 @@ async function chooseCard(index){
     if(!mismatchTimeout && !gameFinished){
       busy = false;
     }
-  }
-}
-
-/* ثبت موفقیت */
-
-async function finishSuccessfulGame(points){
-  if(gameFinished) return;
-
-  busy = true;
-  stopTimer();
-  stopMismatchTimer();
-
-  setGameStatus("در حال ثبت نتیجه نهایی...");
-
-  try{
-    const {error} = await supabase.rpc(
-      "elora_complete_attempt",
-      {
-        p_attempt_id:attemptId,
-        p_access_token:accessToken
-      }
-    );
-
-    if(error) throw error;
-
-    showResult(
-      true,
-      "تمام ۱۲ جفت را پیدا کردی. نتیجه با موفقیت ثبت شد.",
-      points || 3
-    );
-
-  }catch(error){
-    console.error("Complete attempt error:",error);
-
-    /*
-      تکمیل بازی را موفق اعلام نمی‌کنیم مگر ثبت نتیجه
-      از سرور تأیید شده باشد.
-    */
-    setGameStatus(
-      "جفت‌ها پیدا شدند، اما ثبت نتیجه با خطا روبه‌رو شد: "+
-      getErrorMessage(error)
-    );
-
-    busy = false;
   }
 }
 
