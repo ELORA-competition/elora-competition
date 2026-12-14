@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -11,8 +12,7 @@
 
 body{
   min-height:100vh;
-  background:
-    radial-gradient(ellipse at top,#25365c 0%,#10182e 48%,#080d1b 100%);
+  background:radial-gradient(ellipse at top,#25365c,#10182e 55%,#080d1b);
   color:#fff;
 }
 
@@ -22,7 +22,7 @@ body{
   padding:22px;
   border:1px solid #b99a50;
   border-radius:22px;
-  background:rgba(15,24,47,.94);
+  background:rgba(15,24,47,.95);
   box-shadow:0 15px 50px #0007;
   text-align:center;
 }
@@ -61,11 +61,7 @@ input{
   font-size:17px;
 }
 
-button{
-  font-family:inherit;
-  font-size:16px;
-  cursor:pointer;
-}
+button{font-family:inherit;font-size:16px;cursor:pointer}
 
 .main-button{
   width:100%;
@@ -79,18 +75,16 @@ button{
   margin:8px auto;
 }
 
-.main-button:disabled{
-  opacity:.45;
-  cursor:not-allowed;
-}
-
+.main-button:disabled{opacity:.45;cursor:not-allowed}
 .secondary-button{
+  display:inline-block;
   padding:11px 22px;
   border:1px solid #b99a50;
   border-radius:10px;
   background:#202e4d;
   color:#fff;
   margin:8px;
+  text-decoration:none;
 }
 
 .hidden{display:none!important}
@@ -124,51 +118,75 @@ button{
 }
 
 .arena{
-  min-height:300px;
+  min-height:390px;
   position:relative;
   overflow:hidden;
   border-radius:18px;
   border:1px solid #4d5b79;
   background:
-    radial-gradient(ellipse at center bottom,#344565 0%,#172541 55%,#111b31 100%);
-  padding:35px 10px 20px;
+    radial-gradient(ellipse at center bottom,#344565,#172541 60%,#111b31);
+  padding:25px 10px 20px;
   margin:20px 0;
 }
 
-.arena-title{
-  color:#e9d8a6;
-  margin:0 0 25px;
+.arena-title{color:#e9d8a6;margin:0 0 15px}
+
+.countdown{
+  color:#f0d48b;
+  font-size:38px;
+  font-weight:bold;
+  min-height:45px;
+  direction:ltr;
 }
 
 .cups-area{
   display:flex;
   justify-content:center;
   align-items:flex-end;
-  gap:clamp(25px,10vw,100px);
-  min-height:180px;
+  gap:clamp(30px,12vw,110px);
+  min-height:245px;
   position:relative;
+  width:100%;
 }
 
 .cup-slot{
-  width:clamp(115px,25vw,170px);
+  width:clamp(125px,27vw,190px);
+  height:230px;
+  flex:0 0 auto;
+  position:relative;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1);
+  will-change:transform;
+}
+
+.cup-choice{
+  position:absolute;
+  bottom:25px;
+  left:0;
+  width:100%;
+  height:165px;
+  border:0;
+  background:transparent;
+  padding:0;
+  color:inherit;
   display:flex;
   flex-direction:column;
   align-items:center;
-  position:relative;
-  transition:transform .35s ease;
+  justify-content:flex-end;
+  z-index:3;
 }
 
 .cup{
+  display:block;
   width:100%;
-  height:125px;
+  height:145px;
   position:relative;
-  border-radius:12px 12px 40px 40px;
-  background:linear-gradient(90deg,#7d080d 0%,#e5222b 28%,#bd101a 65%,#71050b 100%);
-  border:3px solid #f04b4b;
+  border-radius:15px 15px 48px 48px;
+  background:linear-gradient(90deg,#76070c,#e5222b 28%,#bd101a 65%,#71050b);
+  border:4px solid #f04b4b;
   box-shadow:
-    inset 9px 0 12px #ffffff20,
-    inset -9px 0 12px #0005,
-    0 12px 18px #0008;
+    inset 10px 0 14px #ffffff20,
+    inset -10px 0 14px #0005,
+    0 15px 22px #0009;
   transform-origin:center bottom;
 }
 
@@ -176,9 +194,9 @@ button{
   content:"";
   position:absolute;
   width:112%;
-  height:17px;
+  height:20px;
   left:-6%;
-  bottom:-9px;
+  bottom:-10px;
   border-radius:50%;
   background:linear-gradient(#ff5353,#8f080e);
   border:2px solid #ff7474;
@@ -192,37 +210,32 @@ button{
   top:12%;
   left:15%;
   border-radius:50%;
-  background:linear-gradient(90deg,#ffffff22,transparent);
+  background:linear-gradient(90deg,#ffffff25,transparent);
 }
 
 .cup-number{
-  display:none;
-  margin-top:23px;
-  width:42px;
-  height:42px;
-  line-height:42px;
+  position:absolute;
+  bottom:-48px;
+  left:50%;
+  transform:translateX(-50%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:43px;
+  height:43px;
   border-radius:50%;
   background:#e9c66e;
   color:#15203a;
   font-size:22px;
   font-weight:bold;
   box-shadow:0 4px 12px #0006;
+  opacity:0;
+  transition:opacity .2s;
 }
 
-.cup-number.visible{display:block}
-
-.cup-choice{
-  border:0;
-  background:transparent;
-  padding:0;
-  color:inherit;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-}
+.cup-number.visible{opacity:1}
 
 .cup-choice:disabled{cursor:default}
-
 .cup-choice:not(:disabled):hover .cup{
   filter:brightness(1.2);
   transform:translateY(-7px);
@@ -240,27 +253,33 @@ button{
 }
 
 .ball{
-  width:36px;
-  height:36px;
-  border-radius:50%;
   position:absolute;
+  width:43px;
+  height:43px;
   left:50%;
-  bottom:4px;
+  bottom:13px;
   transform:translateX(-50%);
-  background:
-    radial-gradient(circle at 30% 25%,#fff 0%,#e8e8e8 12%,#aeb4bd 35%,#555d6b 70%,#252b36 100%);
-  box-shadow:0 5px 13px #0009,inset -3px -4px 7px #0007;
+  border-radius:50%;
+  background:radial-gradient(
+    circle at 30% 25%,
+    #fff 0%,
+    #e8e8e8 12%,
+    #aeb4bd 35%,
+    #555d6b 70%,
+    #252b36 100%
+  );
+  box-shadow:0 6px 15px #000b,inset -3px -4px 7px #0007;
   z-index:2;
 }
 
-.ball.intro{
-  bottom:4px;
-  animation:ballAppear .8s ease;
+.cup-slot.reveal .cup-choice{
+  bottom:83px;
+  transition:bottom .55s ease;
 }
 
-@keyframes ballAppear{
-  0%{transform:translate(-50%,20px) scale(.5);opacity:0}
-  100%{transform:translate(-50%,0) scale(1);opacity:1}
+.cup-slot.cover .cup-choice{
+  bottom:25px;
+  transition:bottom .55s ease;
 }
 
 .shuffle-label{
@@ -268,15 +287,7 @@ button{
   font-size:18px;
   font-weight:bold;
   min-height:35px;
-  margin-top:20px;
-}
-
-.countdown{
-  color:#f0d48b;
-  font-size:38px;
-  font-weight:bold;
-  min-height:45px;
-  direction:ltr;
+  margin-top:25px;
 }
 
 .feedback{
@@ -299,10 +310,7 @@ button{
   margin:15px;
 }
 
-.leaderboard-wrap{
-  overflow-x:auto;
-  margin-top:20px;
-}
+.leaderboard-wrap{overflow-x:auto;margin-top:20px}
 
 .leaderboard{
   width:100%;
@@ -329,9 +337,12 @@ button{
 @media(max-width:500px){
   .game-container{padding:13px}
   .panel{padding:13px}
-  .arena{padding-top:25px;min-height:270px}
-  .cup{height:105px}
-  .cup-slot{width:112px}
+  .arena{padding-top:20px;min-height:350px}
+  .cups-area{min-height:225px;gap:25px}
+  .cup-slot{width:clamp(115px,36vw,145px);height:215px}
+  .cup{height:125px}
+  .cup-choice{height:145px}
+  .cup-slot.reveal .cup-choice{bottom:78px}
   .stats{gap:6px}
   .stat{padding:10px 3px}
   .stat-value{font-size:20px}
@@ -352,11 +363,10 @@ button{
   <h2>پیدا کردن توپ زیر سطل قرمز</h2>
 
   <p class="subtitle">
-    توپ فلزی را دنبال کن! سطل‌ها جابه‌جا می‌شوند؛
-    بعد از توقف، حدس بزن توپ زیر کدام سطل پنهان شده است.
+    توپ فلزی را به خاطر بسپار! سطل‌ها جابه‌جا می‌شوند؛
+    بعد از توقف، سطلی را که توپ زیر آن است انتخاب کن.
   </p>
 
-  <!-- ورود -->
   <section id="loginPanel" class="panel">
     <h3>ورود به بازی</h3>
     <p>شناسه Plato خود را وارد کن.</p>
@@ -366,7 +376,6 @@ button{
     <p id="loginMessage" class="feedback" aria-live="polite"></p>
   </section>
 
-  <!-- بازی -->
   <section id="gamePanel" class="hidden">
 
     <div class="stats">
@@ -385,15 +394,13 @@ button{
     </div>
 
     <div class="arena">
-      <h3 class="arena-title" id="arenaTitle">
-        توپ را به خاطر بسپار!
-      </h3>
-
+      <h3 class="arena-title" id="arenaTitle">توپ را به خاطر بسپار!</h3>
       <div class="countdown" id="countdown"></div>
 
       <div class="cups-area" id="cupsArea">
 
         <div class="cup-slot" id="slot1">
+          <div class="ball hidden" id="ball1"></div>
           <button class="cup-choice" id="cup1" disabled
             aria-label="سطل شماره یک">
             <span class="cup"></span>
@@ -402,6 +409,7 @@ button{
         </div>
 
         <div class="cup-slot" id="slot2">
+          <div class="ball hidden" id="ball2"></div>
           <button class="cup-choice" id="cup2" disabled
             aria-label="سطل شماره دو">
             <span class="cup"></span>
@@ -411,22 +419,15 @@ button{
 
       </div>
 
-      <div class="shuffle-label" id="shuffleLabel" aria-live="polite">
-        آماده شو...
-      </div>
+      <div class="shuffle-label" id="shuffleLabel">آماده شو...</div>
     </div>
 
     <div id="feedback" class="feedback" aria-live="polite">
       در حال آماده‌سازی...
     </div>
 
-    <button id="nextButton" class="main-button hidden">
-      شانس بعدی
-    </button>
-
   </section>
 
-  <!-- پایان -->
   <section id="finishPanel" class="panel hidden">
     <h2 class="game-title">بازی به پایان رسید!</h2>
     <p>امتیاز نهایی تو:</p>
@@ -451,16 +452,16 @@ button{
     <a class="secondary-button" href="index.html">بازگشت به صفحه اصلی</a>
   </section>
 
-  <!-- قوانین -->
   <section class="panel">
     <h3>قوانین بازی</h3>
     <ul class="rules">
       <li>بازی شامل ۱۰ دور است.</li>
-      <li>در هر دور، توپ زیر یکی از دو سطل پنهان می‌شود.</li>
+      <li>ابتدا توپ زیر یکی از دو سطل نمایش داده می‌شود.</li>
       <li>سطل‌ها به مدت ۳ ثانیه جابه‌جا می‌شوند.</li>
-      <li>بعد از توقف، یکی از شماره‌های ۱ یا ۲ را انتخاب کن.</li>
+      <li>بعد از توقف، یکی از سطل‌ها را انتخاب کن.</li>
       <li>هر پاسخ درست ۲ امتیاز دارد.</li>
       <li>پاسخ اشتباه امتیازی ندارد.</li>
+      <li>راند بعدی به‌صورت خودکار شروع می‌شود.</li>
       <li>حداکثر امتیاز این بازی ۲۰ است.</li>
     </ul>
   </section>
@@ -476,7 +477,6 @@ button{
 "use strict";
 
 const $ = id => document.getElementById(id);
-
 const config = window.ELORA_CONFIG;
 
 if(!config || !config.SUPABASE_URL ||
@@ -497,24 +497,21 @@ let playerDisplayId = "";
 let currentRound = 1;
 let totalPoints = 0;
 let busy = false;
-let shuffleTimer = null;
+let currentBallCup = null;
+let animationFrame = null;
+let animationTimers = [];
 
 const faNumber = value =>
   Number(value).toLocaleString("fa-IR");
-
-function showMessage(element,text,type=""){
-  element.textContent = text;
-  element.className = "feedback"+(type ? " "+type : "");
-}
 
 function normalizeResult(data){
   if(Array.isArray(data)) return data[0] || {};
   return data || {};
 }
 
-function setCupNumbers(visible){
-  $("number1").classList.toggle("visible",visible);
-  $("number2").classList.toggle("visible",visible);
+function showMessage(element,text,type=""){
+  element.textContent = text;
+  element.className = "feedback"+(type ? " "+type : "");
 }
 
 function setChoicesEnabled(enabled){
@@ -522,115 +519,193 @@ function setChoicesEnabled(enabled){
   $("cup2").disabled = !enabled;
 }
 
-function resetCupVisuals(){
+function setCupNumbers(visible){
+  $("number1").classList.toggle("visible",visible);
+  $("number2").classList.toggle("visible",visible);
+}
+
+function updateStats(){
+  $("roundValue").textContent = faNumber(currentRound)+" / ۱۰";
+  $("scoreValue").textContent = faNumber(totalPoints);
+}
+
+function clearAnimations(){
+  if(animationFrame !== null){
+    cancelAnimationFrame(animationFrame);
+    animationFrame = null;
+  }
+
+  animationTimers.forEach(id=>clearTimeout(id));
+  animationTimers = [];
+}
+
+function delay(ms){
+  return new Promise(resolve=>{
+    const id = setTimeout(resolve,ms);
+    animationTimers.push(id);
+  });
+}
+
+function resetVisuals(){
+  clearAnimations();
   setChoicesEnabled(false);
   setCupNumbers(false);
 
   $("cup1").classList.remove("selected");
   $("cup2").classList.remove("selected");
 
+  $("slot1").classList.remove("reveal","cover");
+  $("slot2").classList.remove("reveal","cover");
+
   $("slot1").style.transform = "translateX(0)";
   $("slot2").style.transform = "translateX(0)";
 
+  $("ball1").classList.add("hidden");
+  $("ball2").classList.add("hidden");
+
   $("countdown").textContent = "";
-  $("shuffleLabel").textContent = "";
 }
 
-function updateStats(){
-  $("roundValue").textContent =
-    faNumber(currentRound)+" / ۱۰";
-
-  $("scoreValue").textContent =
-    faNumber(totalPoints);
+function setBallUnderCup(cupNo){
+  $("ball1").classList.toggle("hidden",cupNo !== 1);
+  $("ball2").classList.toggle("hidden",cupNo !== 2);
 }
 
-function clearShuffle(){
-  if(shuffleTimer !== null){
-    clearTimeout(shuffleTimer);
-    shuffleTimer = null;
-  }
+function swapCups(){
+  const slot1 = $("slot1");
+  const slot2 = $("slot2");
+
+  const rect1 = slot1.getBoundingClientRect();
+  const rect2 = slot2.getBoundingClientRect();
+
+  const distance = rect2.left - rect1.left;
+
+  const current1 = slot1.dataset.position === "right" ? "right" : "left";
+  const next = current1 === "left" ? "right" : "left";
+
+  slot1.style.transform =
+    next === "right"
+      ? "translateX("+distance+"px)"
+      : "translateX(0)";
+
+  slot2.style.transform =
+    next === "left"
+      ? "translateX("+(-distance)+"px)"
+      : "translateX(0)";
+
+  slot1.dataset.position = next;
+  slot2.dataset.position = next === "right" ? "left" : "right";
 }
 
-/*
-  انیمیشن کاملاً نمایشی است.
-  هیچ اطلاعاتی از جای توپ واقعی از سرور دریافت نمی‌شود.
-*/
 async function runShuffleAnimation(){
 
-  clearShuffle();
-  resetCupVisuals();
+  resetVisuals();
 
-  $("arenaTitle").textContent = "توپ را دنبال کن!";
-  $("shuffleLabel").textContent = "سطل‌ها در حال جابه‌جایی‌اند...";
-  $("feedback").textContent = "با دقت نگاه کن!";
-  $("feedback").className = "feedback";
+  $("slot1").dataset.position = "left";
+  $("slot2").dataset.position = "right";
 
-  // توپ نمایشی در ابتدای دور دیده می‌شود.
-  const ball = document.createElement("div");
-  ball.className = "ball intro";
-  ball.id = "introBall";
+  $("arenaTitle").textContent = "توپ را به خاطر بسپار!";
+  $("shuffleLabel").textContent = "توپ زیر یکی از سطل‌ها قرار دارد.";
 
-  $("cupsArea").appendChild(ball);
+  // توپ زیر سطل واقعی این دور نمایش داده می‌شود.
+  setBallUnderCup(currentBallCup);
 
-  await new Promise(resolve=>setTimeout(resolve,650));
+  // ابتدا سطل‌ها بالا می‌روند تا توپ دیده شود.
+  $("slot1").classList.add("reveal");
+  $("slot2").classList.add("reveal");
 
-  ball.remove();
+  await delay(1100);
 
-  $("arenaTitle").textContent = "توپ زیر یکی از سطل‌ها پنهان شد!";
+  // سطل‌ها روی توپ قرار می‌گیرند.
+  $("slot1").classList.remove("reveal");
+  $("slot2").classList.remove("reveal");
+  $("slot1").classList.add("cover");
+  $("slot2").classList.add("cover");
 
+  await delay(600);
+
+  $("arenaTitle").textContent = "حالا سطل‌ها را دنبال کن!";
+  $("shuffleLabel").textContent = "جابه‌جایی سطل‌ها...";
+
+  // توپ دیگر دیده نمی‌شود؛ اما همراه سطل درست جابه‌جا خواهد شد.
   const startTime = performance.now();
   const duration = 3000;
-
-  let lastCount = -1;
+  const swapTimes = [250,650,1050,1450,1900,2350,2750];
+  let nextSwap = 0;
+  let swapped = false;
 
   await new Promise(resolve=>{
 
     function animate(now){
-
       const elapsed = now-startTime;
-      const progress = Math.min(elapsed/duration,1);
+      const remaining = Math.max(0,Math.ceil((duration-elapsed)/1000));
 
-      const remaining = Math.ceil((duration-elapsed)/1000);
+      $("countdown").textContent =
+        remaining ? faNumber(remaining) : "";
 
-      if(remaining !== lastCount && remaining > 0){
-        lastCount = remaining;
-        $("countdown").textContent = faNumber(remaining);
+      while(nextSwap < swapTimes.length &&
+            elapsed >= swapTimes[nextSwap]){
+        swapCups();
+        nextSwap++;
+        swapped = !swapped;
       }
 
-      if(progress < 1){
-
-        // جابه‌جایی نمایشی مستقل از پاسخ واقعی سرور.
-        const wave = Math.sin(elapsed/90);
-        const wave2 = Math.cos(elapsed/105);
-
-        $("slot1").style.transform =
-          "translateX("+Math.round(wave*28)+"px)";
-
-        $("slot2").style.transform =
-          "translateX("+Math.round(wave2*28)+"px)";
-
-        shuffleTimer = requestAnimationFrame(animate);
-
+      if(elapsed < duration){
+        animationFrame = requestAnimationFrame(animate);
       }else{
+        animationFrame = null;
 
-        $("slot1").style.transform = "translateX(0)";
-        $("slot2").style.transform = "translateX(0)";
+        // جای سطل‌ها و شماره‌ها ثابت می‌شود.
         $("countdown").textContent = "";
-        shuffleTimer = null;
+        $("arenaTitle").textContent = "توپ زیر کدام سطل است؟";
+        $("shuffleLabel").textContent = "حالا انتخاب کن!";
+
+        setCupNumbers(true);
+        setChoicesEnabled(true);
+
+        showMessage(
+          $("feedback"),
+          "سطل شمارهٔ ۱ یا ۲ را انتخاب کن."
+        );
+
         resolve();
       }
     }
 
-    shuffleTimer = requestAnimationFrame(animate);
+    animationFrame = requestAnimationFrame(animate);
   });
+}
 
-  $("shuffleLabel").textContent = "حالا انتخاب کن!";
-  $("arenaTitle").textContent = "توپ زیر کدام سطل است؟";
+async function fetchCurrentRound(){
+  const {data,error} = await supabase.rpc(
+    "elora_bucket_start",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
 
-  setCupNumbers(true);
-  setChoicesEnabled(true);
+  if(error) throw error;
 
-  showMessage($("feedback"),"شماره سطل مورد نظرت را انتخاب کن.");
+  const game = normalizeResult(data);
+
+  if(game.status !== "playing"){
+    throw new Error("وضعیت بازی قابل ادامه نیست.");
+  }
+
+  currentRound = Number(game.round);
+  totalPoints = Number(game.total_points || 0);
+  currentBallCup = Number(game.ball_cup);
+
+  if(![1,2].includes(currentBallCup)){
+    throw new Error("جای توپ از سرور دریافت نشد.");
+  }
+
+  if(currentRound < 1 || currentRound > 10){
+    throw new Error("شماره راند معتبر نیست.");
+  }
+
+  updateStats();
 }
 
 async function startAttempt(){
@@ -640,7 +715,7 @@ async function startAttempt(){
   if(!/^[a-zA-Z0-9_-]{1,32}$/.test(platoId)){
     showMessage(
       $("loginMessage"),
-      "شناسه Plato معتبر نیست. فقط حروف انگلیسی، عدد، خط تیره و زیرخط مجاز است.",
+      "شناسه Plato معتبر نیست.",
       "bad"
     );
     return;
@@ -648,8 +723,8 @@ async function startAttempt(){
 
   if(busy) return;
   busy = true;
-
   $("startButton").disabled = true;
+
   showMessage($("loginMessage"),"در حال اتصال به بازی...");
 
   try{
@@ -674,40 +749,15 @@ async function startAttempt(){
       attempt.attempt?.access_token;
 
     if(!attemptId || !accessToken){
-      throw new Error(
-        "اطلاعات شروع مسابقه از سرور کامل دریافت نشد."
-      );
+      throw new Error("اطلاعات شروع مسابقه کامل دریافت نشد.");
     }
 
     playerDisplayId = platoId;
 
-    const {data:gameData,error:gameError} =
-      await supabase.rpc("elora_bucket_start",{
-        p_attempt_id:attemptId,
-        p_access_token:accessToken
-      });
-
-    if(gameError) throw gameError;
-
-    const game = normalizeResult(gameData);
-
-    if(game.status === "completed"){
-      throw new Error(
-        "این بازی قبلاً به پایان رسیده است."
-      );
-    }
-
-    currentRound = Number(game.round || 1);
-    totalPoints = Number(game.total_points || 0);
-
-    if(currentRound > 10){
-      throw new Error("این بازی قبلاً به پایان رسیده است.");
-    }
+    await fetchCurrentRound();
 
     $("loginPanel").classList.add("hidden");
     $("gamePanel").classList.remove("hidden");
-
-    updateStats();
 
     await runShuffleAnimation();
 
@@ -728,18 +778,13 @@ async function startAttempt(){
 
 async function chooseCup(selectedCup){
 
-  if(busy) return;
-  if(currentRound < 1 || currentRound > 10) return;
-
-  if($("cup1").disabled || $("cup2").disabled) return;
+  if(busy || $("cup1").disabled || $("cup2").disabled) return;
 
   busy = true;
   setChoicesEnabled(false);
 
   $("cup"+selectedCup).classList.add("selected");
-
   $("shuffleLabel").textContent = "در حال بررسی انتخاب...";
-  $("countdown").textContent = "";
 
   try{
 
@@ -760,80 +805,53 @@ async function chooseCup(selectedCup){
     updateStats();
 
     if(result.correct === true){
-
       showMessage(
         $("feedback"),
         "آفرین! توپ را پیدا کردی. +۲ امتیاز",
         "good"
       );
-
     }else{
-
       showMessage(
         $("feedback"),
         "این بار درست حدس نزدی. ۰ امتیاز",
         "bad"
       );
-
     }
 
     $("arenaTitle").textContent = "نتیجه این دور";
     $("shuffleLabel").textContent =
       "امتیاز کل: "+faNumber(totalPoints);
 
+    // راند دهم تمام شده است.
     if(result.status === "completed"){
-
       currentRound = 10;
       updateStats();
-
-      $("nextButton").classList.add("hidden");
-
-      await new Promise(resolve=>setTimeout(resolve,900));
-
+      await delay(1200);
       await showFinish();
-
       return;
     }
 
-    const nextRound = Number(
-      result.next_round || result.round + 1
-    );
+    // مکث کوتاه و شروع خودکار راند بعد.
+    await delay(1300);
 
-    currentRound = nextRound;
-    updateStats();
-
-    $("nextButton").textContent =
-      "شانس بعدی - دور "+faNumber(currentRound);
-
-    $("nextButton").classList.remove("hidden");
+    await fetchCurrentRound();
+    await runShuffleAnimation();
 
   }catch(error){
 
     showMessage(
       $("feedback"),
-      "خطا در ثبت انتخاب: "+(error.message || "خطای نامشخص")+
-      "؛ برای جلوگیری از ثبت پاسخ تکراری، وضعیت بازی را بررسی کن.",
+      "خطا در ثبت یا ادامه بازی: "+
+      (error.message || "خطای نامشخص"),
       "bad"
     );
 
-    /*
-      در صورت خطای شبکه ممکن است پاسخ در سرور ثبت شده باشد.
-      بنابراین انتخاب دوباره به‌صورت خودکار فعال نمی‌شود.
-    */
+    $("shuffleLabel").textContent =
+      "برای جلوگیری از ثبت پاسخ تکراری، بازی را دوباره بررسی کن.";
 
   }finally{
     busy = false;
   }
-}
-
-async function nextRound(){
-
-  if(busy) return;
-  if(currentRound > 10) return;
-
-  $("nextButton").classList.add("hidden");
-
-  await runShuffleAnimation();
 }
 
 function getPlayerScore(row){
@@ -857,7 +875,7 @@ function getPlayerId(row){
 
 async function showFinish(){
 
-  clearShuffle();
+  clearAnimations();
   setChoicesEnabled(false);
 
   $("gamePanel").classList.add("hidden");
@@ -880,13 +898,11 @@ async function showFinish(){
   if(error){
     $("finishRank").textContent =
       "امتیاز نهایی ثبت شد، اما دریافت رتبه با خطا مواجه شد.";
-
     $("leaderboardMessage").textContent = error.message;
     return;
   }
 
   const rows = Array.isArray(data) ? data : [];
-
   const body = $("leaderboardBody");
   body.replaceChildren();
 
@@ -897,7 +913,6 @@ async function showFinish(){
 
     const displayId = getPlayerId(row);
     const points = getPlayerScore(row);
-
     const tr = document.createElement("tr");
 
     if(displayId.toLowerCase() === playerDisplayId.toLowerCase()){
@@ -920,7 +935,6 @@ async function showFinish(){
   });
 
   if(myRank !== null){
-
     $("finishRank").textContent =
       "رتبه کلی تو: "+faNumber(myRank)+
       " از "+faNumber(rows.length)+
@@ -928,15 +942,12 @@ async function showFinish(){
 
     $("leaderboardMessage").textContent =
       "نام تو در جدول رتبه‌بندی مشخص شده است.";
-
   }else{
-
     $("finishRank").textContent =
       "امتیاز بازی ثبت شد؛ شناسه تو در جدول کلی پیدا نشد.";
 
     $("leaderboardMessage").textContent =
       "ممکن است شناسه نمایشی در جدول با شناسه واردشده متفاوت باشد.";
-
   }
 
   if(rows.length === 0){
@@ -948,20 +959,11 @@ async function showFinish(){
 $("startButton").addEventListener("click",startAttempt);
 
 $("platoId").addEventListener("keydown",event=>{
-  if(event.key === "Enter"){
-    startAttempt();
-  }
+  if(event.key === "Enter") startAttempt();
 });
 
-$("cup1").addEventListener("click",()=>{
-  chooseCup(1);
-});
-
-$("cup2").addEventListener("click",()=>{
-  chooseCup(2);
-});
-
-$("nextButton").addEventListener("click",nextRound);
+$("cup1").addEventListener("click",()=>chooseCup(1));
+$("cup2").addEventListener("click",()=>chooseCup(2));
 
 })();
 </script>
