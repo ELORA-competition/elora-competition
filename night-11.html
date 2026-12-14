@@ -601,6 +601,7 @@ function swapCups(){
   }
 }
 
+
 async function runShuffleAnimation(){
 
   resetVisuals();
@@ -619,7 +620,6 @@ async function runShuffleAnimation(){
   // نمایش توپ زیر سطل صحیح
   setBallUnderCup(currentBallCup);
 
-  // بالا رفتن هم‌زمان هر دو سطل
   slot1.classList.add("reveal");
   slot2.classList.add("reveal");
 
@@ -637,24 +637,41 @@ async function runShuffleAnimation(){
   $("arenaTitle").textContent = "حالا سطل‌ها را دنبال کن!";
   $("shuffleLabel").textContent = "جابه‌جایی سطل‌ها...";
 
-  /*
-    نکته مهم:
-    چون صفحه RTL است، ممکن است فاصله منفی باشد.
-    قدرمطلق فاصله باعث می‌شود هر دو سطل
-    دقیقاً به جای یکدیگر منتقل شوند.
-  */
+  // محاسبه فاصله واقعی بین دو سطل
   const rect1 = slot1.getBoundingClientRect();
   const rect2 = slot2.getBoundingClientRect();
 
+  // علامت فاصله را حفظ کن چون صفحه RTL است
   shuffleDelta = rect2.left - rect1.left;
 
   const startTime = performance.now();
   const duration = 3000;
 
-  // هفت جابه‌جایی در سه ثانیه
-  const swapTimes = [
-    180, 580, 980, 1380, 1780, 2180, 2580
-  ];
+  // تعداد جابه‌جایی‌ها در هر دور: تصادفی بین ۶ تا ۱۰
+  const swapCount = 6 + Math.floor(Math.random() * 5);
+
+  // زمان‌های تصادفی برای جابه‌جایی‌ها
+  const swapTimes = [];
+
+  const minTime = 180;
+  const maxTime = 2750;
+
+  while(swapTimes.length < swapCount){
+
+    const randomTime =
+      minTime + Math.random() * (maxTime - minTime);
+
+    // فاصله زمانی حداقل ۱۸۰ میلی‌ثانیه
+    const isFarEnough = swapTimes.every(
+      time => Math.abs(time - randomTime) >= 180
+    );
+
+    if(isFarEnough){
+      swapTimes.push(randomTime);
+    }
+  }
+
+  swapTimes.sort((a,b)=>a-b);
 
   let nextSwap = 0;
 
@@ -672,6 +689,7 @@ async function runShuffleAnimation(){
       $("countdown").textContent =
         remaining ? faNumber(remaining) : "";
 
+      // اجرای جابه‌جایی‌ها در زمان‌های تصادفی
       while(
         nextSwap < swapTimes.length &&
         elapsed >= swapTimes[nextSwap]
@@ -687,21 +705,6 @@ async function runShuffleAnimation(){
       }else{
 
         animationFrame = null;
-
-        // ثبت موقعیت نهایی هر دو سطل
-        if(cupsSwapped){
-
-          slot1.style.transform =
-            "translateX("+shuffleDelta+"px)";
-
-          slot2.style.transform =
-            "translateX("+(-shuffleDelta)+"px)";
-
-        }else{
-
-          slot1.style.transform = "translateX(0)";
-          slot2.style.transform = "translateX(0)";
-        }
 
         $("countdown").textContent = "";
         $("arenaTitle").textContent = "توپ زیر کدام سطل است؟";
