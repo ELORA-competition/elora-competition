@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -266,12 +267,10 @@ function addText(parent,tag,text,className){
   return element;
 }
 
-/* شب‌های مستقل از سیستم سؤال */
 function isGameOnlyDay(day){
   return [9,10,11,12].includes(Number(day));
 }
 
-/* نمایش یا مخفی‌کردن ویرایشگر */
 function updateEditorVisibility(){
   const day = Number($("day").value);
   const gameOnly = isGameOnlyDay(day);
@@ -294,7 +293,6 @@ function updateEditorVisibility(){
   }
 }
 
-/* شماره سؤال بعدی */
 async function loadNextStep(day){
   if(editingStep !== null) return;
 
@@ -354,7 +352,6 @@ function loadQuestionDetails(card,question){
   }
 }
 
-/* بارگذاری سؤال‌های ذخیره‌شده */
 async function loadSavedQuestions(){
   const day = Number($("day").value);
   const container = $("savedQuestions");
@@ -491,7 +488,6 @@ function editQuestion(q){
   });
 }
 
-/* لغو ویرایش */
 $("cancelEdit").addEventListener("click",async()=>{
   clearEditMode();
   $("contentType").value = "multiple_choice";
@@ -499,7 +495,6 @@ $("cancelEdit").addEventListener("click",async()=>{
   await loadNextStep(Number($("day").value));
 });
 
-/* تغییر شب انتخاب‌شده */
 $("day").addEventListener("change",async()=>{
   if(editingStep !== null){
     alert("ابتدا ویرایش فعلی را لغو کن.");
@@ -516,7 +511,6 @@ $("day").addEventListener("change",async()=>{
 
 $("refreshQuestions").addEventListener("click",loadSavedQuestions);
 
-/* ورود و نمایش پنل مدیریت */
 async function showManager(){
   const {data:{user},error:userError} = await client.auth.getUser();
 
@@ -544,11 +538,12 @@ async function showManager(){
   await loadSavedQuestions();
 }
 
-/* مدیریت شب‌ها؛ شامل شب دوازدهم */
+/* مدیریت شب‌ها */
+
 async function loadNights(){
   const {data,error} = await client
     .from("elora_challenges")
-    .select("day_no,title,status,duration_minutes,started_at,ends_at")
+    .select("day_no,title,status,duration_minutes,duration_seconds,started_at,ends_at")
     .order("day_no");
 
   if(error){
@@ -577,34 +572,37 @@ async function loadNights(){
 
     let duration = null;
 
-    /*
-      شب دوازدهم برخلاف شب‌های ۹، ۱۰ و ۱۱
-      ورودی مدت‌زمان اختصاصی شرکت‌کنندگان دارد.
-    */
     if(!gameOnly || hasIndividualTimer){
       addText(
         card,
         "label",
         hasIndividualTimer
-          ? "مدت مجاز هر شرکت‌کننده (دقیقه)"
+          ? "مدت مجاز هر شرکت‌کننده (ثانیه)"
           : "مدت مسابقه (دقیقه)"
       );
 
       duration = document.createElement("input");
       duration.type = "number";
       duration.min = "1";
-      duration.max = "1440";
-      duration.value = night.duration_minutes || 30;
-      duration.placeholder = "مدت زمان به دقیقه";
-      duration.disabled = !!night.started_at;
+      duration.max = hasIndividualTimer ? "86400" : "1440";
+      duration.step = "1";
 
+      duration.value = hasIndividualTimer
+        ? (night.duration_seconds || 1800)
+        : (night.duration_minutes || 30);
+
+      duration.placeholder = hasIndividualTimer
+        ? "مدت زمان به ثانیه"
+        : "مدت زمان به دقیقه";
+
+      duration.disabled = !!night.started_at;
       card.appendChild(duration);
 
       if(hasIndividualTimer){
         addText(
           card,
           "small",
-          "زمان هر شرکت‌کننده از لحظه شروع تلاش خودش محاسبه می‌شود."
+          "زمان هر شرکت‌کننده از لحظه شروع تلاش خودش محاسبه می‌شود. می‌توانی هر تعداد ثانیه دلخواه وارد کنی."
         );
       }
     }
@@ -629,8 +627,8 @@ async function loadNights(){
     if(hasIndividualTimer){
       result.textContent = night.started_at
         ? "بازی شروع شده است. مدت هر شرکت‌کننده: "+
-          (night.duration_minutes || 30)+
-          " دقیقه. پایان کلی بازی با مدیر انجام می‌شود."
+          (night.duration_seconds || 1800)+
+          " ثانیه. پایان کلی بازی با مدیر انجام می‌شود."
         : "بازی هنوز شروع نشده است.";
     }
     else if(!gameOnly){
@@ -641,14 +639,36 @@ async function loadNights(){
 
     /* شروع شب */
     start.addEventListener("click",async()=>{
-      const minutes = (hasIndividualTimer || !gameOnly)
+      const enteredDuration = duration
         ? Number(duration.value)
-        : 30;
+        : null;
 
-      if((!gameOnly || hasIndividualTimer) &&
-         (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440)){
-        result.textContent = "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
-        return;
+      let rpcDuration;
+
+      if(hasIndividualTimer){
+        if(!Number.isInteger(enteredDuration) ||
+           enteredDuration < 1 ||
+           enteredDuration > 86400){
+          result.textContent = "مدت باید بین ۱ تا ۸۶۴۰۰ ثانیه باشد.";
+          return;
+        }
+
+        // شب ۱۲: مقدار ثانیه مستقیماً ارسال می‌شود.
+        rpcDuration = enteredDuration;
+      }
+      else if(!gameOnly){
+        if(!Number.isInteger(enteredDuration) ||
+           enteredDuration < 1 ||
+           enteredDuration > 1440){
+          result.textContent = "مدت باید بین ۱ تا ۱۴۴۰ دقیقه باشد.";
+          return;
+        }
+
+        rpcDuration = enteredDuration;
+      }
+      else{
+        // شب‌های ۹ تا ۱۱ تایمر ورودی ندارند.
+        rpcDuration = 30;
       }
 
       if(!confirm(
@@ -659,10 +679,6 @@ async function loadNights(){
 
       start.disabled = true;
 
-      /*
-        شب‌های ۹ تا ۱۲ بازی مستقل هستند
-        و بررسی سؤال‌های ذخیره‌شده ندارند.
-      */
       if(!gameOnly){
         result.textContent = "در حال بررسی سؤال‌ها...";
 
@@ -701,7 +717,7 @@ async function loadNights(){
         "elora_start_challenge",
         {
           p_day:dayNo,
-          p_duration_minutes:minutes
+          p_duration_minutes:rpcDuration
         }
       );
 
@@ -714,7 +730,7 @@ async function loadNights(){
       alert(
         hasIndividualTimer
           ? "بازی حافظه تصویری شروع شد. زمان هر شرکت‌کننده "+
-            minutes+" دقیقه است."
+            enteredDuration+" ثانیه است."
           : gameOnly
             ? "بازی شروع شد."
             : "مسابقه شروع شد."
@@ -762,7 +778,6 @@ async function loadNights(){
   });
 }
 
-/* نمایش فیلدهای مربوط به نوع سؤال */
 function showFields(){
   const type = $("contentType").value;
 
