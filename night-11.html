@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -155,7 +156,9 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
   height:230px;
   flex:0 0 auto;
   position:relative;
-  transition:transform .32s cubic-bezier(.2,.8,.2,1);
+
+  /* حرکت آرام‌تر و نرم‌تر سطل‌ها */
+  transition:transform .75s cubic-bezier(.22,.61,.36,1);
   will-change:transform;
 }
 
@@ -519,7 +522,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
     <ul class="rules">
       <li>بازی شامل ۱۰ دور است.</li>
       <li>ابتدا توپ زیر یکی از سه سطل نمایش داده می‌شود.</li>
-      <li>سه سطل به مدت ۳ ثانیه جابه‌جا می‌شوند.</li>
+      <li>سه سطل به مدت ۶ ثانیه جابه‌جا می‌شوند.</li>
       <li>ترتیب و تعداد جابه‌جایی‌ها در هر دور تصادفی است.</li>
       <li>بعد از توقف، یکی از سه سطل را انتخاب کن.</li>
       <li>هر پاسخ درست ۲ امتیاز دارد.</li>
@@ -710,20 +713,22 @@ async function runShuffleAnimation(){
   cupPositions = [0,1,2];
 
   const startTime = performance.now();
-  const duration = 3000;
+
+  // مدت جابه‌جایی سطل‌ها: ۶ ثانیه
+  const duration = 6000;
 
   // تعداد جابه‌جایی تصادفی بین ۸ تا ۱۴
   const swapCount =
     8 + Math.floor(Math.random()*7);
 
-  // زمان‌بندی تصادفی جابه‌جایی‌ها
+  // زمان‌بندی آرام‌تر و با فاصله بیشتر
   const swapTimes = Array.from(
     {length:swapCount},
     (_,i)=>{
       const base =
-        180 + i*(2520/(swapCount-1));
+        350 + i*(5300/(swapCount-1));
 
-      return base + (Math.random()-.5)*100;
+      return base + (Math.random()-.5)*160;
     }
   ).sort((a,b)=>a-b);
 
