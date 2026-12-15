@@ -1,0 +1,1343 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شب سیزدهم | جورچین شکلک ELORA</title>
+<link rel="stylesheet" href="styles.css">
+
+<style>
+:root{
+  --gold:#d9b866;
+  --gold-light:#f3dfaa;
+  --navy:#101a35;
+  --white:#fff;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  min-height:100vh;
+  background:radial-gradient(ellipse at top,#26365b 0%,#10182e 55%,#080d1b 100%);
+  color:var(--white);
+  font-family:inherit;
+}
+
+.topbar{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:15px 6%;
+  border-bottom:1px solid rgba(217,184,102,.3);
+}
+
+.brand{
+  color:var(--gold-light);
+  text-decoration:none;
+  font-size:23px;
+  font-weight:bold;
+  letter-spacing:3px;
+}
+
+.page{
+  width:min(850px,94%);
+  margin:30px auto 60px;
+}
+
+.panel{
+  background:rgba(16,26,53,.94);
+  border:1px solid rgba(217,184,102,.45);
+  border-radius:20px;
+  padding:22px;
+  box-shadow:0 15px 45px rgba(0,0,0,.25);
+}
+
+h1,h2{
+  color:var(--gold-light);
+  text-align:center;
+}
+
+.subtitle{
+  color:#c8d0e0;
+  text-align:center;
+  line-height:2;
+}
+
+input,button{font:inherit}
+button{cursor:pointer}
+
+#participantId{
+  display:block;
+  width:100%;
+  padding:14px;
+  border:1px solid #78643a;
+  border-radius:10px;
+  background:#080f23;
+  color:white;
+  margin:12px 0;
+  outline:none;
+  font-family:inherit!important;
+  font-size:16px!important;
+  direction:ltr;
+  text-align:center;
+}
+
+.primary-button{
+  width:100%;
+  border:0;
+  border-radius:10px;
+  padding:14px;
+  background:linear-gradient(135deg,#f0d58f,#bd9748);
+  color:#151a27;
+  font-weight:bold;
+  margin-top:10px;
+}
+
+.primary-button:disabled{
+  opacity:.5;
+  cursor:not-allowed;
+}
+
+.status{
+  text-align:center;
+  color:#f0d58f;
+  line-height:1.9;
+  min-height:25px;
+  overflow-wrap:anywhere;
+}
+
+.hidden{display:none!important}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin:22px 0;
+}
+
+.stat{
+  text-align:center;
+  padding:13px 5px;
+  border:1px solid rgba(217,184,102,.4);
+  border-radius:12px;
+  background:#111e3b;
+}
+
+.stat-label{
+  color:#bdc8dc;
+  font-size:12px;
+}
+
+.stat-value{
+  display:block;
+  color:var(--gold-light);
+  font-size:22px;
+  font-weight:bold;
+  margin-top:5px;
+  font-variant-numeric:tabular-nums;
+}
+
+.progress-wrap{
+  height:9px;
+  background:#080f23;
+  border-radius:20px;
+  overflow:hidden;
+  margin:15px 0 22px;
+}
+
+.progress-bar{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#bd9748,#f5df9e);
+  transition:width .2s ease;
+}
+
+.tube-board{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:15px 10px;
+  direction:ltr;
+  margin:25px auto;
+  max-width:650px;
+}
+
+.tube-wrap{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+}
+
+.tube-number{
+  color:#c8d0e0;
+  font-size:12px;
+}
+
+.tube{
+  position:relative;
+  width:100%;
+  max-width:88px;
+  height:174px;
+  padding:5px 5px 8px;
+  border:2px solid rgba(210,226,255,.7);
+  border-top:0;
+  border-radius:0 0 19px 19px;
+  background:linear-gradient(
+    90deg,
+    rgba(255,255,255,.04),
+    rgba(255,255,255,.14),
+    rgba(255,255,255,.03)
+  );
+  box-shadow:
+    inset 4px 0 8px rgba(255,255,255,.09),
+    inset -4px 0 8px rgba(255,255,255,.04),
+    0 8px 18px rgba(0,0,0,.25);
+  display:flex;
+  flex-direction:column-reverse;
+  align-items:stretch;
+  gap:2px;
+  cursor:pointer;
+  transition:border-color .15s,box-shadow .15s,transform .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+
+.tube::before{
+  content:"";
+  position:absolute;
+  top:0;
+  left:-3px;
+  right:-3px;
+  height:5px;
+  border:2px solid rgba(210,226,255,.75);
+  border-radius:5px;
+  background:rgba(220,235,255,.12);
+}
+
+.tube.selected{
+  border-color:#f5df9e;
+  box-shadow:
+    0 0 0 3px rgba(245,223,158,.18),
+    0 0 20px rgba(245,223,158,.3);
+  transform:translateY(-4px);
+}
+
+.tube:disabled{
+  cursor:default;
+  opacity:.85;
+}
+
+.tube-slot{
+  flex:1;
+  min-height:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  border-radius:5px;
+  font-size:clamp(20px,5vw,32px);
+  background:rgba(255,255,255,.035);
+  user-select:none;
+}
+
+.tube-slot.filled{
+  background:linear-gradient(
+    135deg,
+    rgba(255,255,255,.2),
+    rgba(255,255,255,.07)
+  );
+  text-shadow:0 2px 5px rgba(0,0,0,.25);
+}
+
+.tube-slot.top-item{
+  filter:brightness(1.15);
+}
+
+.instructions{
+  line-height:2;
+  color:#d2d9e7;
+  font-size:14px;
+  margin:20px 0;
+}
+
+.instructions strong{color:var(--gold-light)}
+
+.result-panel{
+  text-align:center;
+  padding:22px 10px;
+}
+
+.result-icon{font-size:55px;margin:10px}
+
+.result-stats{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:25px 0;
+}
+
+.result-stat{
+  padding:18px 8px;
+  background:#111e3b;
+  border:1px solid rgba(217,184,102,.45);
+  border-radius:14px;
+}
+
+.result-stat-label{
+  display:block;
+  color:#bdc8dc;
+  font-size:13px;
+  line-height:1.8;
+}
+
+.result-stat-value{
+  display:block;
+  color:var(--gold-light);
+  font-size:29px;
+  font-weight:bold;
+  margin-top:8px;
+}
+
+.result-note{
+  color:#c8d0e0;
+  font-size:12px;
+  line-height:1.9;
+  margin-top:12px;
+}
+
+@media(max-width:520px){
+  .page{margin-top:15px}
+  .panel{padding:15px}
+  .tube-board{gap:12px 6px}
+  .tube{height:145px;padding:4px 4px 7px}
+  .tube-slot{font-size:23px}
+  .stats{gap:6px}
+  .stat{padding:10px 3px}
+  .stat-value{font-size:19px}
+}
+
+@media(max-width:360px){
+  .tube{height:125px}
+  .tube-slot{font-size:19px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <div class="brand">☾ ELORA</div>
+</header>
+
+<main class="page">
+
+<section id="loginPanel" class="panel">
+  <h1>شب سیزدهم</h1>
+  <h2>جورچین شکلک ELORA</h2>
+
+  <p class="subtitle">
+    شکلک‌ها را مرتب کن تا هر استوانه فقط یک نوع شکلک داشته باشد.
+    <br>
+    برای تکمیل تمام هفت استوانه در زمان مجاز، ۲ امتیاز می‌گیری.
+  </p>
+
+  <label for="participantId">شناسه شرکت‌کننده</label>
+  <input
+    id="participantId"
+    type="text"
+    autocomplete="off"
+    autocapitalize="none"
+    spellcheck="false"
+    placeholder="شناسه خود را وارد کن"
+  >
+
+  <button id="startButton" class="primary-button">ورود به بازی</button>
+  <p id="loginStatus" class="status"></p>
+</section>
+
+<section id="gamePanel" class="panel hidden">
+
+  <h1>جورچین شکلک</h1>
+
+  <p class="subtitle">
+    ایموجی بالایی یک استوانه را انتخاب کن و آن را به استوانه مناسب منتقل کن.
+  </p>
+
+  <div class="stats">
+
+    <div class="stat">
+      <span class="stat-label">زمان باقی‌مانده</span>
+      <span id="timer" class="stat-value">-- ثانیه</span>
+    </div>
+
+    <div class="stat">
+      <span class="stat-label">تعداد حرکت</span>
+      <span id="moveCount" class="stat-value">۰</span>
+    </div>
+
+    <div class="stat">
+      <span class="stat-label">امتیاز این شب</span>
+      <span id="score" class="stat-value">۰</span>
+    </div>
+
+  </div>
+
+  <div class="progress-wrap">
+    <div id="progressBar" class="progress-bar"></div>
+  </div>
+
+  <div id="tubeBoard" class="tube-board"></div>
+
+  <div class="instructions">
+    <strong>راهنمای بازی</strong>
+    <br>۱. فقط شکلک بالایی هر استوانه قابل انتقال است.
+    <br>۲. می‌توانی شکلک را به استوانه خالی منتقل کنی.
+    <br>۳. انتقال به استوانه‌ای با شکلک بالایی متفاوت مجاز نیست.
+    <br>۴. ظرفیت هر استوانه چهار شکلک است.
+    <br>۵. باید هفت استوانه را با چهار شکلک یکسان کامل کنی.
+    <br>۶. سه استوانه باید در پایان خالی باشند.
+  </div>
+
+  <p id="gameStatus" class="status">
+    یک استوانه را انتخاب کن.
+  </p>
+
+</section>
+
+<section id="resultPanel" class="panel hidden">
+
+  <div class="result-panel">
+
+    <div id="resultIcon" class="result-icon">☾</div>
+
+    <h1 id="resultTitle">بازی به پایان رسید</h1>
+
+    <p id="resultDescription" class="subtitle"></p>
+
+    <div class="result-stats">
+
+      <div class="result-stat">
+        <span class="result-stat-label">امتیاز شب سیزدهم</span>
+        <span id="finalScore" class="result-stat-value">۰ از ۲</span>
+      </div>
+
+      <div class="result-stat">
+        <span class="result-stat-label">مجموع امتیاز تا شب سیزدهم</span>
+        <span id="overallScore" class="result-stat-value">در حال دریافت...</span>
+      </div>
+
+    </div>
+
+    <p id="resultStatus" class="status"></p>
+
+    <h2 style="margin-top:35px">رتبه‌بندی کلی ELORA</h2>
+
+    <div style="overflow-x:auto">
+      <table style="
+        width:100%;
+        border-collapse:collapse;
+        text-align:center;
+        margin-top:15px;
+        direction:rtl;
+      ">
+        <thead>
+          <tr style="color:#f3dfaa;background:#111e3b">
+            <th style="padding:13px;border-bottom:1px solid #78643a">رتبه</th>
+            <th style="padding:13px;border-bottom:1px solid #78643a">شناسه ممبر</th>
+            <th style="padding:13px;border-bottom:1px solid #78643a">مجموع امتیاز</th>
+          </tr>
+        </thead>
+
+        <tbody id="overallLeaderboard">
+          <tr>
+            <td colspan="3" style="padding:18px">
+              در حال دریافت رتبه‌بندی...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="result-note">
+      رتبه‌بندی بر اساس مجموع امتیاز شب‌های اول تا سیزدهم است.
+    </p>
+
+  </div>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<script>
+(async function(){
+
+"use strict";
+
+const config = window.ELORA_CONFIG;
+
+if(
+  !config ||
+  !config.SUPABASE_URL ||
+  !config.SUPABASE_PUBLISHABLE_KEY
+){
+  document.getElementById("loginStatus").textContent =
+    "تنظیمات اتصال به سرور کامل نیست.";
+  return;
+}
+
+const supabase = window.supabase.createClient(
+  config.SUPABASE_URL,
+  config.SUPABASE_PUBLISHABLE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+/*
+  این ایموجی‌ها فقط نمایش نوع‌های عددی ۱ تا ۷ هستند.
+  چیدمان و ترتیب واقعی از سرور دریافت می‌شود.
+*/
+const EMOJIS = {
+  1:"😀",
+  2:"😎",
+  3:"😂",
+  4:"😍",
+  5:"🥳",
+  6:"😡",
+  7:"🤩"
+};
+
+const TOTAL_TUBES = 10;
+const TUBE_CAPACITY = 4;
+const TOTAL_EMOJIS = 28;
+const FULL_TUBES = 7;
+
+let attemptId = null;
+let accessToken = null;
+let gameId = null;
+let participantId = "";
+
+let board = [];
+let moveCount = 0;
+let points = 0;
+
+let selectedTube = null;
+let deadlinePerformance = null;
+
+let busy = false;
+let gameFinished = false;
+let timeoutStarted = false;
+
+let timerInterval = null;
+let requestInProgress = false;
+
+function unwrap(data){
+  return Array.isArray(data) ? (data[0] || {}) : (data || {});
+}
+
+function getField(data,names){
+  for(const name of names){
+    if(data && data[name] !== undefined && data[name] !== null){
+      return data[name];
+    }
+  }
+  return null;
+}
+
+function toPersianNumber(value){
+  return String(value).replace(
+    /[0-9]/g,
+    d => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]
+  );
+}
+
+function getErrorMessage(error){
+  return error?.message || error?.details || "خطای نامشخص";
+}
+
+function showPanel(name){
+  $("loginPanel").classList.add("hidden");
+  $("gamePanel").classList.add("hidden");
+  $("resultPanel").classList.add("hidden");
+  $(name).classList.remove("hidden");
+}
+
+function setLoginStatus(text){
+  $("loginStatus").textContent = text || "";
+}
+
+function setGameStatus(text){
+  $("gameStatus").textContent = text || "";
+}
+
+function stopTimer(){
+  if(timerInterval){
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function getTubeValues(tubeNumber){
+  const start = (tubeNumber - 1) * TUBE_CAPACITY;
+  return board.slice(start,start + TUBE_CAPACITY).map(Number);
+}
+
+/*
+  آرایه سرور برای هر استوانه از پایین به بالا ذخیره شده است.
+  بنابراین آخرین خانه غیرصفر، شکلک بالایی است.
+*/
+function getTopSlot(tubeNumber){
+  const values = getTubeValues(tubeNumber);
+
+  for(let i=values.length-1;i>=0;i--){
+    if(values[i] !== 0){
+      return {
+        slot:i,
+        type:values[i]
+      };
+    }
+  }
+
+  return null;
+}
+
+function validateBoard(value){
+  if(!Array.isArray(value) || value.length !== 40){
+    throw new Error("چیدمان دریافتی از سرور معتبر نیست.");
+  }
+
+  const counts = Array(8).fill(0);
+
+  for(const raw of value){
+    const type = Number(raw);
+
+    if(!Number.isInteger(type) || type<0 || type>7){
+      throw new Error("نوع شکلک در چیدمان معتبر نیست.");
+    }
+
+    if(type!==0) counts[type]++;
+  }
+
+  for(let type=1;type<=7;type++){
+    if(counts[type]!==4){
+      throw new Error("تعداد شکلک‌های چیدمان صحیح نیست.");
+    }
+  }
+
+  return value.map(Number);
+}
+
+function getCompletedTubeCount(){
+  let count = 0;
+
+  for(let tube=1;tube<=TOTAL_TUBES;tube++){
+    const values = getTubeValues(tube);
+
+    if(
+      values.length===4 &&
+      values.every(v=>v!==0) &&
+      values.every(v=>v===values[0])
+    ){
+      count++;
+    }
+  }
+
+  return count;
+}
+
+function updateStats(){
+  $("moveCount").textContent = toPersianNumber(moveCount);
+  $("score").textContent = toPersianNumber(points);
+
+  const completed = getCompletedTubeCount();
+
+  $("progressBar").style.width =
+    (completed/FULL_TUBES*100)+"%";
+}
+
+function renderBoard(){
+  const fragment = document.createDocumentFragment();
+
+  for(let tube=1;tube<=TOTAL_TUBES;tube++){
+
+    const wrap = document.createElement("div");
+    wrap.className = "tube-wrap";
+
+    const number = document.createElement("span");
+    number.className = "tube-number";
+    number.textContent = "استوانه "+toPersianNumber(tube);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "tube";
+    button.dataset.tube = String(tube);
+
+    if(selectedTube===tube){
+      button.classList.add("selected");
+    }
+
+    button.disabled = busy || gameFinished;
+
+    const values = getTubeValues(tube);
+    const top = getTopSlot(tube);
+
+    /*
+      ترتیب DOM از پایین به بالا است.
+      flex-direction:column-reverse باعث می‌شود
+      خانه اول در پایین استوانه دیده شود.
+    */
+    for(let slot=0;slot<TUBE_CAPACITY;slot++){
+
+      const cell = document.createElement("div");
+      cell.className = "tube-slot";
+
+      const type = values[slot];
+
+      if(type!==0){
+        cell.classList.add("filled");
+        cell.textContent = EMOJIS[type];
+
+        if(top && top.slot===slot){
+          cell.classList.add("top-item");
+        }
+      }
+
+      button.appendChild(cell);
+    }
+
+    button.addEventListener("click",()=>{
+      chooseTube(tube);
+    });
+
+    wrap.append(number,button);
+    fragment.appendChild(wrap);
+  }
+
+  $("tubeBoard").replaceChildren(fragment);
+  updateStats();
+}
+
+function startTimer(deadline){
+  const deadlineMs = new Date(deadline).getTime();
+
+  if(!Number.isFinite(deadlineMs)){
+    throw new Error("زمان پایان بازی از سرور معتبر نیست.");
+  }
+
+  const remaining = Math.max(0,deadlineMs-Date.now());
+
+  deadlinePerformance = performance.now()+remaining;
+
+  stopTimer();
+  updateTimer();
+
+  timerInterval = setInterval(updateTimer,250);
+}
+
+function updateTimer(){
+  if(gameFinished || deadlinePerformance===null) return;
+
+  const remaining = Math.max(
+    0,
+    deadlinePerformance-performance.now()
+  );
+
+  $("timer").textContent =
+    toPersianNumber(Math.ceil(remaining/1000))+" ثانیه";
+
+  if(remaining<=0){
+    handleLocalTimeout();
+  }
+}
+
+async function startAttempt(id){
+  const {data,error} = await supabase.rpc(
+    "elora_start_attempt",
+    {
+      p_plato_id:id,
+      p_day:13
+    }
+  );
+
+  if(error) throw error;
+
+  const attempt = unwrap(data);
+
+  attemptId = getField(attempt,["attempt_id","id"]);
+  accessToken = getField(attempt,["access_token"]);
+
+  const deadline = getField(attempt,["deadline_at"]);
+
+  if(!attemptId || !accessToken || !deadline){
+    throw new Error("اطلاعات تلاش از سرور کامل دریافت نشد.");
+  }
+
+  return attempt;
+}
+
+async function startSortGame(){
+
+  const {data,error} = await supabase.rpc(
+    "elora_sort_start",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(error) throw error;
+
+  const game = unwrap(data);
+
+  gameId = getField(game,["game_id","id"]);
+
+  const status = getField(game,["status"]);
+
+  if(status==="completed"){
+    points = Number(getField(game,["points"]) ?? 2);
+    showResult(true,"این بازی قبلاً با موفقیت تکمیل شده است.",points);
+    return;
+  }
+
+  if(["failed","expired"].includes(status)){
+    points = 0;
+    showResult(false,"این تلاش قبلاً به پایان رسیده است.",0);
+    return;
+  }
+
+  if(!gameId){
+    throw new Error("شناسه بازی از سرور دریافت نشد.");
+  }
+
+  await loadGameState();
+}
+
+async function loadGameState(){
+
+  const {data,error} = await supabase.rpc(
+    "elora_sort_state",
+    {
+      p_attempt_id:attemptId,
+      p_access_token:accessToken
+    }
+  );
+
+  if(error) throw error;
+
+  const state = unwrap(data);
+
+  const status = getField(state,["status"]);
+
+  points = Number(getField(state,["points"]) ?? 0);
+
+  if(status==="completed"){
+    showResult(true,"تمام استوانه‌ها با موفقیت مرتب شدند.",points);
+    return;
+  }
+
+  if(["expired","failed"].includes(status)){
+    showResult(false,"زمان مجاز بازی به پایان رسید.",0);
+    return;
+  }
+
+  if(status!=="playing"){
+    throw new Error("وضعیت بازی از سرور معتبر نیست.");
+  }
+
+  const serverBoard = getField(state,["board"]);
+
+  board = validateBoard(serverBoard);
+
+  moveCount = Number(getField(state,["move_count"]) ?? 0);
+
+  const deadline = getField(state,["deadline_at"]);
+
+  if(!deadline){
+    throw new Error("زمان پایان بازی از سرور دریافت نشد.");
+  }
+
+  selectedTube = null;
+
+  showPanel("gamePanel");
+  renderBoard();
+  startTimer(deadline);
+
+  setGameStatus("بازی آماده است. یک استوانه را انتخاب کن.");
+}
+
+async function chooseTube(tube){
+
+  if(gameFinished || busy || requestInProgress) return;
+
+  if(
+    deadlinePerformance===null ||
+    performance.now()>=deadlinePerformance
+  ){
+    handleLocalTimeout();
+    return;
+  }
+
+  if(!Number.isInteger(tube) || tube<1 || tube>TOTAL_TUBES){
+    return;
+  }
+
+  const top = getTopSlot(tube);
+
+  /*
+    انتخاب اول: باید استوانه خالی نباشد.
+  */
+  if(selectedTube===null){
+
+    if(!top){
+      setGameStatus("این استوانه خالی است؛ یک استوانه دارای شکلک انتخاب کن.");
+      return;
+    }
+
+    selectedTube = tube;
+    renderBoard();
+
+    setGameStatus(
+      "استوانه "+toPersianNumber(tube)+" انتخاب شد. مقصد را انتخاب کن."
+    );
+
+    return;
+  }
+
+  /*
+    انتخاب دوباره همان استوانه، لغو انتخاب است.
+  */
+  if(selectedTube===tube){
+
+    selectedTube = null;
+    renderBoard();
+
+    setGameStatus("انتخاب لغو شد.");
+    return;
+  }
+
+  await moveEmoji(selectedTube,tube);
+}
+
+async function moveEmoji(fromTube,toTube){
+
+  if(gameFinished || busy || requestInProgress) return;
+
+  busy = true;
+  requestInProgress = true;
+
+  const previousSelection = selectedTube;
+
+  selectedTube = null;
+  renderBoard();
+
+  setGameStatus("در حال ثبت حرکت در سرور...");
+
+  try{
+
+    const {data,error} = await supabase.rpc(
+      "elora_sort_move",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken,
+        p_from_tube:fromTube,
+        p_to_tube:toTube
+      }
+    );
+
+    if(error) throw error;
+
+    const result = unwrap(data);
+
+    if(gameFinished) return;
+
+    const status = getField(result,["status"]);
+
+    if(status==="completed"){
+
+      board = validateBoard(
+        getField(result,["board"])
+      );
+
+      moveCount = Number(
+        getField(result,["move_count"]) ?? moveCount+1
+      );
+
+      points = Number(getField(result,["points"]) ?? 2);
+
+      renderBoard();
+
+      showResult(
+        true,
+        "تبریک! هر هفت استوانه با موفقیت کامل شدند.",
+        points
+      );
+
+      return;
+    }
+
+    if(status==="expired" || status==="failed"){
+
+      points = 0;
+
+      showResult(
+        false,
+        "زمان مجاز بازی به پایان رسید.",
+        0
+      );
+
+      return;
+    }
+
+    if(status!=="playing"){
+      throw new Error("وضعیت حرکت از سرور معتبر نیست.");
+    }
+
+    board = validateBoard(
+      getField(result,["board"])
+    );
+
+    moveCount = Number(
+      getField(result,["move_count"]) ?? moveCount+1
+    );
+
+    points = Number(getField(result,["points"]) ?? 0);
+
+    renderBoard();
+
+    setGameStatus("حرکت ثبت شد. استوانه بعدی را انتخاب کن.");
+
+  }catch(error){
+
+    console.error("Sort move error:",error);
+
+    /*
+      در صورت خطا، وضعیت واقعی را دوباره از سرور می‌خوانیم.
+      این کار مانع ناهماهنگی چیدمان مرورگر با دیتابیس می‌شود.
+    */
+    selectedTube = previousSelection;
+
+    try{
+      await loadGameState();
+
+      if(!gameFinished){
+        setGameStatus(
+          "این حرکت انجام نشد: "+getErrorMessage(error)
+        );
+      }
+
+    }catch(stateError){
+
+      setGameStatus(
+        "خطا در دریافت وضعیت بازی: "+
+        getErrorMessage(stateError)
+      );
+    }
+
+  }finally{
+
+    requestInProgress = false;
+    busy = false;
+
+    if(!gameFinished){
+      renderBoard();
+    }
+  }
+}
+
+async function handleLocalTimeout(){
+
+  if(gameFinished || timeoutStarted) return;
+
+  timeoutStarted = true;
+  busy = true;
+  requestInProgress = true;
+
+  stopTimer();
+
+  $("tubeBoard").querySelectorAll("button").forEach(button=>{
+    button.disabled = true;
+  });
+
+  setGameStatus("در حال بررسی پایان زمان با سرور...");
+
+  try{
+
+    const {data,error} = await supabase.rpc(
+      "elora_sort_expire",
+      {
+        p_attempt_id:attemptId,
+        p_access_token:accessToken
+      }
+    );
+
+    if(error) throw error;
+
+    const result = unwrap(data);
+
+    const status = getField(result,["status"]);
+    points = Number(getField(result,["points"]) ?? 0);
+
+    if(status==="playing"){
+
+      const remaining = Number(
+        getField(result,["remaining_seconds"])
+      );
+
+      if(!Number.isFinite(remaining) || remaining<=0){
+        throw new Error("زمان باقی‌مانده از سرور معتبر نیست.");
+      }
+
+      deadlinePerformance =
+        performance.now()+remaining*1000;
+
+      timeoutStarted = false;
+      busy = false;
+
+      setGameStatus("هنوز زمان باقی مانده است.");
+
+      renderBoard();
+      updateTimer();
+
+      timerInterval = setInterval(updateTimer,250);
+
+      return;
+    }
+
+    if(status==="completed"){
+
+      showResult(
+        true,
+        "بازی با موفقیت تکمیل شده است.",
+        points
+      );
+
+      return;
+    }
+
+    if(status==="expired" || status==="failed"){
+
+      showResult(
+        false,
+        "زمان مجاز بازی به پایان رسید.",
+        0
+      );
+
+      return;
+    }
+
+    throw new Error("پاسخ پایان بازی از سرور معتبر نیست.");
+
+  }catch(error){
+
+    console.error("Sort expiration error:",error);
+
+    timeoutStarted = false;
+    busy = false;
+
+    setGameStatus(
+      "بررسی پایان زمان ناموفق بود. دوباره تلاش کن. "+
+      getErrorMessage(error)
+    );
+
+    renderBoard();
+
+  }finally{
+
+    requestInProgress = false;
+  }
+}
+
+async function loadOverallScore(){
+
+  $("overallScore").textContent = "در حال دریافت...";
+
+  const tbody = $("overallLeaderboard");
+
+  tbody.innerHTML = `
+    <tr>
+      <td colspan="3" style="padding:18px">
+        در حال دریافت رتبه‌بندی...
+      </td>
+    </tr>
+  `;
+
+  try{
+
+    const {data,error} = await supabase.rpc(
+      "elora_get_overall_leaderboard",
+      {
+        p_up_to_day:13
+      }
+    );
+
+    if(error) throw error;
+
+    const rows = Array.isArray(data) ? data : [];
+
+    const participant = rows.find(row =>
+      String(row.display_id || "").trim().toLowerCase() ===
+      String(participantId || "").trim().toLowerCase()
+    );
+
+    const total = participant
+      ? Number(participant.total_points || 0)
+      : 0;
+
+    $("overallScore").textContent = toPersianNumber(total);
+
+    if(rows.length===0){
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="3" style="padding:18px">
+            هنوز شرکت‌کننده‌ای ثبت نشده است.
+          </td>
+        </tr>
+      `;
+
+      return;
+    }
+
+    tbody.replaceChildren();
+
+    rows.forEach(row=>{
+
+      const tr = document.createElement("tr");
+
+      tr.style.borderBottom =
+        "1px solid rgba(217,184,102,.2)";
+
+      const rank = document.createElement("td");
+      rank.textContent = toPersianNumber(row.rank);
+      rank.style.padding = "13px";
+
+      const id = document.createElement("td");
+      id.textContent = row.display_id;
+      id.style.padding = "13px";
+      id.style.direction = "ltr";
+
+      const scoreCell = document.createElement("td");
+      scoreCell.textContent = toPersianNumber(row.total_points);
+      scoreCell.style.padding = "13px";
+
+      if(
+        String(row.display_id).trim().toLowerCase() ===
+        String(participantId).trim().toLowerCase()
+      ){
+        tr.style.background = "rgba(217,184,102,.15)";
+        tr.style.color = "#f3dfaa";
+        tr.style.fontWeight = "bold";
+      }
+
+      tr.append(rank,id,scoreCell);
+      tbody.appendChild(tr);
+
+    });
+
+  }catch(error){
+
+    console.error("Leaderboard error:",error);
+
+    $("overallScore").textContent = "دریافت نشد";
+
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="3" style="padding:18px">
+          دریافت جدول رتبه‌بندی ناموفق بود.
+        </td>
+      </tr>
+    `;
+
+    $("resultStatus").textContent =
+      "خطا در دریافت رتبه‌بندی: "+getErrorMessage(error);
+  }
+}
+
+function showResult(success,description,finalPoints,statusText){
+
+  if(gameFinished) return;
+
+  gameFinished = true;
+  busy = true;
+  requestInProgress = false;
+
+  points = Number(finalPoints || 0);
+
+  stopTimer();
+
+  $("tubeBoard").querySelectorAll("button").forEach(button=>{
+    button.disabled = true;
+  });
+
+  showPanel("resultPanel");
+
+  $("resultIcon").textContent = success ? "🏆" : "☾";
+
+  $("resultTitle").textContent = success
+    ? "آفرین! جورچین کامل شد"
+    : "بازی به پایان رسید";
+
+  $("resultDescription").textContent = description;
+
+  $("finalScore").textContent =
+    toPersianNumber(points)+" از ۲";
+
+  $("resultStatus").textContent =
+    statusText || (
+      success
+        ? "نتیجه با موفقیت در سرور ثبت شد."
+        : "امتیاز این بازی صفر است."
+    );
+
+  loadOverallScore();
+}
+
+/* ورود شرکت‌کننده */
+
+$("startButton").addEventListener("click",async()=>{
+
+  if($("startButton").disabled) return;
+
+  participantId = $("participantId").value.trim();
+
+  if(!participantId){
+    setLoginStatus("شناسه شرکت‌کننده را وارد کن.");
+    return;
+  }
+
+  if(!/^[a-zA-Z0-9_-]{1,32}$/.test(participantId)){
+    setLoginStatus("شناسه واردشده معتبر نیست.");
+    return;
+  }
+
+  $("startButton").disabled = true;
+  setLoginStatus("در حال اتصال به سرور...");
+
+  try{
+
+    await startAttempt(participantId);
+    await startSortGame();
+
+  }catch(error){
+
+    console.error(error);
+
+    setLoginStatus(
+      "خطا در شروع بازی: "+getErrorMessage(error)
+    );
+
+  }finally{
+
+    $("startButton").disabled = false;
+  }
+});
+
+showPanel("loginPanel");
+
+})();
+</script>
+
+</body>
+</html>
