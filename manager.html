@@ -96,6 +96,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="10">شب ۱۰ - گل یا پوچ</option>
   <option value="11">شب ۱۱ - پیدا کردن توپ زیر سطل قرمز</option>
   <option value="12">شب ۱۲ - حافظه تصویری الورا</option>
+  <option value="13">شب ۱۳ - جورچین شکلک</option>
 </select>
 
 <div class="grid">
@@ -268,7 +269,7 @@ function addText(parent,tag,text,className){
 }
 
 function isGameOnlyDay(day){
-  return [9,10,11,12].includes(Number(day));
+  return [9,10,11,12,13].includes(Number(day));
 }
 
 function updateEditorVisibility(){
@@ -286,7 +287,8 @@ function updateEditorVisibility(){
       9:"شب نهم یک بازی مستقل مار و پله است و نیازی به ثبت سؤال یا رسانه ندارد.",
       10:"شب دهم یک بازی مستقل گل یا پوچ است و نیازی به ثبت سؤال یا رسانه ندارد.",
       11:"شب یازدهم یک بازی مستقل پیدا کردن توپ زیر سطل قرمز است و نیازی به ثبت سؤال یا رسانه ندارد.",
-      12:"شب دوازدهم بازی حافظه تصویری است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. پیدا کردن تمام ۱۲ جفت در زمان مجاز، ۳ امتیاز دارد."
+      12:"شب دوازدهم بازی حافظه تصویری است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. پیدا کردن تمام ۱۲ جفت در زمان مجاز، ۳ امتیاز دارد.",
+      13:"شب سیزدهم بازی جورچین شکلک است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. مرتب‌کردن هر هفت استوانه در زمان مجاز، ۲ امتیاز دارد."
     };
 
     $("contentMessage").textContent = messages[day] || "";
@@ -562,7 +564,7 @@ async function loadNights(){
   (data || []).forEach(night=>{
     const dayNo = Number(night.day_no);
     const gameOnly = isGameOnlyDay(dayNo);
-    const hasIndividualTimer = dayNo === 12;
+    const hasIndividualTimer = [12,13].includes(dayNo);
 
     const card = document.createElement("article");
     card.className = "card";
@@ -653,7 +655,7 @@ async function loadNights(){
           return;
         }
 
-        // شب ۱۲: مقدار ثانیه مستقیماً ارسال می‌شود.
+        // شب ۱۲ و ۱۳: مقدار ثانیه مستقیماً ارسال می‌شود.
         rpcDuration = enteredDuration;
       }
       else if(!gameOnly){
@@ -729,7 +731,7 @@ async function loadNights(){
 
       alert(
         hasIndividualTimer
-          ? "بازی حافظه تصویری شروع شد. زمان هر شرکت‌کننده "+
+          ? (dayNo === 12 ? "بازی حافظه تصویری" : "بازی جورچین شکلک")+" شروع شد. زمان هر شرکت‌کننده "+
             enteredDuration+" ثانیه است."
           : gameOnly
             ? "بازی شروع شد."
@@ -855,7 +857,7 @@ $("saveContent").addEventListener("click",async()=>{
 
   if(isGameOnlyDay(day)){
     $("contentMessage").textContent =
-      "برای شب‌های ۹ تا ۱۲ نیازی به ثبت سؤال نیست؛ این شب‌ها بازی مستقل دارند.";
+      "برای شب‌های ۹ تا ۱۳ نیازی به ثبت سؤال نیست؛ این شب‌ها بازی مستقل دارند.";
     return;
   }
 
