@@ -419,9 +419,36 @@ button{cursor:pointer}
 
     <p id="resultStatus" class="status"></p>
 
-    <p class="result-note">
-      نتیجه نهایی از اطلاعات ثبت‌شده در سرور محاسبه می‌شود.
-    </p>
+<h2 style="margin-top:35px">رتبه‌بندی کلی ELORA</h2>
+
+<div style="overflow-x:auto">
+  <table style="
+    width:100%;
+    border-collapse:collapse;
+    text-align:center;
+    margin-top:15px;
+    direction:rtl;
+  ">
+    <thead>
+      <tr style="color:#f3dfaa;background:#111e3b">
+        <th style="padding:13px;border-bottom:1px solid #78643a">رتبه</th>
+        <th style="padding:13px;border-bottom:1px solid #78643a">شناسه ممبر</th>
+        <th style="padding:13px;border-bottom:1px solid #78643a">مجموع امتیاز</th>
+      </tr>
+    </thead>
+    <tbody id="overallLeaderboard">
+      <tr>
+        <td colspan="3" style="padding:18px">
+          در حال دریافت رتبه‌بندی...
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<p class="result-note">
+  رتبه‌بندی بر اساس مجموع امتیاز شب‌های اول تا دوازدهم است.
+</p>
   </div>
 </section>
 
@@ -528,6 +555,16 @@ async function loadOverallScore(){
 
   $("overallScore").textContent = "در حال دریافت...";
 
+  const tbody = $("overallLeaderboard");
+
+  tbody.innerHTML = `
+    <tr>
+      <td colspan="3" style="padding:18px">
+        در حال دریافت رتبه‌بندی...
+      </td>
+    </tr>
+  `;
+
   try{
 
     const {data,error} = await supabase.rpc(
@@ -552,18 +589,73 @@ async function loadOverallScore(){
 
     $("overallScore").textContent = toPersianNumber(total);
 
+    if(rows.length === 0){
+
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="3" style="padding:18px">
+            هنوز شرکت‌کننده‌ای ثبت نشده است.
+          </td>
+        </tr>
+      `;
+
+      return;
+    }
+
+    tbody.replaceChildren();
+
+    rows.forEach(row=>{
+
+      const tr = document.createElement("tr");
+
+      tr.style.borderBottom =
+        "1px solid rgba(217,184,102,.2)";
+
+      const rank = document.createElement("td");
+      rank.textContent = toPersianNumber(row.rank);
+      rank.style.padding = "13px";
+
+      const id = document.createElement("td");
+      id.textContent = row.display_id;
+      id.style.padding = "13px";
+      id.style.direction = "ltr";
+
+      const points = document.createElement("td");
+      points.textContent = toPersianNumber(row.total_points);
+      points.style.padding = "13px";
+
+      if(
+        String(row.display_id).trim().toLowerCase() ===
+        String(participantId).trim().toLowerCase()
+      ){
+        tr.style.background = "rgba(217,184,102,.15)";
+        tr.style.color = "#f3dfaa";
+        tr.style.fontWeight = "bold";
+      }
+
+      tr.append(rank,id,points);
+      tbody.appendChild(tr);
+
+    });
+
   }catch(error){
 
-    console.error("Overall leaderboard error:",error);
+    console.error("Leaderboard error:",error);
 
     $("overallScore").textContent = "دریافت نشد";
 
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="3" style="padding:18px">
+          دریافت جدول رتبه‌بندی ناموفق بود.
+        </td>
+      </tr>
+    `;
+
     $("resultStatus").textContent =
-      "نتیجه بازی ثبت شده است؛ اما دریافت مجموع امتیازها با خطا روبه‌رو شد. "+getErrorMessage(error);
+      "خطا در دریافت رتبه‌بندی: "+getErrorMessage(error);
   }
 }
-
-/* تایمر */
 
 function startTimer(deadline){
 
