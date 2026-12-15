@@ -690,7 +690,7 @@ async function showLeaderboard() {
           );
         }
 
-        currentStep = Number(result.current_step);
+        currentStep = Number(result.current_step) || 1;
 
         entry.style.display = "none";
         challenge.style.display = "block";
