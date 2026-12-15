@@ -773,7 +773,7 @@ async function handleLocalTimeout(){
     button.disabled = true;
   });
 
-  setGameStatus("زمان تمام شد؛ در حال ثبت نتیجه در سرور...");
+  setGameStatus("در حال بررسی پایان زمان با سرور...");
 
   try{
 
@@ -792,22 +792,50 @@ async function handleLocalTimeout(){
     const status = getField(result,["status"]);
     const points = Number(getField(result,["points"]) ?? 0);
 
+    // اگر سرور هنوز زمان باقی‌مانده داشته باشد
+    if(status === "playing"){
+
+      const remaining = Number(
+        getField(result,["remaining_seconds"])
+      );
+
+      if(!Number.isFinite(remaining) || remaining <= 0){
+        throw new Error("زمان باقی‌مانده از سرور معتبر نیست.");
+      }
+
+      deadlinePerformance =
+        performance.now() + remaining * 1000;
+
+      timeoutStarted = false;
+      busy = false;
+
+      setGameStatus("چند لحظه دیگر فرصت باقی مانده است.");
+
+      updateTimer();
+
+      timerInterval = setInterval(updateTimer,250);
+
+      return;
+    }
+
+    // بازی با موفقیت تکمیل شده است
     if(status === "completed"){
 
       showResult(
         true,
-        "بازی پیش از پایان زمان تکمیل شده است.",
-        points || 3
+        "بازی با موفقیت تکمیل شده است.",
+        points
       );
 
       return;
     }
 
+    // زمان بازی تمام شده است
     if(status === "expired" || status === "failed"){
 
       showResult(
         false,
-        "زمان مجاز به پایان رسید.",
+        "زمان مجاز بازی به پایان رسید.",
         0
       );
 
@@ -820,11 +848,12 @@ async function handleLocalTimeout(){
 
     console.error("Memory expiration error:",error);
 
-    showResult(
-      false,
-      "زمان بازی تمام شده، اما ثبت نتیجه در سرور با خطا روبه‌رو شد.",
-      0,
-      "خطای سرور: "+getErrorMessage(error)
+    timeoutStarted = false;
+    busy = false;
+
+    setGameStatus(
+      "بررسی پایان زمان ناموفق بود. دوباره تلاش کن. " +
+      getErrorMessage(error)
     );
 
   }finally{
@@ -832,8 +861,6 @@ async function handleLocalTimeout(){
     requestInProgress = false;
   }
 }
-
-/* شروع تلاش */
 
 async function startAttempt(id){
 
