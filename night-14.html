@@ -16,13 +16,13 @@ body{
  background:#080d24;
  color:#fff;
  font-family:Tahoma,Arial,sans-serif;
- min-height:100vh
+ min-height:100vh;
 }
 .page{max-width:850px;margin:auto;padding:18px}
 h1{
  text-align:center;
  color:#b9c9ff;
- text-shadow:0 0 18px #657aff
+ text-shadow:0 0 18px #657aff;
 }
 .subtitle{text-align:center;color:#aab5e8}
 .panel{
@@ -31,26 +31,26 @@ h1{
  border-radius:18px;
  padding:18px;
  margin:15px 0;
- box-shadow:0 0 25px #202f6b44
+ box-shadow:0 0 25px #202f6b44;
 }
 input,button{
  font:inherit;
  border-radius:10px;
  padding:12px;
- border:1px solid #667bd0
+ border:1px solid #667bd0;
 }
 input{
  width:100%;
  background:#080f2b;
  color:white;
- margin:10px 0
+ margin:10px 0;
 }
 button{
  background:#596be7;
  color:white;
  cursor:pointer;
  border:0;
- font-weight:bold
+ font-weight:bold;
 }
 button:disabled{opacity:.5;cursor:not-allowed}
 .primary{width:100%}
@@ -62,7 +62,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
  align-items:center;
  text-align:center;
  gap:8px;
- margin:10px 0
+ margin:10px 0;
 }
 .score-box{
  min-width:0;
@@ -71,25 +71,25 @@ button:disabled{opacity:.5;cursor:not-allowed}
  background:linear-gradient(145deg,#101d49,#0b1434);
  border:1px solid #5268c4;
  border-radius:14px;
- box-shadow:inset 0 0 15px #536bff18,0 0 12px #536bff22
+ box-shadow:inset 0 0 15px #536bff18,0 0 12px #536bff22;
 }
 .score{
  font-size:38px;
  font-weight:bold;
  color:#d4dcff;
- text-shadow:0 0 12px #657aff
+ text-shadow:0 0 12px #657aff;
 }
 .score-label{
  font-size:14px;
  color:#aebcf3;
  overflow-wrap:anywhere;
- margin-bottom:5px
+ margin-bottom:5px;
 }
 .vs{
  font-size:22px;
  color:#b9c9ff;
  font-weight:bold;
- text-shadow:0 0 12px #7185ff
+ text-shadow:0 0 12px #7185ff;
 }
 #gameCanvas{
  display:block;
@@ -101,27 +101,118 @@ button:disabled{opacity:.5;cursor:not-allowed}
  touch-action:none;
  user-select:none;
  -webkit-user-select:none;
- box-shadow:0 0 25px #6375ff55
+ box-shadow:0 0 25px #6375ff55;
 }
 .hint{
  text-align:center;
  color:#bbc6ed;
  font-size:13px;
- line-height:2
+ line-height:2;
 }
 #message{
  text-align:center;
  line-height:2;
  color:#d6ddff;
- min-height:28px
+ min-height:28px;
 }
 table{width:100%;border-collapse:collapse}
 td,th{
  padding:9px;
  border-bottom:1px solid #35436f;
- text-align:center
+ text-align:center;
 }
 th{color:#b9c9ff}
+
+/* حالت تمام‌صفحه هنگام بازی */
+body.playing{
+ overflow:hidden;
+ height:100vh;
+ height:100dvh;
+}
+
+body.playing .page{
+ width:100%;
+ max-width:850px;
+ height:100vh;
+ height:100dvh;
+ margin:0 auto;
+ padding:8px 12px;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+}
+
+body.playing h1{
+ margin:2px 0;
+ font-size:clamp(18px,4vw,27px);
+}
+
+body.playing .subtitle{
+ margin:2px 0 6px;
+ font-size:12px;
+}
+
+body.playing #gamePanel{
+ display:block;
+ flex:1;
+ min-height:0;
+ margin:0;
+}
+
+body.playing #gamePanel .panel{
+ height:100%;
+ margin:0;
+ padding:8px;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:stretch;
+ min-height:0;
+}
+
+body.playing .scoreboard{
+ flex:0 0 auto;
+ margin:3px 0 7px;
+}
+
+body.playing #gameCanvas{
+ width:auto;
+ height:auto;
+ max-width:100%;
+ max-height:calc(100dvh - 170px);
+ aspect-ratio:2 / 3;
+ object-fit:contain;
+ margin:0 auto;
+}
+
+body.playing .hint{
+ margin:5px 0 0;
+ font-size:11px;
+}
+
+body.playing #message{
+ margin:3px 0;
+ font-size:12px;
+ min-height:20px;
+}
+
+body.playing #leaderboard{
+ display:none;
+}
+
+body.playing .page > .panel{
+ display:none;
+}
+
+@media(max-height:650px){
+ body.playing #gameCanvas{
+  max-height:calc(100dvh - 135px);
+ }
+ body.playing .hint{
+  display:none;
+ }
+}
+
 @media(max-width:420px){
  .page{padding:10px}
  .panel{padding:12px}
@@ -179,7 +270,7 @@ th{color:#b9c9ff}
  <button class="primary" onclick="location.reload()">بازگشت</button>
 </section>
 
-<section class="panel">
+<section class="panel" id="leaderboardPanel">
  <h3>رتبه‌بندی کلی ELORA</h3>
  <div id="leaderboard">در حال دریافت اطلاعات...</div>
 </section>
@@ -276,7 +367,6 @@ function drawArena(){
 
  ctx.save();
 
- /* خطوط و حاشیه زمین */
  ctx.strokeStyle="#7287ed";
  ctx.lineWidth=5;
  ctx.shadowColor="#647aff";
@@ -284,13 +374,11 @@ function drawArena(){
 
  ctx.strokeRect(25,25,550,850);
 
- /* خط وسط */
  ctx.beginPath();
  ctx.moveTo(25,450);
  ctx.lineTo(575,450);
  ctx.stroke();
 
- /* دایره مرکزی */
  ctx.beginPath();
  ctx.arc(300,450,100,0,Math.PI*2);
  ctx.stroke();
@@ -325,15 +413,13 @@ function drawArena(){
 
  ctx.restore();
 
- /* لوگوی مرکزی */
  drawCenterLogo();
 }
 
-/* لوگوی نئونی ELORA در مرکز زمین */
+/* لوگوی مرکزی ELORA */
 function drawCenterLogo(){
  ctx.save();
 
- /* هاله پشت لوگو */
  const halo=ctx.createRadialGradient(300,450,8,300,450,115);
  halo.addColorStop(0,"rgba(91,119,255,.22)");
  halo.addColorStop(.65,"rgba(75,91,210,.10)");
@@ -344,7 +430,6 @@ function drawCenterLogo(){
  ctx.arc(300,450,115,0,Math.PI*2);
  ctx.fill();
 
- /* صفحه شیشه‌ای */
  ctx.shadowColor="#728cff";
  ctx.shadowBlur=20;
  ctx.fillStyle="rgba(8,15,48,.76)";
@@ -356,7 +441,6 @@ function drawCenterLogo(){
  ctx.fill();
  ctx.stroke();
 
- /* حلقه داخلی */
  ctx.shadowBlur=10;
  ctx.strokeStyle="rgba(100,210,255,.65)";
  ctx.lineWidth=1.5;
@@ -365,7 +449,6 @@ function drawCenterLogo(){
  ctx.arc(300,450,68,0,Math.PI*2);
  ctx.stroke();
 
- /* ستاره‌های اطراف */
  const stars=[
   [300,383,3],
   [350,402,2.5],
@@ -417,13 +500,11 @@ function drawCenterLogo(){
  ctx.fillText("ELORA",300,463);
 
  ctx.font="10px Tahoma,Arial";
- ctx.letterSpacing="3px";
  ctx.shadowBlur=8;
  ctx.fillStyle="#9fb4ff";
  ctx.fillText("AIR HOCKEY",300,483);
  ctx.restore();
 
- /* درخشش نقطه‌ای اطراف */
  ctx.save();
  ctx.fillStyle="#b9caff";
  ctx.shadowColor="#a5baff";
@@ -459,7 +540,6 @@ function drawMallet(x,y,color){
  ctx.lineWidth=3;
  ctx.stroke();
 
- /* حلقه داخلی مهره */
  ctx.strokeStyle="#ffffff66";
  ctx.lineWidth=2;
  ctx.beginPath();
@@ -494,10 +574,8 @@ function drawPuck(){
 
 function draw(){
  drawArena();
-
  drawMallet(computer.x,computer.y,"#b58aff");
  drawMallet(player.x,player.y,"#52d9ff");
-
  drawPuck();
 }
 
@@ -521,7 +599,7 @@ function reflectedX(x){
  return left+v;
 }
 
-/* هوش مصنوعی کامپیوتر */
+/* هوش مصنوعی کامپیوتر؛ کمی متعادل‌تر */
 function moveComputer(dt){
  aiThink+=dt;
 
@@ -582,10 +660,12 @@ function moveComputer(dt){
   );
  }
 
- const error=Math.sin(aiThink*.65)*9;
+ /* نوسان کوچک برای طبیعی‌تر شدن حرکت */
+ const error=Math.sin(aiThink*.65)*11;
  targetX=clamp(targetX+error,65,535);
 
- const speed=puck.y<540?19:14;
+ /* کاهش جزئی سرعت واکنش */
+ const speed=puck.y<540?17.5:13;
  const step=speed*dt;
 
  const oldX=computer.x;
@@ -686,7 +766,7 @@ function updatePhysics(dt){
   puck.vx=-Math.abs(puck.vx)*.98;
  }
 
- /* دروازه بالایی: گل بازیکن */
+ /* دروازه بالایی */
  if(puck.y-puck.r<=25){
 
   if(puck.x>210&&puck.x<390){
@@ -698,7 +778,7 @@ function updatePhysics(dt){
   }
  }
 
- /* دروازه پایینی: گل کامپیوتر */
+ /* دروازه پایینی */
  if(puck.y+puck.r>=875){
 
   if(puck.x>210&&puck.x<390){
@@ -710,7 +790,7 @@ function updatePhysics(dt){
   }
  }
 
- /* برخورد با دیواره افقی خارج از دروازه */
+ /* دیواره افقی خارج از دروازه */
  if(puck.y<puck.r+28){
   puck.y=puck.r+28;
   puck.vy=Math.abs(puck.vy)*.98;
@@ -861,7 +941,6 @@ async function scoreGoal(scorer){
    return;
   }
 
-  /* توپ بعد از گل به مرکز برمی‌گردد */
   resetPuck(scorer==="participant"?-1:1);
 
   say(
@@ -897,6 +976,8 @@ function finishGame(status){
  gameActive=false;
  pointerDown=false;
 
+ document.body.classList.remove("playing");
+
  player.vx=0;
  player.vy=0;
 
@@ -914,6 +995,8 @@ function finishGame(status){
  $("resultText").textContent=won
   ?"۳ امتیاز برای تو ثبت شد."
   :"این بازی بدون امتیاز برای تو به پایان رسید.";
+
+ $("leaderboardPanel").classList.remove("hidden");
 
  loadLeaderboard();
 }
@@ -1028,7 +1111,6 @@ async function startGame(){
 
   gameId=game.id;
 
-  /* نمایش شناسه ممبر */
   $("memberLabel").textContent=id;
 
   playerScore=Number(game.participant_score||0);
@@ -1037,11 +1119,16 @@ async function startGame(){
   updateScore();
 
   if(game.status!=="playing"){
+   $("loginPanel").classList.add("hidden");
    finishGame(game.status);
    return;
   }
 
+  /* ورود به حالت تمام‌صفحه */
+  document.body.classList.add("playing");
+
   $("loginPanel").classList.add("hidden");
+  $("leaderboardPanel").classList.add("hidden");
   $("gamePanel").classList.remove("hidden");
 
   player.x=300;
@@ -1080,7 +1167,8 @@ async function startGame(){
 
 $("startBtn").addEventListener("click",startGame);
 
-loadLeaderboard();
+/* رتبه‌بندی تا پایان بازی نمایش داده نمی‌شود */
+$("leaderboardPanel").classList.add("hidden");
 
 })();
 </script>
