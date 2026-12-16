@@ -1,0 +1,551 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>ELORA | شب چهاردهم</title>
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d24;color:#fff;
+ font-family:Tahoma,Arial,sans-serif;
+ min-height:100vh;
+}
+.page{max-width:850px;margin:auto;padding:18px}
+h1{text-align:center;color:#b9c9ff;text-shadow:0 0 18px #657aff}
+.subtitle{text-align:center;color:#aab5e8}
+.panel{
+ background:#111a3a;border:1px solid #394b91;
+ border-radius:18px;padding:18px;margin:15px 0;
+ box-shadow:0 0 25px #202f6b44;
+}
+input,button{
+ font:inherit;border-radius:10px;padding:12px;
+ border:1px solid #667bd0;
+}
+input{width:100%;background:#080f2b;color:white;margin:10px 0}
+button{
+ background:#596be7;color:white;cursor:pointer;
+ border:0;font-weight:bold;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{width:100%}
+.hidden{display:none!important}
+.scoreboard{
+ display:flex;justify-content:space-around;align-items:center;
+ text-align:center;margin:10px 0;
+}
+.score{font-size:38px;font-weight:bold;color:#d4dcff}
+.score-label{font-size:13px;color:#aebcf3}
+#gameCanvas{
+ display:block;width:100%;height:auto;
+ border-radius:18px;border:3px solid #758aff;
+ background:#101a42;touch-action:none;
+ box-shadow:0 0 25px #6375ff55;
+}
+.hint{text-align:center;color:#bbc6ed;font-size:13px;line-height:2}
+#message{text-align:center;line-height:2;color:#d6ddff}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px;border-bottom:1px solid #35436f;text-align:center}
+</style>
+</head>
+<body>
+<div class="page">
+<h1>☾ ELORA AIR HOCKEY</h1>
+<p class="subtitle">شب چهاردهم | مسابقهٔ ایرهاکی</p>
+
+<section class="panel" id="loginPanel">
+<h3>ورود به مسابقه</h3>
+<p>شناسهٔ شرکت‌کننده را وارد کن.</p>
+<input id="participantId" placeholder="شناسه شرکت‌کننده">
+<button class="primary" id="startBtn">ورود و شروع بازی</button>
+<p id="loginMessage" class="hint"></p>
+</section>
+
+<section id="gamePanel" class="hidden">
+<div class="panel">
+<div class="scoreboard">
+<div>
+<div class="score-label">ELORA</div>
+<div class="score" id="playerScore">0</div>
+</div>
+<div style="font-size:22px">VS</div>
+<div>
+<div class="score-label">کامپیوتر</div>
+<div class="score" id="computerScore">0</div>
+</div>
+</div>
+<canvas id="gameCanvas" width="600" height="900"></canvas>
+<p class="hint">مهرهٔ آبی را با لمس یا ماوس حرکت بده. از آن برای ضربه‌زدن به توپ استفاده کن.</p>
+<p id="message">بازی شروع شد!</p>
+</div>
+</section>
+
+<section id="resultPanel" class="panel hidden">
+<h2 id="resultTitle">نتیجه بازی</h2>
+<p id="resultText"></p>
+<button class="primary" onclick="location.reload()">بازگشت</button>
+</section>
+
+<section class="panel">
+<h3>رتبه‌بندی کلی ELORA</h3>
+<div id="leaderboard">در حال دریافت اطلاعات...</div>
+</section>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const cfg = window.ELORA_CONFIG || {};
+const supabaseUrl = cfg.SUPABASE_URL;
+const supabaseKey = cfg.SUPABASE_PUBLISHABLE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+ document.getElementById("loginMessage").textContent =
+ "تنظیمات اتصال Supabase در config.js پیدا نشد.";
+ return;
+}
+
+const db = window.supabase.createClient(supabaseUrl,supabaseKey);
+
+const $ = id => document.getElementById(id);
+const canvas = $("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let attemptId = null;
+let accessToken = null;
+let gameId = null;
+let playerScore = 0;
+let computerScore = 0;
+let gameActive = false;
+let animationId = null;
+let lastFrame = 0;
+let lastGoalAt = 0;
+let pointerDown = false;
+let savingGoal = false;
+let contestClosed = false;
+
+const W=600,H=900;
+const puck={x:300,y:450,vx:0,vy:0,r:17};
+const player={x:300,y:760,tx:300,ty:760,r:36};
+const computer={x:300,y:140,r:36};
+
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+
+function say(text){
+ $("message").textContent=text;
+}
+
+function updateScore(){
+ $("playerScore").textContent=playerScore;
+ $("computerScore").textContent=computerScore;
+}
+
+function draw(){
+ ctx.clearRect(0,0,W,H);
+
+ const bg=ctx.createLinearGradient(0,0,W,H);
+ bg.addColorStop(0,"#101a42");
+ bg.addColorStop(1,"#080d27");
+ ctx.fillStyle=bg;
+ ctx.fillRect(0,0,W,H);
+
+ ctx.save();
+ ctx.strokeStyle="#7287ed";
+ ctx.lineWidth=5;
+ ctx.shadowColor="#647aff";
+ ctx.shadowBlur=15;
+ ctx.strokeRect(25,25,550,850);
+ ctx.beginPath();
+ ctx.moveTo(25,450);ctx.lineTo(575,450);
+ ctx.stroke();
+ ctx.beginPath();
+ ctx.arc(300,450,100,0,Math.PI*2);
+ ctx.stroke();
+
+ // دروازه‌ها
+ ctx.fillStyle="#05091c";
+ ctx.fillRect(210,18,180,22);
+ ctx.fillRect(210,860,180,22);
+ ctx.strokeStyle="#a5b4ff";
+ ctx.lineWidth=3;
+ ctx.strokeRect(210,18,180,22);
+ ctx.strokeRect(210,860,180,22);
+
+ // ستاره‌ها
+ ctx.shadowBlur=0;
+ for(let i=0;i<35;i++){
+  const x=(i*137)%W;
+  const y=(i*251)%H;
+  ctx.fillStyle="#a9baff55";
+  ctx.fillRect(x,y,3,3);
+ }
+ ctx.restore();
+
+ drawMallet(computer.x,computer.y,"#b58aff");
+ drawMallet(player.x,player.y,"#52d9ff");
+
+ ctx.save();
+ ctx.shadowColor="#ffffff";
+ ctx.shadowBlur=20;
+ const g=ctx.createRadialGradient(
+  puck.x-5,puck.y-5,2,puck.x,puck.y,puck.r
+ );
+ g.addColorStop(0,"#ffffff");
+ g.addColorStop(.5,"#b8caff");
+ g.addColorStop(1,"#5268c7");
+ ctx.fillStyle=g;
+ ctx.beginPath();
+ ctx.arc(puck.x,puck.y,puck.r,0,Math.PI*2);
+ ctx.fill();
+ ctx.restore();
+}
+
+function drawMallet(x,y,color){
+ ctx.save();
+ ctx.shadowColor=color;
+ ctx.shadowBlur=22;
+ const g=ctx.createRadialGradient(x-9,y-9,3,x,y,40);
+ g.addColorStop(0,"#ffffff");
+ g.addColorStop(.3,color);
+ g.addColorStop(1,"#222c70");
+ ctx.fillStyle=g;
+ ctx.beginPath();
+ ctx.arc(x,y,36,0,Math.PI*2);
+ ctx.fill();
+ ctx.strokeStyle="#ffffffaa";
+ ctx.lineWidth=3;
+ ctx.stroke();
+ ctx.restore();
+}
+
+function resetPuck(toward){
+ puck.x=300;
+ puck.y=450;
+ puck.vx=(Math.random()-.5)*3;
+ puck.vy=toward*5;
+}
+
+function moveComputer(dt){
+ const dx=puck.x-computer.x;
+ const dy=puck.y-computer.y;
+
+ // کامپیوتر فقط در نیمه بالایی حرکت می‌کند.
+ let targetX=300;
+ let targetY=140;
+
+ if(puck.y<530){
+  targetX=puck.x;
+  targetY=clamp(puck.y-85,65,405);
+ }else{
+  targetX=300+(puck.x-300)*.45;
+ }
+
+ // هوش مصنوعی سریع، اما دارای خطا و محدودیت
+ const error=Math.sin(performance.now()/370)*24;
+ targetX+=error;
+
+ const speed=7.1*dt;
+ computer.x+=clamp(targetX-computer.x,-speed,speed);
+ computer.y+=clamp(targetY-computer.y,-speed,speed);
+
+ computer.x=clamp(computer.x,65,535);
+ computer.y=clamp(computer.y,65,410);
+}
+
+function collideMallet(mallet){
+ const dx=puck.x-mallet.x;
+ const dy=puck.y-mallet.y;
+ const dist=Math.hypot(dx,dy);
+ const minDist=puck.r+mallet.r;
+
+ if(dist>=minDist || dist===0)return;
+
+ const nx=dx/dist;
+ const ny=dy/dist;
+ const overlap=minDist-dist;
+
+ puck.x+=nx*overlap;
+ puck.y+=ny*overlap;
+
+ const relative=puck.vx*nx+puck.vy*ny;
+ const impulse=Math.max(0,relative*-1)+5.5;
+
+ puck.vx+=nx*impulse;
+ puck.vy+=ny*impulse;
+
+ const maxSpeed=17;
+ const speed=Math.hypot(puck.vx,puck.vy);
+ if(speed>maxSpeed){
+  puck.vx=puck.vx/speed*maxSpeed;
+  puck.vy=puck.vy/speed*maxSpeed;
+ }
+}
+
+function updatePhysics(dt){
+ moveComputer(dt);
+
+ const px=player.x-player.x;
+ const py=player.y-player.y;
+ void px;void py;
+
+ collideMallet(player);
+ collideMallet(computer);
+
+ puck.x+=puck.vx*dt;
+ puck.y+=puck.vy*dt;
+
+ puck.vx*=Math.pow(.996,dt);
+ puck.vy*=Math.pow(.996,dt);
+
+ if(puck.x<puck.r+28){
+  puck.x=puck.r+28;puck.vx=Math.abs(puck.vx);
+ }
+ if(puck.x>W-puck.r-28){
+  puck.x=W-puck.r-28;puck.vx=-Math.abs(puck.vx);
+ }
+
+ if(puck.y<20 && puck.x>210 && puck.x<390){
+  scoreGoal("computer");
+  return;
+ }
+ if(puck.y>H-20 && puck.x>210 && puck.x<390){
+  scoreGoal("participant");
+  return;
+ }
+
+ if(puck.y<puck.r+28){
+  puck.y=puck.r+28;puck.vy=Math.abs(puck.vy);
+ }
+ if(puck.y>H-puck.r-28){
+  puck.y=H-puck.r-28;puck.vy=-Math.abs(puck.vy);
+ }
+}
+
+function frame(time){
+ if(!gameActive)return;
+ const dt=clamp((time-lastFrame)/16.67,.3,2);
+ lastFrame=time;
+
+ if(!savingGoal && !contestClosed)updatePhysics(dt);
+ draw();
+ animationId=requestAnimationFrame(frame);
+}
+
+function pointerPosition(e){
+ const rect=canvas.getBoundingClientRect();
+ const x=(e.clientX-rect.left)*W/rect.width;
+ const y=(e.clientY-rect.top)*H/rect.height;
+
+ player.tx=clamp(x,65,535);
+ player.ty=clamp(y,495,835);
+}
+
+canvas.addEventListener("pointerdown",e=>{
+ pointerDown=true;
+ canvas.setPointerCapture(e.pointerId);
+ pointerPosition(e);
+});
+canvas.addEventListener("pointermove",e=>{
+ if(pointerDown)pointerPosition(e);
+});
+canvas.addEventListener("pointerup",()=>pointerDown=false);
+canvas.addEventListener("pointercancel",()=>pointerDown=false);
+
+function movePlayer(dt){
+ const dx=player.tx-player.x;
+ const dy=player.ty-player.y;
+ const speed=12*dt;
+ player.x+=clamp(dx,-speed,speed);
+ player.y+=clamp(dy,-speed,speed);
+ player.x=clamp(player.x,65,535);
+ player.y=clamp(player.y,495,835);
+}
+
+const originalFrame=frame;
+function gameFrame(time){
+ if(!gameActive)return;
+ const dt=clamp((time-lastFrame)/16.67,.3,2);
+ lastFrame=time;
+ movePlayer(dt);
+ if(!savingGoal && !contestClosed)updatePhysics(dt);
+ draw();
+ animationId=requestAnimationFrame(gameFrame);
+}
+
+async function scoreGoal(scorer){
+ if(savingGoal || !gameActive || contestClosed)return;
+ if(Date.now()-lastGoalAt<900)return;
+
+ savingGoal=true;
+ lastGoalAt=Date.now();
+ say("در حال ثبت گل...");
+
+ try{
+  const {data,error}=await db.rpc("elora_air_hockey_goal",{
+   p_attempt_id:attemptId,
+   p_access_token:accessToken,
+   p_scorer:scorer
+  });
+
+  if(error)throw error;
+
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result)throw new Error("پاسخ سرور معتبر نیست");
+
+  playerScore=Number(result.participant_score);
+  computerScore=Number(result.computer_score);
+  updateScore();
+
+  if(result.status==="participant_won" ||
+     result.status==="computer_won"){
+   finishGame(result.status);
+   return;
+  }
+
+  resetPuck(scorer==="participant"?-1:1);
+  say(scorer==="participant"?"گل برای ELORA!":"کامپیوتر گل زد!");
+ }catch(error){
+  const msg=String(error.message||error);
+  if(msg.includes("پایان یافته") || msg.includes("فعال نیست")){
+   contestClosed=true;
+   gameActive=false;
+   say("مسابقه توسط مدیر به پایان رسیده است.");
+  }else{
+   say("ثبت گل ناموفق بود. اتصال را بررسی کن.");
+   console.error(error);
+  }
+ }finally{
+  savingGoal=false;
+ }
+}
+
+function finishGame(status){
+ gameActive=false;
+ cancelAnimationFrame(animationId);
+
+ const won=status==="participant_won";
+ $("gamePanel").classList.add("hidden");
+ $("resultPanel").classList.remove("hidden");
+ $("resultTitle").textContent=won?"🏆 برنده شدی!":"بازی به پایان رسید";
+ $("resultText").textContent=won
+  ?"۳ امتیاز برای تو ثبت شد."
+  :"این بازی بدون امتیاز برای تو به پایان رسید.";
+
+ loadLeaderboard();
+}
+
+async function loadLeaderboard(){
+ const box=$("leaderboard");
+ const {data,error}=await db.rpc("elora_get_overall_leaderboard",{
+  p_up_to_day:14
+ });
+
+ if(error){
+  box.textContent="دریافت رتبه‌بندی ممکن نشد.";
+  return;
+ }
+
+ if(!data || !data.length){
+  box.textContent="هنوز امتیازی ثبت نشده است.";
+  return;
+ }
+
+ const table=document.createElement("table");
+ const head=document.createElement("tr");
+ ["رتبه","شرکت‌کننده","امتیاز"].forEach(t=>{
+  const th=document.createElement("th");
+  th.textContent=t;head.appendChild(th);
+ });
+ table.appendChild(head);
+
+ data.forEach((item,index)=>{
+  const tr=document.createElement("tr");
+  const values=[
+   index+1,
+   item.display_id||item.canonical_id||"شرکت‌کننده",
+   item.total_points??item.total_score??0
+  ];
+  values.forEach(value=>{
+   const td=document.createElement("td");
+   td.textContent=String(value);
+   tr.appendChild(td);
+  });
+  table.appendChild(tr);
+ });
+ box.replaceChildren(table);
+}
+
+async function startGame(){
+ const id=$("participantId").value.trim();
+ if(!id){
+  $("loginMessage").textContent="شناسه را وارد کن.";
+  return;
+ }
+
+ $("startBtn").disabled=true;
+ $("loginMessage").textContent="در حال اتصال...";
+
+ try{
+  const {data:startData,error:startError}=await db.rpc(
+   "elora_start_attempt",
+   {p_plato_id:id,p_day:14}
+  );
+  if(startError)throw startError;
+
+  const attempt=Array.isArray(startData)?startData[0]:startData;
+  if(!attempt)throw new Error("تلاش دریافت نشد");
+
+  attemptId=attempt.attempt_id||attempt.id;
+  accessToken=attempt.access_token;
+
+  if(!attemptId || !accessToken){
+   throw new Error("اطلاعات تلاش ناقص است");
+  }
+
+  const {data:gameData,error:gameError}=await db.rpc(
+   "elora_air_hockey_start",
+   {p_attempt_id:attemptId,p_access_token:accessToken}
+  );
+  if(gameError)throw gameError;
+
+  const game=Array.isArray(gameData)?gameData[0]:gameData;
+  gameId=game.id;
+  playerScore=Number(game.participant_score||0);
+  computerScore=Number(game.computer_score||0);
+  updateScore();
+
+  if(game.status!=="playing"){
+   finishGame(game.status);
+   return;
+  }
+
+  $("loginPanel").classList.add("hidden");
+  $("gamePanel").classList.remove("hidden");
+
+  gameActive=true;
+  lastFrame=performance.now();
+  draw();
+  animationId=requestAnimationFrame(gameFrame);
+  say("بازی شروع شد؛ اولین نفر با ۱۰ گل برنده است.");
+
+ }catch(error){
+  console.error(error);
+  $("loginMessage").textContent=error.message||"شروع بازی ممکن نشد.";
+ }finally{
+  $("startBtn").disabled=false;
+ }
+}
+
+$("startBtn").addEventListener("click",startGame);
+loadLeaderboard();
+
+})();
+</script>
+</body>
+</html>
