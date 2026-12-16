@@ -3,7 +3,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>ELORA | شب پانزدهم</title>
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -12,9 +12,15 @@
 <style>
 *{box-sizing:border-box}
 
+html{
+ min-height:100%;
+ background:#080d24;
+}
+
 body{
  margin:0;
  min-height:100vh;
+ min-height:100svh;
  color:#fff;
  font-family:Tahoma,Arial,sans-serif;
  background:
@@ -36,48 +42,50 @@ body:before{
   radial-gradient(1px 1px at 30% 70%,#fff 50%,transparent 100%),
   radial-gradient(2px 2px at 90% 80%,#c9baff 50%,transparent 100%),
   radial-gradient(1px 1px at 60% 55%,#fff 50%,transparent 100%);
- z-index:-1;
+ z-index:0;
 }
 
 .page{
+ position:relative;
+ z-index:1;
  width:100%;
- max-width:650px;
+ max-width:560px;
  margin:auto;
- padding:18px 15px 35px;
+ padding:8px 12px 18px;
 }
 
 .moon{
  text-align:center;
- font-size:62px;
- line-height:1.2;
+ font-size:43px;
+ line-height:1.05;
  color:#e8dcff;
  text-shadow:0 0 15px #b89aff,0 0 38px #9270ff;
- margin-top:5px;
+ margin:0;
 }
 
 h1{
  text-align:center;
  color:#e0ddff;
- font-size:clamp(28px,7vw,39px);
+ font-size:29px;
  letter-spacing:5px;
  text-shadow:0 0 20px #9a82ff;
- margin:5px 0;
+ margin:3px 0;
 }
 
 .subtitle{
  text-align:center;
  color:#c2c0ed;
- line-height:2;
- font-size:14px;
- margin:5px 0 20px;
+ line-height:1.7;
+ font-size:12px;
+ margin:3px 0 9px;
 }
 
 .panel{
  background:linear-gradient(145deg,#171d43ed,#10152fee);
  border:1px solid #6259a9;
- border-radius:22px;
- padding:19px;
- margin:15px 0;
+ border-radius:19px;
+ padding:13px;
+ margin:9px 0;
  box-shadow:0 0 28px #7564ff20,inset 0 0 20px #a18bff08;
 }
 
@@ -90,7 +98,7 @@ input,button{font:inherit;border-radius:12px}
 
 input{
  width:100%;
- padding:14px;
+ padding:13px;
  background:#080d24;
  color:#fff;
  border:1px solid #756bb8;
@@ -120,7 +128,7 @@ button:disabled{
 
 .primary{
  width:100%;
- padding:14px;
+ padding:13px;
  color:#fff;
  background:linear-gradient(100deg,#6257c9,#9873e8);
  box-shadow:0 0 18px #8268e955;
@@ -137,8 +145,8 @@ button:disabled{
 
 #loginMessage,#message{
  text-align:center;
- line-height:2;
- min-height:24px;
+ line-height:1.8;
+ min-height:20px;
  color:#dedaff;
  overflow-wrap:anywhere;
 }
@@ -149,30 +157,30 @@ button:disabled{
  display:flex;
  align-items:center;
  justify-content:space-around;
- gap:10px;
- margin:5px 0 18px;
+ gap:7px;
+ margin:2px 0 7px;
 }
 
 .score-box{
  flex:1;
  min-width:0;
  text-align:center;
- padding:10px 5px;
+ padding:7px 4px;
  border:1px solid #7768c8;
- border-radius:15px;
+ border-radius:13px;
  background:linear-gradient(145deg,#222653,#121936);
  box-shadow:0 0 15px #8e77ff20;
 }
 
 .score-label{
  color:#d0cbff;
- font-size:13px;
+ font-size:11px;
  line-height:1.8;
  overflow-wrap:anywhere;
 }
 
 .score{
- font-size:clamp(32px,9vw,48px);
+ font-size:36px;
  font-weight:bold;
  color:#fff;
  text-shadow:0 0 16px #a38aff;
@@ -180,7 +188,7 @@ button:disabled{
 
 .vs{
  font-weight:bold;
- font-size:19px;
+ font-size:17px;
  color:#d2c2ff;
  text-shadow:0 0 12px #a27bff;
 }
@@ -188,8 +196,8 @@ button:disabled{
 .round-info{
  text-align:center;
  color:#d0c8ff;
- font-size:14px;
- margin:12px 0 17px;
+ font-size:12px;
+ margin:5px 0 9px;
 }
 
 /* زمین بازی */
@@ -198,22 +206,24 @@ button:disabled{
  position:relative;
  overflow:hidden;
  border:1px solid #7465bd;
- border-radius:23px;
- min-height:410px;
- padding:20px 12px;
+ border-radius:19px;
+ padding:10px 8px 8px;
  background:
   radial-gradient(ellipse at 50% 50%,#34306b66,transparent 65%),
   linear-gradient(180deg,#171b43,#11152f);
  box-shadow:
   inset 0 0 35px #8d78ff17,
   0 0 25px #7765ff25;
+ display:flex;
+ flex-direction:column;
+ gap:0;
 }
 
 .arena:before{
  content:"";
  position:absolute;
- width:180px;
- height:180px;
+ width:145px;
+ height:145px;
  border:1px solid #8274c044;
  border-radius:50%;
  top:50%;
@@ -240,34 +250,52 @@ button:disabled{
  flex-direction:column;
  align-items:center;
  justify-content:center;
- min-height:135px;
+ min-height:unset;
 }
 
 .player-caption{
- color:#c9c4ff;
- font-size:13px;
- margin-bottom:10px;
+ color:#d0caff;
+ font-size:11px;
+ margin-bottom:5px;
 }
 
 .hand{
  display:flex;
  align-items:center;
  justify-content:center;
- width:105px;
- height:95px;
- border-radius:24px;
- font-size:62px;
+ width:65px;
+ height:59px;
+ border-radius:15px;
+ font-size:39px;
  background:linear-gradient(145deg,#292957,#171a3c);
  border:1px solid #8a79dc;
  box-shadow:0 0 22px #806bff30;
 }
 
-.hand.computer{
- color:#fff;
+.hand.computer,.hand.member{color:#fff}
+
+.arena-divider{
+ position:relative;
+ z-index:1;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ height:68px;
+ color:#e4d7ff;
+ font-size:21px;
+ font-weight:bold;
+ letter-spacing:4px;
+ text-shadow:0 0 12px #a88aff,0 0 25px #9270ff;
 }
 
-.hand.member{
- color:#fff;
+.arena-divider:before{
+ content:"☾";
+ display:block;
+ font-size:37px;
+ line-height:1.1;
+ color:#e8dcff;
+ text-shadow:0 0 14px #b89aff,0 0 28px #9270ff;
 }
 
 .hand.shaking{
@@ -276,40 +304,30 @@ button:disabled{
 
 @keyframes computerShake{
  0%{transform:translateY(0) rotate(0deg) scale(1)}
- 20%{transform:translateY(9px) rotate(-13deg) scale(1.05)}
- 40%{transform:translateY(-8px) rotate(12deg) scale(1.08)}
- 60%{transform:translateY(8px) rotate(-10deg) scale(1.04)}
+ 20%{transform:translateY(7px) rotate(-13deg) scale(1.05)}
+ 40%{transform:translateY(-7px) rotate(12deg) scale(1.08)}
+ 60%{transform:translateY(7px) rotate(-10deg) scale(1.04)}
  80%{transform:translateY(-4px) rotate(7deg) scale(1.02)}
  100%{transform:translateY(0) rotate(0deg) scale(1)}
 }
 
-.arena-divider{
- position:relative;
- z-index:1;
- display:flex;
- justify-content:center;
- align-items:center;
- height:45px;
- color:#bcb0ff;
- font-size:13px;
- text-shadow:0 0 12px #a27bff;
-}
+/* انتخاب‌ها */
 
 .choice-area{
  position:relative;
  z-index:1;
  display:grid;
  grid-template-columns:repeat(3,minmax(0,1fr));
- gap:9px;
- margin:17px 0 5px;
+ gap:7px;
+ margin:10px 0 2px;
 }
 
 .choice-button{
  min-width:0;
- padding:12px 4px;
+ padding:9px 3px;
  color:white;
  border:1px solid #8371d1;
- border-radius:15px;
+ border-radius:12px;
  background:linear-gradient(145deg,#292957,#171a3c);
  box-shadow:0 0 14px #806bff22;
 }
@@ -321,34 +339,94 @@ button:disabled{
 
 .choice-emoji{
  display:block;
- font-size:clamp(34px,9vw,48px);
- margin-bottom:7px;
+ font-size:31px;
+ margin-bottom:3px;
 }
 
 .choice-name{
  display:block;
- font-size:13px;
+ font-size:11px;
 }
 
 .arena-status{
  text-align:center;
  color:#d3ceff;
- font-size:13px;
- line-height:2;
- min-height:28px;
- margin:12px 0 0;
+ font-size:11px;
+ line-height:1.8;
+ min-height:20px;
+ margin:5px 0 0;
 }
 
 .notice{
- padding:12px;
+ padding:7px;
  border-radius:12px;
  background:#211d43;
  border:1px solid #5b508f;
  color:#d6d0ff;
- font-size:12px;
- line-height:2;
+ font-size:10px;
+ line-height:1.8;
  text-align:center;
- margin-top:15px;
+ margin-top:8px;
+}
+
+/* شمارش معکوس */
+
+.countdown-overlay{
+ position:fixed;
+ inset:0;
+ z-index:9999;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:20px;
+ background:rgba(5,8,27,.94);
+ backdrop-filter:blur(10px);
+}
+
+.countdown-card{
+ width:min(85%,340px);
+ padding:30px 20px;
+ text-align:center;
+ border:1px solid #8271d2;
+ border-radius:25px;
+ background:
+  radial-gradient(ellipse at 50% 30%,#39316e,#11152f 75%);
+ box-shadow:0 0 45px #9270ff55;
+}
+
+.countdown-moon{
+ font-size:65px;
+ color:#e8dcff;
+ text-shadow:0 0 25px #b89aff;
+}
+
+.countdown-brand{
+ font-size:27px;
+ font-weight:bold;
+ letter-spacing:7px;
+ color:#e0ddff;
+ text-shadow:0 0 18px #9a82ff;
+ margin:8px 0 18px;
+}
+
+.countdown-number{
+ font-size:90px;
+ font-weight:bold;
+ color:white;
+ text-shadow:0 0 30px #a78aff;
+ animation:countPop .75s ease;
+}
+
+.countdown-caption{
+ color:#d0c8ff;
+ font-size:13px;
+ margin-top:8px;
+}
+
+@keyframes countPop{
+ 0%{transform:scale(.5);opacity:.2}
+ 65%{transform:scale(1.2);opacity:1}
+ 100%{transform:scale(1)}
 }
 
 /* نتیجه نهایی */
@@ -373,6 +451,8 @@ button:disabled{
  font-weight:bold;
 }
 
+/* جدول رتبه‌بندی */
+
 table{
  width:100%;
  border-collapse:collapse;
@@ -389,15 +469,21 @@ th{color:#d2c6ff}
 
 #leaderboard{overflow-x:auto}
 
-@media(max-width:420px){
- .page{padding:12px}
- .panel{padding:13px}
- .arena{padding:15px 8px;min-height:390px}
- .hand{width:88px;height:82px;font-size:53px}
- .choice-area{gap:6px}
- .choice-button{padding:11px 2px}
- .choice-name{font-size:12px}
- .score-label{font-size:11px}
+/* گوشی‌های کم‌ارتفاع */
+
+@media(max-height:780px){
+ .page{padding-top:5px}
+ .moon{font-size:35px}
+ h1{font-size:25px}
+ .subtitle{margin-bottom:5px}
+ #gamePanel{padding:8px}
+ .score{font-size:30px}
+ .arena-divider{height:55px}
+ .arena-divider:before{font-size:29px}
+ .hand{width:55px;height:50px;font-size:33px}
+ .choice-area{margin-top:7px}
+ .choice-emoji{font-size:27px}
+ .notice{display:none}
 }
 
 @media(prefers-reduced-motion:reduce){
@@ -472,18 +558,14 @@ th{color:#d2c6ff}
 
   <div class="arena">
 
-   <!-- کامپیوتر بالا -->
-
    <div class="player-side">
     <div class="player-caption">🤖 کامپیوتر</div>
     <div class="hand computer" id="computerHand">✊</div>
    </div>
 
    <div class="arena-divider">
-    ✦ ELORA ✦
+    ELORA
    </div>
-
-   <!-- شرکت‌کننده پایین -->
 
    <div class="player-side">
     <div class="player-caption" id="arenaMemberName">شرکت‌کننده</div>
@@ -524,6 +606,17 @@ th{color:#d2c6ff}
   </div>
 
  </section>
+
+ <!-- شمارش معکوس -->
+
+ <div id="countdownOverlay" class="countdown-overlay hidden">
+  <div class="countdown-card">
+   <div class="countdown-moon">☾</div>
+   <div class="countdown-brand">ELORA</div>
+   <div id="countdownNumber" class="countdown-number">3</div>
+   <div class="countdown-caption">آماده شروع بازی شو</div>
+  </div>
+ </div>
 
  <!-- نتیجه نهایی -->
 
@@ -625,10 +718,31 @@ function setChoiceButtonsDisabled(disabled){
  });
 }
 
-/* مکث کوتاه */
-
 function wait(ms){
  return new Promise(resolve=>setTimeout(resolve,ms));
+}
+
+/* شمارش معکوس شروع بازی */
+
+async function runCountdown(){
+
+ const overlay = $("countdownOverlay");
+ const number = $("countdownNumber");
+
+ overlay.classList.remove("hidden");
+
+ for(const value of ["3","2","1","شروع!"]){
+
+  number.textContent = value;
+
+  number.style.animation = "none";
+  void number.offsetWidth;
+  number.style.animation = "countPop .75s ease";
+
+  await wait(850);
+ }
+
+ overlay.classList.add("hidden");
 }
 
 /* انیمیشن سه‌مرحله‌ای مشت کامپیوتر */
@@ -640,11 +754,8 @@ async function animateComputer(){
  hand.textContent = "✊";
  hand.classList.remove("shaking");
 
- // انتخاب شرکت‌کننده تا پایان انیمیشن ثابت می‌ماند.
  await wait(50);
 
- // در دستگاه‌هایی که حرکت کاهش‌یافته دارند،
- // انیمیشن کوتاه و بدون حرکت اجرا می‌شود.
  const reducedMotion =
   window.matchMedia &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -656,16 +767,21 @@ async function animateComputer(){
 
  return new Promise(resolve=>{
 
+  let finished = false;
+
   function finish(){
+   if(finished) return;
+   finished = true;
+
    hand.removeEventListener("animationend",finish);
    hand.classList.remove("shaking");
+
    resolve();
   }
 
   hand.addEventListener("animationend",finish,{once:true});
   hand.classList.add("shaking");
 
-  // پشتیبان برای حالتی که رویداد انیمیشن اجرا نشود.
   setTimeout(finish,1800);
  });
 }
@@ -775,7 +891,18 @@ async function startGame(){
   $("computerHand").textContent = "✊";
   $("memberHand").textContent = "✊";
 
-  say("بازی شروع شد! انتخابت را انجام بده.");
+  // تا پایان شمارش معکوس انتخاب‌ها غیرفعال می‌مانند.
+  busy = true;
+  setChoiceButtonsDisabled(true);
+
+  say("بازی تا چند لحظه دیگر شروع می‌شود...");
+
+  await runCountdown();
+
+  busy = false;
+  setChoiceButtonsDisabled(false);
+
+  say("شروع شد! انتخابت را انجام بده.");
 
  }catch(error){
 
@@ -783,6 +910,10 @@ async function startGame(){
 
   $("loginMessage").textContent =
    error.message || "شروع بازی ناموفق بود.";
+
+  $("countdownOverlay").classList.add("hidden");
+
+  busy = false;
 
  }finally{
   $("startBtn").disabled = false;
@@ -812,12 +943,11 @@ async function playRound(choice){
   await animateComputer();
 
   /*
-   * نکته مهم:
-   * تا این مرحله هیچ امتیازی در سرور ثبت نشده است.
+   * تا پایان انیمیشن هیچ امتیازی در سرور ثبت نمی‌شود.
    * حالا درخواست به سرور ارسال می‌شود.
    */
 
-  say("انتخاب کامپیوتر مشخص شد...");
+  say("در حال مشخص شدن انتخاب کامپیوتر...");
 
   const {data,error} = await db.rpc(
    "elora_rps_play",
@@ -845,19 +975,15 @@ async function playRound(choice){
    throw new Error("انتخاب کامپیوتر معتبر نیست.");
   }
 
-  // فقط بعد از پاسخ سرور، انتخاب کامپیوتر آشکار می‌شود.
+  // آشکار شدن انتخاب کامپیوتر پس از پاسخ سرور
   showChoices(choice,computerChoice);
 
-  // امتیازها فقط از پاسخ سرور به‌روزرسانی می‌شوند.
+  // امتیاز فقط از پاسخ سرور دریافت می‌شود.
   playerScore = Number(result.participant_score);
   computerScore = Number(result.computer_score);
   gameStatus = result.status || "playing";
 
   updateScore();
-
-  const resultEmoji =
-   winner === "participant" ? "🏆" :
-   winner === "computer" ? "🤖" : "🤝";
 
   const resultText =
    "تو: "+choiceEmojis[choice]+" "+choiceNames[choice]+
