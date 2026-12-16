@@ -374,6 +374,7 @@ function collideMallet(mallet,isComputer=false){
  }
 }
 
+
 function updatePhysics(dt){
  moveComputer(dt);
 
@@ -383,11 +384,10 @@ function updatePhysics(dt){
  puck.x+=puck.vx*dt;
  puck.y+=puck.vy*dt;
 
- // اصطکاک بسیار کم برای حفظ سرعت توپ
  puck.vx*=Math.pow(.9995,dt);
  puck.vy*=Math.pow(.9995,dt);
 
- // برخورد با دیواره‌های کناری
+ // دیواره چپ و راست
  if(puck.x<puck.r+28){
   puck.x=puck.r+28;
   puck.vx=Math.abs(puck.vx)*.98;
@@ -398,19 +398,29 @@ function updatePhysics(dt){
   puck.vx=-Math.abs(puck.vx)*.98;
  }
 
- // گل کامپیوتر
- if(puck.y<20&&puck.x>210&&puck.x<390){
-  scoreGoal("computer");
-  return;
+ // دروازه بالایی: گل بازیکن
+ if(puck.y-puck.r<=25){
+  if(puck.x>210 && puck.x<390){
+   scoreGoal("participant");
+   return;
+  }else{
+   puck.y=puck.r+28;
+   puck.vy=Math.abs(puck.vy)*.98;
+  }
  }
 
- // گل بازیکن
- if(puck.y>H-20&&puck.x>210&&puck.x<390){
-  scoreGoal("participant");
-  return;
+ // دروازه پایینی: گل کامپیوتر
+ if(puck.y+puck.r>=875){
+  if(puck.x>210 && puck.x<390){
+   scoreGoal("computer");
+   return;
+  }else{
+   puck.y=H-puck.r-28;
+   puck.vy=-Math.abs(puck.vy)*.98;
+  }
  }
 
- // برخورد با دیواره بالا و پایین، خارج از دروازه
+ // برخورد با دیواره افقی فقط بیرون از دروازه
  if(puck.y<puck.r+28){
   puck.y=puck.r+28;
   puck.vy=Math.abs(puck.vy)*.98;
@@ -422,7 +432,6 @@ function updatePhysics(dt){
  }
 }
 
-/* مهره بازیکن دقیقاً زیر انگشت قرار می‌گیرد */
 function setPlayerPosition(x,y,eventTime){
  const oldX=player.x;
  const oldY=player.y;
