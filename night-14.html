@@ -123,6 +123,40 @@ td,th{
 }
 th{color:#b9c9ff}
 
+/* شمارش معکوس */
+#countdownOverlay{
+ position:fixed;
+ inset:0;
+ z-index:9999;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ flex-direction:column;
+ gap:12px;
+ background:rgba(5,9,29,.94);
+ backdrop-filter:blur(8px);
+}
+#countdownNumber{
+ font-size:clamp(110px,30vw,190px);
+ font-weight:bold;
+ color:#dce5ff;
+ text-shadow:
+  0 0 18px #718aff,
+  0 0 45px #657aff,
+  0 0 90px #596be7;
+ animation:countPulse .85s ease-in-out;
+}
+#countdownCaption{
+ color:#aebfff;
+ font-size:20px;
+ text-shadow:0 0 15px #718aff;
+}
+@keyframes countPulse{
+ 0%{transform:scale(.55);opacity:.2}
+ 65%{transform:scale(1.12);opacity:1}
+ 100%{transform:scale(1);opacity:1}
+}
+
 /* حالت تمام‌صفحه هنگام بازی */
 body.playing{
  overflow:hidden;
@@ -277,6 +311,12 @@ body.playing .page > .panel{
 
 </div>
 
+<!-- لایه شمارش معکوس -->
+<div id="countdownOverlay" class="hidden">
+ <div id="countdownNumber">3</div>
+ <div id="countdownCaption">آماده باش!</div>
+</div>
+
 <script>
 (() => {
 "use strict";
@@ -312,6 +352,7 @@ let pointerDown=false;
 let savingGoal=false;
 let contestClosed=false;
 let aiThink=0;
+let countdownInterval=null;
 
 const W=600,H=900;
 
@@ -599,7 +640,7 @@ function reflectedX(x){
  return left+v;
 }
 
-/* هوش مصنوعی کامپیوتر؛ کمی متعادل‌تر */
+/* هوش مصنوعی کامپیوتر */
 function moveComputer(dt){
  aiThink+=dt;
 
@@ -660,11 +701,9 @@ function moveComputer(dt){
   );
  }
 
- /* نوسان کوچک برای طبیعی‌تر شدن حرکت */
  const error=Math.sin(aiThink*.65)*11;
  targetX=clamp(targetX+error,65,535);
 
- /* کاهش جزئی سرعت واکنش */
  const speed=puck.y<540?9:7;
  const step=speed*dt;
 
@@ -754,13 +793,11 @@ function updatePhysics(dt){
  puck.vx*=Math.pow(.9995,dt);
  puck.vy*=Math.pow(.9995,dt);
 
- /* دیواره چپ */
  if(puck.x<puck.r+28){
   puck.x=puck.r+28;
   puck.vx=Math.abs(puck.vx)*.98;
  }
 
- /* دیواره راست */
  if(puck.x>W-puck.r-28){
   puck.x=W-puck.r-28;
   puck.vx=-Math.abs(puck.vx)*.98;
@@ -790,7 +827,6 @@ function updatePhysics(dt){
   }
  }
 
- /* دیواره افقی خارج از دروازه */
  if(puck.y<puck.r+28){
   puck.y=puck.r+28;
   puck.vy=Math.abs(puck.vy)*.98;
@@ -896,6 +932,54 @@ canvas.addEventListener("pointerup",stopPointer);
 canvas.addEventListener("pointercancel",stopPointer);
 canvas.addEventListener("lostpointercapture",stopPointer);
 
+/* اجرای شمارش معکوس */
+function startCountdown(){
+ const overlay=$("countdownOverlay");
+ const number=$("countdownNumber");
+ const caption=$("countdownCaption");
+
+ let count=3;
+
+ overlay.classList.remove("hidden");
+ number.textContent=count;
+ caption.textContent="آماده باش!";
+
+ const showNumber=()=>{
+  number.style.animation="none";
+  void number.offsetWidth;
+  number.style.animation="countPulse .85s ease-in-out";
+  number.textContent=count;
+ };
+
+ showNumber();
+
+ countdownInterval=setInterval(()=>{
+  count--;
+
+  if(count>0){
+   showNumber();
+  }else if(count===0){
+   number.textContent="شروع!";
+   caption.textContent="بازی آغاز شد";
+   number.style.animation="none";
+   void number.offsetWidth;
+   number.style.animation="countPulse .85s ease-in-out";
+  }else{
+   clearInterval(countdownInterval);
+   countdownInterval=null;
+   overlay.classList.add("hidden");
+
+   gameActive=true;
+   lastFrame=performance.now();
+
+   draw();
+   animationId=requestAnimationFrame(frame);
+
+   say("بازی شروع شد؛ اولین نفر با ۱۰ گل برنده است.");
+  }
+ },1000);
+}
+
 /* ثبت گل در Supabase */
 async function scoreGoal(scorer){
  if(savingGoal||!gameActive||contestClosed)return;
@@ -975,6 +1059,13 @@ async function scoreGoal(scorer){
 function finishGame(status){
  gameActive=false;
  pointerDown=false;
+
+ if(countdownInterval){
+  clearInterval(countdownInterval);
+  countdownInterval=null;
+ }
+
+ $("countdownOverlay").classList.add("hidden");
 
  document.body.classList.remove("playing");
 
@@ -1144,14 +1235,10 @@ async function startGame(){
 
   resetPuck(1);
 
-  gameActive=true;
-  lastFrame=performance.now();
-
+  /* ابتدا شمارش معکوس، سپس شروع واقعی بازی */
+  gameActive=false;
   draw();
-
-  animationId=requestAnimationFrame(frame);
-
-  say("بازی شروع شد؛ اولین نفر با ۱۰ گل برنده است.");
+  startCountdown();
 
  }catch(error){
 
