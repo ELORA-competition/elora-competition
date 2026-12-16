@@ -98,6 +98,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="12">شب ۱۲ - حافظه تصویری الورا</option>
   <option value="13">شب ۱۳ - جورچین شکلک</option>
   <option value="14">شب ۱۴ - ایرهاکی ELORA</option>
+  <option value="15">شب ۱۵ - سنگ، کاغذ، قیچی ELORA</option>
 </select>
 
 <div class="grid">
@@ -270,7 +271,7 @@ function addText(parent,tag,text,className){
 }
 
 function isGameOnlyDay(day){
-  return [9,10,11,12,13,14].includes(Number(day));
+  return [9,10,11,12,13,14,15].includes(Number(day));
 }
 
 function updateEditorVisibility(){
@@ -290,7 +291,8 @@ function updateEditorVisibility(){
       11:"شب یازدهم یک بازی مستقل پیدا کردن توپ زیر سطل قرمز است و نیازی به ثبت سؤال یا رسانه ندارد.",
       12:"شب دوازدهم بازی حافظه تصویری است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. پیدا کردن تمام ۱۲ جفت در زمان مجاز، ۳ امتیاز دارد.",
       13:"شب سیزدهم بازی جورچین شکلک است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. مرتب‌کردن هر هفت استوانه در زمان مجاز، ۲ امتیاز دارد.",
-      14:"شب چهاردهم بازی ایرهاکی ELORA است. بدون تایمر؛ هر بازی تا رسیدن یکی از طرفین به ۱۰ گل ادامه دارد. هر شرکت‌کننده در صورت برد ۳ امتیاز می‌گیرد. پایان کل مسابقه فقط با دستور مدیر انجام می‌شود."
+      14:"شب چهاردهم بازی ایرهاکی ELORA است. بدون تایمر؛ هر بازی تا رسیدن یکی از طرفین به ۱۰ گل ادامه دارد. هر شرکت‌کننده در صورت برد ۳ امتیاز می‌گیرد. پایان کل مسابقه فقط با دستور مدیر انجام می‌شود.",
+      15:"شب پانزدهم بازی سنگ، کاغذ، قیچی ELORA است. هر دور برنده ۱ امتیاز بازی می‌گیرد. اولین نفر که به ۱۰ امتیاز برسد برنده می‌شود و ۳ امتیاز ELORA دریافت می‌کند. بازی بدون تایمر است و پایان کل مسابقه فقط با دستور مدیر انجام می‌شود."
     };
 
     $("contentMessage").textContent = messages[day] || "";
@@ -568,6 +570,7 @@ async function loadNights(){
     const gameOnly = isGameOnlyDay(dayNo);
     const hasIndividualTimer = [12,13].includes(dayNo);
     const isAirHockey = dayNo === 14;
+    const isRockPaperScissors = dayNo === 15;
 
     const card = document.createElement("article");
     card.className = "card";
@@ -621,17 +624,30 @@ async function loadNights(){
       );
     }
 
+    if(isRockPaperScissors){
+      addText(
+        card,
+        "p",
+        "سنگ، کاغذ، قیچی: هر دور برنده ۱ امتیاز می‌گیرد. اولین نفر که به ۱۰ امتیاز برسد برنده بازی است. برنده ۳ امتیاز ELORA دریافت می‌کند. بدون تایمر؛ پایان مسابقه فقط با دستور مدیر.",
+        "night-game-note"
+      );
+    }
+
     const start = document.createElement("button");
     start.textContent = isAirHockey
       ? "شروع مسابقه ایرهاکی"
-      : gameOnly ? "شروع بازی" : "شروع مسابقه";
+      : isRockPaperScissors
+        ? "شروع مسابقه سنگ، کاغذ، قیچی"
+        : gameOnly ? "شروع بازی" : "شروع مسابقه";
 
     start.disabled = !!night.started_at;
 
     const end = document.createElement("button");
     end.textContent = isAirHockey
-      ? "پایان مسابقه"
-      : gameOnly ? "پایان بازی" : "پایان دادن به مسابقه";
+      ? "پایان مسابقه ایرهاکی"
+      : isRockPaperScissors
+        ? "پایان مسابقه سنگ، کاغذ، قیچی"
+        : gameOnly ? "پایان بازی" : "پایان دادن به مسابقه";
 
     end.className = "danger-button";
 
@@ -647,6 +663,15 @@ async function loadNights(){
     if(isAirHockey){
       result.textContent = night.status === "live"
         ? "مسابقه ایرهاکی فعال است. بازی‌ها تا ۱۰ گل ادامه دارند."
+        : night.status === "closed"
+          ? "مسابقه توسط مدیر بسته شده است."
+          : night.started_at
+            ? "مسابقه شروع شده است."
+            : "مسابقه هنوز شروع نشده است.";
+    }
+    else if(isRockPaperScissors){
+      result.textContent = night.status === "live"
+        ? "مسابقه سنگ، کاغذ، قیچی فعال است. بازی‌ها تا رسیدن یکی از طرفین به ۱۰ امتیاز ادامه دارند."
         : night.status === "closed"
           ? "مسابقه توسط مدیر بسته شده است."
           : night.started_at
@@ -695,16 +720,18 @@ async function loadNights(){
         rpcDuration = enteredDuration;
       }
       else{
-        // شب ۱۴ تایمر ندارد؛ مقدار ۳۰ فقط برای پارامتر اجباری RPC است.
+        // برای بازی‌های مستقل، مقدار ۳۰ فقط پارامتر اجباری RPC است.
         rpcDuration = 30;
       }
 
       if(!confirm(
         isAirHockey
           ? "مسابقه ایرهاکی شب چهاردهم شروع شود؟"
-          : gameOnly
-            ? "بازی این شب شروع شود؟"
-            : "مسابقه این شب شروع شود؟"
+          : isRockPaperScissors
+            ? "مسابقه سنگ، کاغذ، قیچی شب پانزدهم شروع شود؟"
+            : gameOnly
+              ? "بازی این شب شروع شود؟"
+              : "مسابقه این شب شروع شود؟"
       )) return;
 
       start.disabled = true;
@@ -760,12 +787,13 @@ async function loadNights(){
       alert(
         isAirHockey
           ? "مسابقه ایرهاکی ELORA شروع شد!"
-          : hasIndividualTimer
-            ? (dayNo === 12 ? "بازی حافظه تصویری" : "بازی جورچین شکلک")+" شروع شد. زمان هر شرکت‌کننده "+
-              enteredDuration+" ثانیه است."
-            : gameOnly
-              ? "بازی شروع شد."
-              : "مسابقه شروع شد."
+          : isRockPaperScissors
+            ? "مسابقه سنگ، کاغذ، قیچی ELORA شروع شد!"
+            : hasIndividualTimer
+              ? (dayNo === 12 ? "بازی حافظه تصویری" : "بازی جورچین شکلک")+" شروع شد. زمان هر شرکت‌کننده "+enteredDuration+" ثانیه است."
+              : gameOnly
+                ? "بازی شروع شد."
+                : "مسابقه شروع شد."
       );
 
       await loadNights();
@@ -776,9 +804,11 @@ async function loadNights(){
       if(!confirm(
         isAirHockey
           ? "مسابقه ایرهاکی شب چهاردهم فوراً پایان یابد؟ پس از آن گل جدید ثبت نمی‌شود."
-          : gameOnly
-            ? "بازی این شب پایان یابد؟"
-            : "مسابقه این شب فوراً پایان یابد؟"
+          : isRockPaperScissors
+            ? "مسابقه سنگ، کاغذ، قیچی شب پانزدهم فوراً پایان یابد؟ پس از آن دور جدید ثبت نمی‌شود."
+            : gameOnly
+              ? "بازی این شب پایان یابد؟"
+              : "مسابقه این شب فوراً پایان یابد؟"
       )) return;
 
       end.disabled = true;
@@ -800,9 +830,11 @@ async function loadNights(){
       alert(
         isAirHockey
           ? "مسابقه ایرهاکی پایان یافت."
-          : gameOnly
-            ? "بازی پایان یافت."
-            : "مسابقه پایان یافت."
+          : isRockPaperScissors
+            ? "مسابقه سنگ، کاغذ، قیچی پایان یافت."
+            : gameOnly
+              ? "بازی پایان یافت."
+              : "مسابقه پایان یافت."
       );
 
       await loadNights();
@@ -891,7 +923,7 @@ $("saveContent").addEventListener("click",async()=>{
 
   if(isGameOnlyDay(day)){
     $("contentMessage").textContent =
-      "برای شب‌های ۹ تا ۱۴ نیازی به ثبت سؤال نیست؛ این شب‌ها بازی مستقل دارند.";
+      "برای شب‌های ۹ تا ۱۵ نیازی به ثبت سؤال نیست؛ این شب‌ها بازی مستقل دارند.";
     return;
   }
 
