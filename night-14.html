@@ -665,7 +665,7 @@ function moveComputer(dt){
  targetX=clamp(targetX+error,65,535);
 
  /* کاهش جزئی سرعت واکنش */
- const speed=puck.y<540?10.5:8;
+ const speed=puck.y<540?9:7;
  const step=speed*dt;
 
  const oldX=computer.x;
