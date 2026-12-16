@@ -97,6 +97,7 @@ textarea{min-height:90px;direction:rtl;text-align:right}
   <option value="11">شب ۱۱ - پیدا کردن توپ زیر سطل قرمز</option>
   <option value="12">شب ۱۲ - حافظه تصویری الورا</option>
   <option value="13">شب ۱۳ - جورچین شکلک</option>
+  <option value="14">شب ۱۴ - ایرهاکی ELORA</option>
 </select>
 
 <div class="grid">
@@ -269,7 +270,7 @@ function addText(parent,tag,text,className){
 }
 
 function isGameOnlyDay(day){
-  return [9,10,11,12,13].includes(Number(day));
+  return [9,10,11,12,13,14].includes(Number(day));
 }
 
 function updateEditorVisibility(){
@@ -288,7 +289,8 @@ function updateEditorVisibility(){
       10:"شب دهم یک بازی مستقل گل یا پوچ است و نیازی به ثبت سؤال یا رسانه ندارد.",
       11:"شب یازدهم یک بازی مستقل پیدا کردن توپ زیر سطل قرمز است و نیازی به ثبت سؤال یا رسانه ندارد.",
       12:"شب دوازدهم بازی حافظه تصویری است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. پیدا کردن تمام ۱۲ جفت در زمان مجاز، ۳ امتیاز دارد.",
-      13:"شب سیزدهم بازی جورچین شکلک است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. مرتب‌کردن هر هفت استوانه در زمان مجاز، ۲ امتیاز دارد."
+      13:"شب سیزدهم بازی جورچین شکلک است. هر شرکت‌کننده زمان اختصاصی خودش را دارد. مرتب‌کردن هر هفت استوانه در زمان مجاز، ۲ امتیاز دارد.",
+      14:"شب چهاردهم بازی ایرهاکی ELORA است. بدون تایمر؛ هر بازی تا رسیدن یکی از طرفین به ۱۰ گل ادامه دارد. هر شرکت‌کننده در صورت برد ۳ امتیاز می‌گیرد. پایان کل مسابقه فقط با دستور مدیر انجام می‌شود."
     };
 
     $("contentMessage").textContent = messages[day] || "";
@@ -565,6 +567,7 @@ async function loadNights(){
     const dayNo = Number(night.day_no);
     const gameOnly = isGameOnlyDay(dayNo);
     const hasIndividualTimer = [12,13].includes(dayNo);
+    const isAirHockey = dayNo === 14;
 
     const card = document.createElement("article");
     card.className = "card";
@@ -609,12 +612,27 @@ async function loadNights(){
       }
     }
 
+    if(isAirHockey){
+      addText(
+        card,
+        "p",
+        "ایرهاکی: بدون محدودیت زمانی. هر بازی تا ۱۰ گل ادامه دارد. برد شرکت‌کننده ۳ امتیاز دارد. برای پایان کل مسابقه از دکمه زیر استفاده کن.",
+        "night-game-note"
+      );
+    }
+
     const start = document.createElement("button");
-    start.textContent = gameOnly ? "شروع بازی" : "شروع مسابقه";
+    start.textContent = isAirHockey
+      ? "شروع مسابقه ایرهاکی"
+      : gameOnly ? "شروع بازی" : "شروع مسابقه";
+
     start.disabled = !!night.started_at;
 
     const end = document.createElement("button");
-    end.textContent = gameOnly ? "پایان بازی" : "پایان دادن به مسابقه";
+    end.textContent = isAirHockey
+      ? "پایان مسابقه"
+      : gameOnly ? "پایان بازی" : "پایان دادن به مسابقه";
+
     end.className = "danger-button";
 
     const isLive = night.status === "live" &&
@@ -626,7 +644,16 @@ async function loadNights(){
     const result = document.createElement("p");
     result.className = "status-text";
 
-    if(hasIndividualTimer){
+    if(isAirHockey){
+      result.textContent = night.status === "live"
+        ? "مسابقه ایرهاکی فعال است. بازی‌ها تا ۱۰ گل ادامه دارند."
+        : night.status === "closed"
+          ? "مسابقه توسط مدیر بسته شده است."
+          : night.started_at
+            ? "مسابقه شروع شده است."
+            : "مسابقه هنوز شروع نشده است.";
+    }
+    else if(hasIndividualTimer){
       result.textContent = night.started_at
         ? "بازی شروع شده است. مدت هر شرکت‌کننده: "+
           (night.duration_seconds || 1800)+
@@ -655,7 +682,6 @@ async function loadNights(){
           return;
         }
 
-        // شب ۱۲ و ۱۳: مقدار ثانیه مستقیماً ارسال می‌شود.
         rpcDuration = enteredDuration;
       }
       else if(!gameOnly){
@@ -669,14 +695,16 @@ async function loadNights(){
         rpcDuration = enteredDuration;
       }
       else{
-        // شب‌های ۹ تا ۱۱ تایمر ورودی ندارند.
+        // شب ۱۴ تایمر ندارد؛ مقدار ۳۰ فقط برای پارامتر اجباری RPC است.
         rpcDuration = 30;
       }
 
       if(!confirm(
-        gameOnly
-          ? "بازی این شب شروع شود؟"
-          : "مسابقه این شب شروع شود؟"
+        isAirHockey
+          ? "مسابقه ایرهاکی شب چهاردهم شروع شود؟"
+          : gameOnly
+            ? "بازی این شب شروع شود؟"
+            : "مسابقه این شب شروع شود؟"
       )) return;
 
       start.disabled = true;
@@ -730,12 +758,14 @@ async function loadNights(){
       }
 
       alert(
-        hasIndividualTimer
-          ? (dayNo === 12 ? "بازی حافظه تصویری" : "بازی جورچین شکلک")+" شروع شد. زمان هر شرکت‌کننده "+
-            enteredDuration+" ثانیه است."
-          : gameOnly
-            ? "بازی شروع شد."
-            : "مسابقه شروع شد."
+        isAirHockey
+          ? "مسابقه ایرهاکی ELORA شروع شد!"
+          : hasIndividualTimer
+            ? (dayNo === 12 ? "بازی حافظه تصویری" : "بازی جورچین شکلک")+" شروع شد. زمان هر شرکت‌کننده "+
+              enteredDuration+" ثانیه است."
+            : gameOnly
+              ? "بازی شروع شد."
+              : "مسابقه شروع شد."
       );
 
       await loadNights();
@@ -744,9 +774,11 @@ async function loadNights(){
     /* پایان شب */
     end.addEventListener("click",async()=>{
       if(!confirm(
-        gameOnly
-          ? "بازی این شب پایان یابد؟"
-          : "مسابقه این شب فوراً پایان یابد؟"
+        isAirHockey
+          ? "مسابقه ایرهاکی شب چهاردهم فوراً پایان یابد؟ پس از آن گل جدید ثبت نمی‌شود."
+          : gameOnly
+            ? "بازی این شب پایان یابد؟"
+            : "مسابقه این شب فوراً پایان یابد؟"
       )) return;
 
       end.disabled = true;
@@ -766,9 +798,11 @@ async function loadNights(){
       }
 
       alert(
-        gameOnly
-          ? "بازی پایان یافت."
-          : "مسابقه پایان یافت."
+        isAirHockey
+          ? "مسابقه ایرهاکی پایان یافت."
+          : gameOnly
+            ? "بازی پایان یافت."
+            : "مسابقه پایان یافت."
       );
 
       await loadNights();
@@ -857,7 +891,7 @@ $("saveContent").addEventListener("click",async()=>{
 
   if(isGameOnlyDay(day)){
     $("contentMessage").textContent =
-      "برای شب‌های ۹ تا ۱۳ نیازی به ثبت سؤال نیست؛ این شب‌ها بازی مستقل دارند.";
+      "برای شب‌های ۹ تا ۱۴ نیازی به ثبت سؤال نیست؛ این شب‌ها بازی مستقل دارند.";
     return;
   }
 
