@@ -10,43 +10,21 @@
 <script src="config.js"></script>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#080d24;color:#fff;
- font-family:Tahoma,Arial,sans-serif;
- min-height:100vh;
-}
+body{margin:0;background:#080d24;color:#fff;font-family:Tahoma,Arial,sans-serif;min-height:100vh}
 .page{max-width:850px;margin:auto;padding:18px}
 h1{text-align:center;color:#b9c9ff;text-shadow:0 0 18px #657aff}
 .subtitle{text-align:center;color:#aab5e8}
-.panel{
- background:#111a3a;border:1px solid #394b91;
- border-radius:18px;padding:18px;margin:15px 0;
- box-shadow:0 0 25px #202f6b44;
-}
-input,button{
- font:inherit;border-radius:10px;padding:12px;
- border:1px solid #667bd0;
-}
+.panel{background:#111a3a;border:1px solid #394b91;border-radius:18px;padding:18px;margin:15px 0;box-shadow:0 0 25px #202f6b44}
+input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #667bd0}
 input{width:100%;background:#080f2b;color:white;margin:10px 0}
-button{
- background:#596be7;color:white;cursor:pointer;
- border:0;font-weight:bold;
-}
+button{background:#596be7;color:white;cursor:pointer;border:0;font-weight:bold}
 button:disabled{opacity:.5;cursor:not-allowed}
 .primary{width:100%}
 .hidden{display:none!important}
-.scoreboard{
- display:flex;justify-content:space-around;align-items:center;
- text-align:center;margin:10px 0;
-}
+.scoreboard{display:flex;justify-content:space-around;align-items:center;text-align:center;margin:10px 0}
 .score{font-size:38px;font-weight:bold;color:#d4dcff}
 .score-label{font-size:13px;color:#aebcf3}
-#gameCanvas{
- display:block;width:100%;height:auto;
- border-radius:18px;border:3px solid #758aff;
- background:#101a42;touch-action:none;
- box-shadow:0 0 25px #6375ff55;
-}
+#gameCanvas{display:block;width:100%;height:auto;border-radius:18px;border:3px solid #758aff;background:#101a42;touch-action:none;box-shadow:0 0 25px #6375ff55}
 .hint{text-align:center;color:#bbc6ed;font-size:13px;line-height:2}
 #message{text-align:center;line-height:2;color:#d6ddff}
 table{width:100%;border-collapse:collapse}
@@ -80,7 +58,7 @@ td,th{padding:9px;border-bottom:1px solid #35436f;text-align:center}
 </div>
 </div>
 <canvas id="gameCanvas" width="600" height="900"></canvas>
-<p class="hint">مهرهٔ آبی را با لمس یا ماوس حرکت بده. از آن برای ضربه‌زدن به توپ استفاده کن.</p>
+<p class="hint">مهره آبی را سریع حرکت بده و به توپ ضربه بزن.</p>
 <p id="message">بازی شروع شد!</p>
 </div>
 </section>
@@ -101,34 +79,33 @@ td,th{padding:9px;border-bottom:1px solid #35436f;text-align:center}
 (() => {
 "use strict";
 
-const cfg = window.ELORA_CONFIG || {};
-const supabaseUrl = cfg.SUPABASE_URL;
-const supabaseKey = cfg.SUPABASE_PUBLISHABLE_KEY;
+const cfg=window.ELORA_CONFIG||{};
+const supabaseUrl=cfg.SUPABASE_URL;
+const supabaseKey=cfg.SUPABASE_PUBLISHABLE_KEY;
 
-if (!supabaseUrl || !supabaseKey) {
- document.getElementById("loginMessage").textContent =
- "تنظیمات اتصال Supabase در config.js پیدا نشد.";
+if(!supabaseUrl||!supabaseKey){
+ document.getElementById("loginMessage").textContent="تنظیمات اتصال Supabase در config.js پیدا نشد.";
  return;
 }
 
-const db = window.supabase.createClient(supabaseUrl,supabaseKey);
+const db=window.supabase.createClient(supabaseUrl,supabaseKey);
+const $=id=>document.getElementById(id);
+const canvas=$("gameCanvas");
+const ctx=canvas.getContext("2d");
 
-const $ = id => document.getElementById(id);
-const canvas = $("gameCanvas");
-const ctx = canvas.getContext("2d");
-
-let attemptId = null;
-let accessToken = null;
-let gameId = null;
-let playerScore = 0;
-let computerScore = 0;
-let gameActive = false;
-let animationId = null;
-let lastFrame = 0;
-let lastGoalAt = 0;
-let pointerDown = false;
-let savingGoal = false;
-let contestClosed = false;
+let attemptId=null;
+let accessToken=null;
+let gameId=null;
+let playerScore=0;
+let computerScore=0;
+let gameActive=false;
+let animationId=null;
+let lastFrame=0;
+let lastGoalAt=0;
+let pointerDown=false;
+let savingGoal=false;
+let contestClosed=false;
+let aiThink=0;
 
 const W=600,H=900;
 const puck={x:300,y:450,vx:0,vy:0,r:17};
@@ -137,9 +114,7 @@ const computer={x:300,y:140,r:36};
 
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 
-function say(text){
- $("message").textContent=text;
-}
+function say(text){$("message").textContent=text;}
 
 function updateScore(){
  $("playerScore").textContent=playerScore;
@@ -168,7 +143,6 @@ function draw(){
  ctx.arc(300,450,100,0,Math.PI*2);
  ctx.stroke();
 
- // دروازه‌ها
  ctx.fillStyle="#05091c";
  ctx.fillRect(210,18,180,22);
  ctx.fillRect(210,860,180,22);
@@ -177,7 +151,6 @@ function draw(){
  ctx.strokeRect(210,18,180,22);
  ctx.strokeRect(210,860,180,22);
 
- // ستاره‌ها
  ctx.shadowBlur=0;
  for(let i=0;i<35;i++){
   const x=(i*137)%W;
@@ -193,9 +166,7 @@ function draw(){
  ctx.save();
  ctx.shadowColor="#ffffff";
  ctx.shadowBlur=20;
- const g=ctx.createRadialGradient(
-  puck.x-5,puck.y-5,2,puck.x,puck.y,puck.r
- );
+ const g=ctx.createRadialGradient(puck.x-5,puck.y-5,2,puck.x,puck.y,puck.r);
  g.addColorStop(0,"#ffffff");
  g.addColorStop(.5,"#b8caff");
  g.addColorStop(1,"#5268c7");
@@ -227,59 +198,99 @@ function drawMallet(x,y,color){
 function resetPuck(toward){
  puck.x=300;
  puck.y=450;
- puck.vx=(Math.random()-.5)*3;
- puck.vy=toward*5;
+ puck.vx=(Math.random()-.5)*5;
+ puck.vy=toward*7;
 }
 
 function moveComputer(dt){
  const dx=puck.x-computer.x;
  const dy=puck.y-computer.y;
+ const puckSpeed=Math.hypot(puck.vx,puck.vy);
 
- // کامپیوتر فقط در نیمه بالایی حرکت می‌کند.
- let targetX=300;
- let targetY=140;
+ // پیش‌بینی موقعیت توپ برای واکنش سریع‌تر
+ let predictedX=puck.x;
+ let predictedY=puck.y;
 
- if(puck.y<530){
-  targetX=puck.x;
-  targetY=clamp(puck.y-85,65,405);
- }else{
-  targetX=300+(puck.x-300)*.45;
+ if(puck.vy<0){
+  const time=Math.max(0,(computer.y-puck.y)/Math.max(1,Math.abs(puck.vy)));
+  predictedX+=puck.vx*time*.65;
  }
 
- // هوش مصنوعی سریع، اما دارای خطا و محدودیت
- const error=Math.sin(performance.now()/370)*24;
+ predictedX=clamp(predictedX,55,545);
+
+ let targetX=300;
+ let targetY=145;
+
+ // وقتی توپ در نیمه کامپیوتر است، پشت توپ قرار می‌گیرد
+ if(puck.y<535){
+  const towardGoal=puck.x<300?-1:1;
+  targetX=predictedX;
+  targetY=clamp(predictedY-65,65,410);
+
+  // اگر توپ نزدیک دروازه است، مسیر دفاع را نیز می‌بندد
+  if(puck.y<180){
+   targetX=clamp(puck.x,220,380);
+   targetY=105;
+  }
+
+  // اگر توپ به سمت دروازه کامپیوتر می‌آید، فعالانه آن را دفع می‌کند
+  if(puck.vy>1){
+   targetX=clamp(puck.x-puck.vx*2,55,545);
+   targetY=clamp(puck.y-65,65,405);
+  }
+ }else{
+  // موقعیت آماده برای ضدحمله
+  targetX=clamp(300+(puck.x-300)*.7,80,520);
+  targetY=clamp(175+(puck.x-300)*.10,100,270);
+ }
+
+ // خطای کوچک برای شکست‌پذیر بودن هوش مصنوعی
+ aiThink+=dt;
+ const error=Math.sin(aiThink*.9)*7;
  targetX+=error;
 
- const speed=7.1*dt;
- computer.x+=clamp(targetX-computer.x,-speed,speed);
- computer.y+=clamp(targetY-computer.y,-speed,speed);
+ const speed=puck.y<535?13.5:9.5;
+ const step=speed*dt;
+
+ computer.x+=clamp(targetX-computer.x,-step,step);
+ computer.y+=clamp(targetY-computer.y,-step,step);
 
  computer.x=clamp(computer.x,65,535);
  computer.y=clamp(computer.y,65,410);
 }
 
-function collideMallet(mallet){
+function collideMallet(mallet,isComputer=false){
  const dx=puck.x-mallet.x;
  const dy=puck.y-mallet.y;
  const dist=Math.hypot(dx,dy);
  const minDist=puck.r+mallet.r;
 
- if(dist>=minDist || dist===0)return;
+ if(dist>=minDist||dist===0)return;
 
  const nx=dx/dist;
  const ny=dy/dist;
  const overlap=minDist-dist;
 
- puck.x+=nx*overlap;
- puck.y+=ny*overlap;
+ puck.x+=nx*(overlap+1);
+ puck.y+=ny*(overlap+1);
 
  const relative=puck.vx*nx+puck.vy*ny;
- const impulse=Math.max(0,relative*-1)+5.5;
+
+ // ضربه فعال‌تر، مخصوصاً برای کامپیوتر
+ const impulse=Math.max(0,-relative)+(isComputer?12:11);
 
  puck.vx+=nx*impulse;
  puck.vy+=ny*impulse;
 
- const maxSpeed=17;
+ // جهت‌گیری ضربه به سمت دروازه حریف
+ if(isComputer && puck.y>computer.y){
+  puck.vy=Math.max(puck.vy,7);
+ }
+ if(!isComputer && puck.y<player.y){
+  puck.vy=Math.min(puck.vy,-7);
+ }
+
+ const maxSpeed=23;
  const speed=Math.hypot(puck.vx,puck.vy);
  if(speed>maxSpeed){
   puck.vx=puck.vx/speed*maxSpeed;
@@ -290,49 +301,67 @@ function collideMallet(mallet){
 function updatePhysics(dt){
  moveComputer(dt);
 
- const px=player.x-player.x;
- const py=player.y-player.y;
- void px;void py;
-
- collideMallet(player);
- collideMallet(computer);
+ collideMallet(player,false);
+ collideMallet(computer,true);
 
  puck.x+=puck.vx*dt;
  puck.y+=puck.vy*dt;
 
- puck.vx*=Math.pow(.996,dt);
- puck.vy*=Math.pow(.996,dt);
+ // اصطکاک کمتر تا توپ مدت بیشتری سریع بماند
+ puck.vx*=Math.pow(.999,dt);
+ puck.vy*=Math.pow(.999,dt);
 
  if(puck.x<puck.r+28){
-  puck.x=puck.r+28;puck.vx=Math.abs(puck.vx);
+  puck.x=puck.r+28;
+  puck.vx=Math.abs(puck.vx)*.98;
  }
  if(puck.x>W-puck.r-28){
-  puck.x=W-puck.r-28;puck.vx=-Math.abs(puck.vx);
+  puck.x=W-puck.r-28;
+  puck.vx=-Math.abs(puck.vx)*.98;
  }
 
- if(puck.y<20 && puck.x>210 && puck.x<390){
+ if(puck.y<20&&puck.x>210&&puck.x<390){
   scoreGoal("computer");
   return;
  }
- if(puck.y>H-20 && puck.x>210 && puck.x<390){
+ if(puck.y>H-20&&puck.x>210&&puck.x<390){
   scoreGoal("participant");
   return;
  }
 
  if(puck.y<puck.r+28){
-  puck.y=puck.r+28;puck.vy=Math.abs(puck.vy);
+  puck.y=puck.r+28;
+  puck.vy=Math.abs(puck.vy)*.98;
  }
  if(puck.y>H-puck.r-28){
-  puck.y=H-puck.r-28;puck.vy=-Math.abs(puck.vy);
+  puck.y=H-puck.r-28;
+  puck.vy=-Math.abs(puck.vy)*.98;
  }
+}
+
+function movePlayer(dt){
+ const dx=player.tx-player.x;
+ const dy=player.ty-player.y;
+ const speed=25*dt;
+
+ player.x+=clamp(dx,-speed,speed);
+ player.y+=clamp(dy,-speed,speed);
+
+ player.x=clamp(player.x,65,535);
+ player.y=clamp(player.y,495,835);
 }
 
 function frame(time){
  if(!gameActive)return;
+
  const dt=clamp((time-lastFrame)/16.67,.3,2);
  lastFrame=time;
 
- if(!savingGoal && !contestClosed)updatePhysics(dt);
+ if(!savingGoal&&!contestClosed){
+  movePlayer(dt);
+  updatePhysics(dt);
+ }
+
  draw();
  animationId=requestAnimationFrame(frame);
 }
@@ -357,29 +386,8 @@ canvas.addEventListener("pointermove",e=>{
 canvas.addEventListener("pointerup",()=>pointerDown=false);
 canvas.addEventListener("pointercancel",()=>pointerDown=false);
 
-function movePlayer(dt){
- const dx=player.tx-player.x;
- const dy=player.ty-player.y;
- const speed=12*dt;
- player.x+=clamp(dx,-speed,speed);
- player.y+=clamp(dy,-speed,speed);
- player.x=clamp(player.x,65,535);
- player.y=clamp(player.y,495,835);
-}
-
-const originalFrame=frame;
-function gameFrame(time){
- if(!gameActive)return;
- const dt=clamp((time-lastFrame)/16.67,.3,2);
- lastFrame=time;
- movePlayer(dt);
- if(!savingGoal && !contestClosed)updatePhysics(dt);
- draw();
- animationId=requestAnimationFrame(gameFrame);
-}
-
 async function scoreGoal(scorer){
- if(savingGoal || !gameActive || contestClosed)return;
+ if(savingGoal||!gameActive||contestClosed)return;
  if(Date.now()-lastGoalAt<900)return;
 
  savingGoal=true;
@@ -402,17 +410,17 @@ async function scoreGoal(scorer){
   computerScore=Number(result.computer_score);
   updateScore();
 
-  if(result.status==="participant_won" ||
-     result.status==="computer_won"){
+  if(result.status==="participant_won"||result.status==="computer_won"){
    finishGame(result.status);
    return;
   }
 
   resetPuck(scorer==="participant"?-1:1);
   say(scorer==="participant"?"گل برای ELORA!":"کامپیوتر گل زد!");
+
  }catch(error){
   const msg=String(error.message||error);
-  if(msg.includes("پایان یافته") || msg.includes("فعال نیست")){
+  if(msg.includes("پایان یافته")||msg.includes("فعال نیست")){
    contestClosed=true;
    gameActive=false;
    say("مسابقه توسط مدیر به پایان رسیده است.");
@@ -433,35 +441,34 @@ function finishGame(status){
  $("gamePanel").classList.add("hidden");
  $("resultPanel").classList.remove("hidden");
  $("resultTitle").textContent=won?"🏆 برنده شدی!":"بازی به پایان رسید";
- $("resultText").textContent=won
-  ?"۳ امتیاز برای تو ثبت شد."
-  :"این بازی بدون امتیاز برای تو به پایان رسید.";
+ $("resultText").textContent=won?"۳ امتیاز برای تو ثبت شد.":"این بازی بدون امتیاز برای تو به پایان رسید.";
 
  loadLeaderboard();
 }
 
 async function loadLeaderboard(){
  const box=$("leaderboard");
- const {data,error}=await db.rpc("elora_get_overall_leaderboard",{
-  p_up_to_day:14
- });
+ const {data,error}=await db.rpc("elora_get_overall_leaderboard",{p_up_to_day:14});
 
  if(error){
   box.textContent="دریافت رتبه‌بندی ممکن نشد.";
   return;
  }
 
- if(!data || !data.length){
+ if(!data||!data.length){
   box.textContent="هنوز امتیازی ثبت نشده است.";
   return;
  }
 
  const table=document.createElement("table");
  const head=document.createElement("tr");
+
  ["رتبه","شرکت‌کننده","امتیاز"].forEach(t=>{
   const th=document.createElement("th");
-  th.textContent=t;head.appendChild(th);
+  th.textContent=t;
+  head.appendChild(th);
  });
+
  table.appendChild(head);
 
  data.forEach((item,index)=>{
@@ -471,18 +478,22 @@ async function loadLeaderboard(){
    item.display_id||item.canonical_id||"شرکت‌کننده",
    item.total_points??item.total_score??0
   ];
+
   values.forEach(value=>{
    const td=document.createElement("td");
    td.textContent=String(value);
    tr.appendChild(td);
   });
+
   table.appendChild(tr);
  });
+
  box.replaceChildren(table);
 }
 
 async function startGame(){
  const id=$("participantId").value.trim();
+
  if(!id){
   $("loginMessage").textContent="شناسه را وارد کن.";
   return;
@@ -496,6 +507,7 @@ async function startGame(){
    "elora_start_attempt",
    {p_plato_id:id,p_day:14}
   );
+
   if(startError)throw startError;
 
   const attempt=Array.isArray(startData)?startData[0]:startData;
@@ -504,7 +516,7 @@ async function startGame(){
   attemptId=attempt.attempt_id||attempt.id;
   accessToken=attempt.access_token;
 
-  if(!attemptId || !accessToken){
+  if(!attemptId||!accessToken){
    throw new Error("اطلاعات تلاش ناقص است");
   }
 
@@ -512,10 +524,12 @@ async function startGame(){
    "elora_air_hockey_start",
    {p_attempt_id:attemptId,p_access_token:accessToken}
   );
+
   if(gameError)throw gameError;
 
   const game=Array.isArray(gameData)?gameData[0]:gameData;
   gameId=game.id;
+
   playerScore=Number(game.participant_score||0);
   computerScore=Number(game.computer_score||0);
   updateScore();
@@ -530,8 +544,9 @@ async function startGame(){
 
   gameActive=true;
   lastFrame=performance.now();
+
   draw();
-  animationId=requestAnimationFrame(gameFrame);
+  animationId=requestAnimationFrame(frame);
   say("بازی شروع شد؛ اولین نفر با ۱۰ گل برنده است.");
 
  }catch(error){
