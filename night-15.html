@@ -1,0 +1,922 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ELORA | شب پانزدهم</title>
+<link rel="stylesheet" href="styles.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+ margin:0;
+ min-height:100vh;
+ background:
+  radial-gradient(ellipse at 50% 0%,#25245b 0%,transparent 55%),
+  radial-gradient(ellipse at 100% 100%,#24164c 0%,transparent 45%),
+  #080d24;
+ color:#fff;
+ font-family:Tahoma,Arial,sans-serif;
+}
+
+.page{
+ width:100%;
+ max-width:760px;
+ margin:auto;
+ padding:20px;
+}
+
+h1{
+ text-align:center;
+ color:#d5d9ff;
+ text-shadow:0 0 18px #8278ff;
+ font-size:clamp(24px,6vw,36px);
+ margin:15px 0 8px;
+}
+
+.subtitle{
+ text-align:center;
+ color:#b8b9ed;
+ line-height:2;
+ margin:0 0 20px;
+}
+
+.moon{
+ text-align:center;
+ font-size:48px;
+ color:#e4d7ff;
+ text-shadow:0 0 25px #a88aff;
+ margin-top:5px;
+}
+
+.panel{
+ background:linear-gradient(145deg,#151b40,#10152f);
+ border:1px solid #6259a9;
+ border-radius:18px;
+ padding:20px;
+ margin:16px 0;
+ box-shadow:0 0 25px #7564ff22;
+}
+
+.panel h2,.panel h3{
+ color:#d6d2ff;
+ margin-top:0;
+}
+
+input,button{
+ font:inherit;
+ border-radius:11px;
+ padding:13px;
+}
+
+input{
+ width:100%;
+ background:#080d24;
+ color:#fff;
+ border:1px solid #756bb8;
+ margin:10px 0;
+ outline:none;
+}
+
+input:focus{
+ border-color:#c3a7ff;
+ box-shadow:0 0 12px #9b7aff55;
+}
+
+button{
+ border:0;
+ cursor:pointer;
+ font-weight:bold;
+ transition:transform .15s,filter .15s;
+}
+
+button:active{
+ transform:scale(.97);
+}
+
+button:disabled{
+ opacity:.45;
+ cursor:not-allowed;
+ transform:none;
+}
+
+.primary{
+ width:100%;
+ color:#fff;
+ background:linear-gradient(100deg,#6257c9,#9873e8);
+ box-shadow:0 0 18px #8268e955;
+}
+
+.hidden{display:none!important}
+
+.hint{
+ color:#b8b9e8;
+ font-size:13px;
+ line-height:2;
+ text-align:center;
+}
+
+#loginMessage,#message{
+ text-align:center;
+ line-height:2;
+ min-height:25px;
+ color:#dedaff;
+ overflow-wrap:anywhere;
+}
+
+.scoreboard{
+ display:flex;
+ align-items:center;
+ justify-content:space-around;
+ gap:10px;
+ margin:20px 0;
+}
+
+.score-box{
+ flex:1;
+ min-width:0;
+ text-align:center;
+ padding:14px 5px;
+ border:1px solid #7768c8;
+ border-radius:15px;
+ background:linear-gradient(145deg,#222653,#121936);
+ box-shadow:inset 0 0 15px #8e77ff18,0 0 15px #8e77ff20;
+}
+
+.score-label{
+ color:#c7c3ff;
+ font-size:13px;
+ line-height:1.8;
+ overflow-wrap:anywhere;
+}
+
+.score{
+ font-size:clamp(34px,9vw,52px);
+ font-weight:bold;
+ color:#fff;
+ text-shadow:0 0 16px #a38aff;
+}
+
+.vs{
+ font-weight:bold;
+ font-size:20px;
+ color:#d2c2ff;
+ text-shadow:0 0 12px #a27bff;
+}
+
+.round-info{
+ text-align:center;
+ color:#c8c0ff;
+ margin:12px 0;
+ font-size:14px;
+}
+
+.choice-area{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;
+ margin:20px 0;
+}
+
+.choice-button{
+ min-width:0;
+ padding:16px 5px;
+ color:white;
+ border:1px solid #8371d1;
+ border-radius:15px;
+ background:linear-gradient(145deg,#292957,#171a3c);
+ box-shadow:0 0 14px #806bff22;
+}
+
+.choice-button:hover:not(:disabled){
+ filter:brightness(1.2);
+}
+
+.choice-emoji{
+ display:block;
+ font-size:clamp(35px,9vw,52px);
+ margin-bottom:9px;
+}
+
+.choice-name{
+ display:block;
+ font-size:14px;
+}
+
+.round-result{
+ text-align:center;
+ padding:17px 10px;
+ margin:15px 0;
+ background:#0b112b;
+ border:1px solid #514a8c;
+ border-radius:14px;
+ min-height:100px;
+}
+
+.round-result .big{
+ font-size:38px;
+ margin-bottom:8px;
+}
+
+.round-result p{
+ color:#d6d1ff;
+ line-height:1.9;
+ margin:5px;
+}
+
+.result-panel{
+ text-align:center;
+}
+
+.result-icon{
+ font-size:65px;
+ margin:10px;
+}
+
+.result-panel h2{
+ font-size:25px;
+}
+
+.result-panel p{
+ color:#d5d2f2;
+ line-height:2;
+}
+
+.points{
+ color:#e8d18c!important;
+ font-size:22px;
+ font-weight:bold;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+}
+
+th,td{
+ padding:10px 5px;
+ text-align:center;
+ border-bottom:1px solid #38375f;
+ font-size:13px;
+}
+
+th{color:#d2c6ff}
+
+#leaderboard{
+ overflow-x:auto;
+}
+
+.notice{
+ padding:12px;
+ border-radius:12px;
+ background:#211d43;
+ border:1px solid #5b508f;
+ color:#d6d0ff;
+ font-size:13px;
+ line-height:2;
+ text-align:center;
+}
+
+@media(max-width:420px){
+ .page{padding:12px}
+ .panel{padding:14px}
+ .choice-area{gap:6px}
+ .choice-button{padding:12px 3px}
+ .choice-name{font-size:12px}
+ .score-label{font-size:11px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+ <div class="moon">☾</div>
+
+ <h1>ELORA</h1>
+ <p class="subtitle">
+  شب پانزدهم | سنگ، کاغذ، قیچی
+  <br>
+  اولین نفر که به ۱۰ امتیاز برسد، برنده بازی است.
+ </p>
+
+ <!-- ورود شرکت‌کننده -->
+ <section class="panel" id="loginPanel">
+  <h3>ورود به مسابقه</h3>
+
+  <p class="hint">
+   شناسه شرکت‌کننده را وارد کن تا بازی شروع شود.
+  </p>
+
+  <input
+   id="participantId"
+   type="text"
+   maxlength="32"
+   autocomplete="off"
+   placeholder="شناسه شرکت‌کننده"
+  >
+
+  <button class="primary" id="startBtn">
+   ورود و شروع بازی
+  </button>
+
+  <p id="loginMessage"></p>
+ </section>
+
+ <!-- صفحه بازی -->
+ <section class="panel hidden" id="gamePanel">
+
+  <div class="scoreboard">
+
+   <div class="score-box">
+    <div class="score-label" id="memberLabel">
+     شرکت‌کننده
+    </div>
+    <div class="score" id="playerScore">0</div>
+   </div>
+
+   <div class="vs">VS</div>
+
+   <div class="score-box">
+    <div class="score-label">کامپیوتر</div>
+    <div class="score" id="computerScore">0</div>
+   </div>
+
+  </div>
+
+  <div class="round-info" id="roundInfo">
+   امتیاز بازی: ۰ از ۱۰
+  </div>
+
+  <div class="round-result" id="roundResult">
+   <div class="big">☾</div>
+   <p>یکی از گزینه‌ها را انتخاب کن.</p>
+  </div>
+
+  <h3 style="text-align:center">
+   انتخاب تو چیست؟
+  </h3>
+
+  <div class="choice-area">
+
+   <button class="choice-button" data-choice="rock">
+    <span class="choice-emoji">✊</span>
+    <span class="choice-name">سنگ</span>
+   </button>
+
+   <button class="choice-button" data-choice="paper">
+    <span class="choice-emoji">✋</span>
+    <span class="choice-name">کاغذ</span>
+   </button>
+
+   <button class="choice-button" data-choice="scissors">
+    <span class="choice-emoji">✌️</span>
+    <span class="choice-name">قیچی</span>
+   </button>
+
+  </div>
+
+  <p id="message">
+   منتظر انتخاب تو هستیم.
+  </p>
+
+  <div class="notice">
+   هر دور برنده ۱ امتیاز بازی می‌گیرد.
+   <br>
+   تساوی امتیازی ندارد.
+   <br>
+   برنده نهایی ۳ امتیاز ELORA دریافت می‌کند.
+  </div>
+
+ </section>
+
+ <!-- نتیجه نهایی -->
+ <section class="panel result-panel hidden" id="resultPanel">
+
+  <div class="result-icon" id="resultIcon">🏆</div>
+
+  <h2 id="resultTitle">نتیجه بازی</h2>
+
+  <p id="resultText"></p>
+
+  <p class="points" id="resultPoints"></p>
+
+  <button class="primary" id="reloadButton">
+   بازگشت به صفحه
+  </button>
+
+ </section>
+
+ <!-- رتبه‌بندی -->
+ <section class="panel hidden" id="leaderboardPanel">
+
+  <h3 style="text-align:center">
+   رتبه‌بندی کلی ELORA
+  </h3>
+
+  <div id="leaderboard" class="hint">
+   در حال دریافت رتبه‌بندی...
+  </div>
+
+ </section>
+
+</div>
+
+<script>
+(() => {
+"use strict";
+
+/* ------------------------------
+   تنظیمات اتصال
+------------------------------ */
+
+const cfg = window.ELORA_CONFIG || {};
+
+if(
+ !cfg.SUPABASE_URL ||
+ !cfg.SUPABASE_PUBLISHABLE_KEY
+){
+ document.getElementById("loginMessage").textContent =
+  "تنظیمات اتصال Supabase در config.js پیدا نشد.";
+ return;
+}
+
+const db = window.supabase.createClient(
+ cfg.SUPABASE_URL,
+ cfg.SUPABASE_PUBLISHABLE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+/* ------------------------------
+   وضعیت بازی
+------------------------------ */
+
+let attemptId = null;
+let accessToken = null;
+let gameId = null;
+
+let playerScore = 0;
+let computerScore = 0;
+
+let gameStatus = "playing";
+let busy = false;
+
+let participantName = "";
+
+const choiceNames = {
+ rock:"سنگ",
+ paper:"کاغذ",
+ scissors:"قیچی"
+};
+
+const choiceEmojis = {
+ rock:"✊",
+ paper:"✋",
+ scissors:"✌️"
+};
+
+/* ------------------------------
+   ابزارهای نمایش
+------------------------------ */
+
+function say(text){
+ $("message").textContent = text;
+}
+
+function updateScore(){
+ $("playerScore").textContent = playerScore;
+ $("computerScore").textContent = computerScore;
+
+ $("roundInfo").textContent =
+  "امتیاز بازی: "+playerScore+" - "+computerScore;
+}
+
+function showRoundResult(emoji,text){
+ const box = $("roundResult");
+
+ box.replaceChildren();
+
+ const icon = document.createElement("div");
+ icon.className = "big";
+ icon.textContent = emoji;
+
+ const paragraph = document.createElement("p");
+ paragraph.textContent = text;
+
+ box.append(icon,paragraph);
+}
+
+function setChoiceButtonsDisabled(disabled){
+ document.querySelectorAll(".choice-button").forEach(button=>{
+  button.disabled = disabled;
+ });
+}
+
+/* ------------------------------
+   تبدیل نتیجه دور
+------------------------------ */
+
+function getWinnerText(winner){
+ if(winner === "participant") return "این دور را تو بردی!";
+ if(winner === "computer") return "این دور را کامپیوتر برد!";
+ return "این دور مساوی شد!";
+}
+
+/* ------------------------------
+   شروع بازی در سرور
+------------------------------ */
+
+async function startGame(){
+
+ const id = $("participantId").value.trim();
+
+ if(!id){
+  $("loginMessage").textContent =
+   "لطفاً شناسه شرکت‌کننده را وارد کن.";
+  return;
+ }
+
+ if(!/^[a-zA-Z0-9_-]{1,32}$/.test(id)){
+  $("loginMessage").textContent =
+   "شناسه باید شامل حروف انگلیسی، عدد، خط تیره یا زیرخط باشد و حداکثر ۳۲ کاراکتر داشته باشد.";
+  return;
+ }
+
+ $("startBtn").disabled = true;
+ $("loginMessage").textContent =
+  "در حال اتصال به مسابقه...";
+
+ participantName = id;
+
+ try{
+
+  /* ایجاد یا دریافت تلاش شرکت‌کننده */
+
+  const {data:startData,error:startError} =
+   await db.rpc("elora_start_attempt",{
+    p_plato_id:id,
+    p_day:15
+   });
+
+  if(startError) throw startError;
+
+  const attempt = Array.isArray(startData)
+   ? startData[0]
+   : startData;
+
+  if(!attempt){
+   throw new Error("اطلاعات شرکت‌کننده دریافت نشد.");
+  }
+
+  attemptId = attempt.attempt_id || attempt.id;
+  accessToken = attempt.access_token;
+
+  if(!attemptId || !accessToken){
+   throw new Error("اطلاعات امنیتی تلاش ناقص است.");
+  }
+
+  /* شروع یا بازیابی بازی */
+
+  const {data:gameData,error:gameError} =
+   await db.rpc("elora_rps_start",{
+    p_attempt_id:attemptId,
+    p_access_token:accessToken
+   });
+
+  if(gameError) throw gameError;
+
+  const game = Array.isArray(gameData)
+   ? gameData[0]
+   : gameData;
+
+  if(!game){
+   throw new Error("اطلاعات بازی دریافت نشد.");
+  }
+
+  gameId = game.game_id || game.id || null;
+
+  playerScore = Number(game.participant_score || 0);
+  computerScore = Number(game.computer_score || 0);
+  gameStatus = game.status || "playing";
+
+  updateScore();
+
+  $("memberLabel").textContent = id;
+
+  $("loginPanel").classList.add("hidden");
+  $("gamePanel").classList.remove("hidden");
+
+  if(gameStatus !== "playing"){
+   finishGame(gameStatus,Number(game.points || 0));
+   return;
+  }
+
+  showRoundResult(
+   "☾",
+   "بازی آماده است. یکی از گزینه‌ها را انتخاب کن."
+  );
+
+  say("بازی شروع شد!");
+
+ }catch(error){
+
+  console.error(error);
+
+  $("loginMessage").textContent =
+   error.message || "شروع بازی ناموفق بود.";
+
+ }finally{
+  $("startBtn").disabled = false;
+ }
+}
+
+/* ------------------------------
+   اجرای یک دور بازی
+------------------------------ */
+
+async function playRound(choice){
+
+ if(busy || gameStatus !== "playing") return;
+
+ if(!["rock","paper","scissors"].includes(choice)){
+  return;
+ }
+
+ busy = true;
+ setChoiceButtonsDisabled(true);
+
+ say("در حال انجام دور بازی...");
+
+ showRoundResult(
+  "✦",
+  "کامپیوتر در حال انتخاب است..."
+ );
+
+ try{
+
+  const {data,error} = await db.rpc(
+   "elora_rps_play",
+   {
+    p_attempt_id:attemptId,
+    p_access_token:accessToken,
+    p_choice:choice
+   }
+  );
+
+  if(error) throw error;
+
+  const result = Array.isArray(data)
+   ? data[0]
+   : data;
+
+  if(!result){
+   throw new Error("پاسخ سرور معتبر نیست.");
+  }
+
+  /*
+    انتخاب کامپیوتر و نتیجه دور
+    از پاسخ سرور دریافت می‌شود.
+  */
+
+  const computerChoice = result.computer_choice;
+  const winner = result.winner;
+
+  if(!choiceNames[computerChoice]){
+   throw new Error("انتخاب کامپیوتر معتبر نیست.");
+  }
+
+  playerScore = Number(result.participant_score);
+  computerScore = Number(result.computer_score);
+  gameStatus = result.status || "playing";
+
+  updateScore();
+
+  const resultEmoji =
+   winner === "participant" ? "🏆" :
+   winner === "computer" ? "🤖" : "🤝";
+
+  const resultText =
+   "انتخاب تو: "+choiceEmojis[choice]+" "+choiceNames[choice]+
+   " | انتخاب کامپیوتر: "+choiceEmojis[computerChoice]+" "+
+   choiceNames[computerChoice]+
+   " | "+getWinnerText(winner);
+
+  showRoundResult(resultEmoji,resultText);
+
+  if(
+   gameStatus === "participant_won" ||
+   gameStatus === "computer_won"
+  ){
+   finishGame(gameStatus,Number(result.points || 0));
+   return;
+  }
+
+  say(
+   winner === "participant"
+    ? "آفرین! این دور را بردی."
+    : winner === "computer"
+      ? "این دور را کامپیوتر برد."
+      : "این دور مساوی شد؛ امتیازی ثبت نشد."
+  );
+
+ }catch(error){
+
+  console.error(error);
+
+  const errorText = String(error.message || error);
+
+  if(
+   errorText.includes("فعال نیست") ||
+   errorText.includes("پایان یافته") ||
+   errorText.includes("بسته شده")
+  ){
+
+   gameStatus = "closed";
+
+   setChoiceButtonsDisabled(true);
+
+   say("مسابقه توسط مدیر به پایان رسیده است.");
+
+   showRoundResult(
+    "☾",
+    "مسابقه به پایان رسیده است و امکان ثبت دور جدید وجود ندارد."
+   );
+
+  }else{
+
+   say("ثبت این دور ناموفق بود. دوباره اتصال را بررسی کن.");
+
+   showRoundResult(
+    "!",
+    "این دور در سرور ثبت نشد. در صورت اطمینان از ثبت نشدن آن، دوباره تلاش کن."
+   );
+
+  }
+
+ }finally{
+
+  busy = false;
+
+  if(gameStatus === "playing"){
+   setChoiceButtonsDisabled(false);
+  }
+
+ }
+
+}
+
+/* ------------------------------
+   پایان بازی
+------------------------------ */
+
+function finishGame(status,points){
+
+ gameStatus = status;
+
+ setChoiceButtonsDisabled(true);
+
+ $("gamePanel").classList.add("hidden");
+ $("resultPanel").classList.remove("hidden");
+ $("leaderboardPanel").classList.remove("hidden");
+
+ const won = status === "participant_won";
+
+ if(won){
+
+  $("resultIcon").textContent = "🏆";
+  $("resultTitle").textContent = "تبریک! برنده شدی";
+  $("resultText").textContent =
+   "تو با رسیدن به ۱۰ امتیاز، برنده این بازی شدی.";
+
+  $("resultPoints").textContent =
+   "۳ امتیاز ELORA برای تو ثبت شد.";
+
+ }else if(status === "computer_won"){
+
+  $("resultIcon").textContent = "☾";
+  $("resultTitle").textContent = "بازی به پایان رسید";
+  $("resultText").textContent =
+   "کامپیوتر زودتر به ۱۰ امتیاز رسید. این بار برنده نشدی.";
+
+  $("resultPoints").textContent =
+   "امتیاز ELORA این بازی: ۰";
+
+ }else{
+
+  $("resultIcon").textContent = "☾";
+  $("resultTitle").textContent = "مسابقه بسته شد";
+  $("resultText").textContent =
+   "مدیر مسابقه را به پایان رسانده است.";
+
+  $("resultPoints").textContent =
+   "امتیاز نهایی ثبت‌شده: "+points;
+ }
+
+ loadLeaderboard();
+}
+
+/* ------------------------------
+   رتبه‌بندی کلی
+------------------------------ */
+
+async function loadLeaderboard(){
+
+ const box = $("leaderboard");
+
+ box.textContent = "در حال دریافت رتبه‌بندی...";
+
+ const {data,error} = await db.rpc(
+  "elora_get_overall_leaderboard",
+  {
+   p_up_to_day:15
+  }
+ );
+
+ if(error){
+  console.error(error);
+  box.textContent = "دریافت رتبه‌بندی ممکن نشد.";
+  return;
+ }
+
+ if(!data || data.length === 0){
+  box.textContent = "هنوز شرکت‌کننده‌ای ثبت نشده است.";
+  return;
+ }
+
+ const table = document.createElement("table");
+
+ const header = document.createElement("tr");
+
+ ["رتبه","شرکت‌کننده","امتیاز کل"].forEach(title=>{
+  const th = document.createElement("th");
+  th.textContent = title;
+  header.appendChild(th);
+ });
+
+ table.appendChild(header);
+
+ data.forEach((item,index)=>{
+
+  const row = document.createElement("tr");
+
+  const values = [
+   index+1,
+   item.display_id || item.canonical_id || "شرکت‌کننده",
+   item.total_points ?? item.total_score ?? 0
+  ];
+
+  values.forEach(value=>{
+   const td = document.createElement("td");
+   td.textContent = String(value);
+   row.appendChild(td);
+  });
+
+  table.appendChild(row);
+ });
+
+ box.replaceChildren(table);
+}
+
+/* ------------------------------
+   اتصال دکمه‌ها
+------------------------------ */
+
+$("startBtn").addEventListener("click",startGame);
+
+document.querySelectorAll(".choice-button").forEach(button=>{
+
+ button.addEventListener("click",()=>{
+  const choice = button.dataset.choice;
+  playRound(choice);
+ });
+
+});
+
+$("participantId").addEventListener("keydown",event=>{
+ if(event.key === "Enter"){
+  startGame();
+ }
+});
+
+$("reloadButton").addEventListener("click",()=>{
+ location.href = "index.html";
+});
+
+/* ------------------------------
+   آماده‌سازی اولیه
+------------------------------ */
+
+setChoiceButtonsDisabled(false);
+
+})();
+</script>
+
+</body>
+</html>
