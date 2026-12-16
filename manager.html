@@ -84,21 +84,21 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 <label>شب مسابقه</label>
 
 <select id="day">
-  <option value="1">شب ۱</option>
-  <option value="2">شب ۲</option>
-  <option value="3">شب ۳</option>
-  <option value="4">شب ۴</option>
-  <option value="5">شب ۵</option>
-  <option value="6">شب ۶</option>
-  <option value="7">شب ۷</option>
+  <option value="1">شب ۱ - تشخیص خواننده</option>
+  <option value="2">شب ۲ - سؤالات ۴ گزینه‌ای</option>
+  <option value="3">شب ۳ - جابه‌جایی حروف</option>
+  <option value="4">شب ۴ - پازل تصویری</option>
+  <option value="5">شب ۵ - کلمات برعکس</option>
+  <option value="6">شب ۶ - تشخیص تصویر تار</option>
+  <option value="7">شب ۷ - ادامه آهنگ</option>
   <option value="8">شب ۸ - حدس نام فیلم</option>
   <option value="9">شب ۹ - مار و پله</option>
   <option value="10">شب ۱۰ - گل یا پوچ</option>
   <option value="11">شب ۱۱ - پیدا کردن توپ زیر سطل قرمز</option>
-  <option value="12">شب ۱۲ - حافظه تصویری الورا</option>
+  <option value="12">شب ۱۲ - حافظه تصویری</option>
   <option value="13">شب ۱۳ - جورچین شکلک</option>
-  <option value="14">شب ۱۴ - ایرهاکی ELORA</option>
-  <option value="15">شب ۱۵ - سنگ، کاغذ، قیچی ELORA</option>
+  <option value="14">شب ۱۴ - مسابقه ایرهاکی</option>
+  <option value="15">شب ۱۵ - سنگ، کاغذ، قیچی</option>
 </select>
 
 <div class="grid">
@@ -251,6 +251,25 @@ let previewUrl = null;
 let editingStep = null;
 let editingDay = null;
 let editingType = null;
+
+/* عنوان ثابت تمام شب‌های ELORA */
+const challengeTitles = {
+  1: "تشخیص خواننده",
+  2: "سؤالات ۴ گزینه‌ای",
+  3: "جابه‌جایی حروف",
+  4: "پازل تصویری",
+  5: "کلمات برعکس",
+  6: "تشخیص تصویر تار",
+  7: "ادامه آهنگ",
+  8: "حدس نام فیلم",
+  9: "مار و پله",
+  10: "گل یا پوچ",
+  11: "پیدا کردن توپ زیر سطل قرمز",
+  12: "حافظه تصویری",
+  13: "جورچین شکلک",
+  14: "مسابقه ایرهاکی",
+  15: "سنگ، کاغذ، قیچی"
+};
 
 const typeNames = {
   multiple_choice:"سؤال چهارگزینه‌ای",
@@ -575,7 +594,8 @@ async function loadNights(){
     const card = document.createElement("article");
     card.className = "card";
 
-    addText(card,"h3","شب "+dayNo+" - "+night.title);
+    const title = challengeTitles[dayNo] || night.title || "چالش ELORA";
+    addText(card,"h3","شب "+dayNo+" - "+title);
     addText(card,"p","وضعیت: "+night.status);
 
     let duration = null;
@@ -720,7 +740,6 @@ async function loadNights(){
         rpcDuration = enteredDuration;
       }
       else{
-        // برای بازی‌های مستقل، مقدار ۳۰ فقط پارامتر اجباری RPC است.
         rpcDuration = 30;
       }
 
