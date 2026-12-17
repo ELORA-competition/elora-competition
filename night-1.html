@@ -729,6 +729,7 @@ async function showLeaderboard() {
 
         attemptId = result.attempt_id;
         accessToken = result.access_token;
+        console.log("Attempt result:", result);
 
         if (!attemptId || !accessToken) {
           throw new Error(
@@ -736,7 +737,11 @@ async function showLeaderboard() {
           );
         }
 
-        currentStep = Number(result.current_step);
+        currentStep = Number(result.current_step ?? 1);
+
+if (!Number.isInteger(currentStep) || currentStep < 1) {
+  throw new Error("شماره سؤال از سرور معتبر دریافت نشد.");
+}
 
         entry.style.display = "none";
         challenge.style.display = "block";
