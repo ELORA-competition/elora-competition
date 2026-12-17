@@ -688,30 +688,36 @@ async function rollDice(){
     await wait(500);
     await runComputerTurn();
 
+  
   }catch(error){
-    $("moveMessage").textContent="در حال بررسی وضعیت ذخیره‌شده بازی...";
+    console.error("Snake game roll error:", error);
+    $("moveMessage").textContent =
+      "خطای ثبت حرکت: " + (error.message || "خطای نامشخص");
 
     try{
       await syncGameState();
 
-      if(gameState.status!=="playing"){
+      if(gameState.status !== "playing"){
         showFinish(gameState);
-      }else if(currentTurn==="computer"){
-        $("turnTitle").textContent="نوبت کامپیوتر";
-        $("moveMessage").textContent="نوبت کامپیوتر باقی مانده؛ برای ادامه دکمه را بزن.";
+      }else if(currentTurn === "computer"){
+        $("turnTitle").textContent = "نوبت کامپیوتر";
+        $("moveMessage").textContent =
+          "نوبت کامپیوتر باقی مانده؛ برای ادامه دکمه را بزن.";
       }else{
-        $("turnTitle").textContent="نوبت توست";
-        $("moveMessage").textContent="وضعیت بازی به‌روزرسانی شد. می‌توانی ادامه بدهی.";
+        $("turnTitle").textContent = "نوبت توست";
+        $("moveMessage").textContent =
+          "حرکت ثبت نشد. خطای نمایش‌داده‌شده را بررسی کن.";
       }
-
     }catch(syncError){
-      $("moveMessage").textContent="ارتباط با سرور برقرار نشد. کمی بعد دوباره تلاش کن.";
+      console.error("Snake game sync error:", syncError);
+      $("moveMessage").textContent =
+        "خطای همگام‌سازی: " + (syncError.message || "خطای نامشخص");
     }
-
   }finally{
-    busy=false;
+    busy = false;
     updateRollButton();
   }
+
 }
 
 function renderRanking(target,rows){
