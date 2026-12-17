@@ -689,34 +689,24 @@ async function rollDice(){
     await runComputerTurn();
 
   
+  
   }catch(error){
     console.error("Snake game roll error:", error);
+
+    busy = false;
+    $("rollButton").disabled = false;
+
     $("moveMessage").textContent =
-      "خطای ثبت حرکت: " + (error.message || "خطای نامشخص");
+      "خطای واقعی بازی: " + (error.message || String(error));
 
-    try{
-      await syncGameState();
+    $("moveMessage").style.color = "#ff9999";
 
-      if(gameState.status !== "playing"){
-        showFinish(gameState);
-      }else if(currentTurn === "computer"){
-        $("turnTitle").textContent = "نوبت کامپیوتر";
-        $("moveMessage").textContent =
-          "نوبت کامپیوتر باقی مانده؛ برای ادامه دکمه را بزن.";
-      }else{
-        $("turnTitle").textContent = "نوبت توست";
-        $("moveMessage").textContent =
-          "حرکت ثبت نشد. خطای نمایش‌داده‌شده را بررسی کن.";
-      }
-    }catch(syncError){
-      console.error("Snake game sync error:", syncError);
-      $("moveMessage").textContent =
-        "خطای همگام‌سازی: " + (syncError.message || "خطای نامشخص");
-    }
+    return;
   }finally{
     busy = false;
     updateRollButton();
   }
+
 
 }
 
