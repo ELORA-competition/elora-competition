@@ -31,6 +31,45 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 .cancel-button{background:#777;color:white}
 .danger-button{background:#a94444;color:white}
 .night-game-note{color:#e9d8a6;line-height:1.9}
+
+/* رتبه‌بندی مدیر */
+#adminLeaderboard table{
+  width:100%;
+  border-collapse:collapse;
+  margin-top:15px;
+  text-align:center;
+}
+
+#adminLeaderboard th,
+#adminLeaderboard td{
+  border:1px solid #655532;
+  padding:10px 6px;
+}
+
+#adminLeaderboard th{
+  background:#263657;
+  color:#e9d8a6;
+}
+
+#adminLeaderboard td{
+  background:#101a34;
+  overflow-wrap:anywhere;
+}
+
+#adminLeaderboard .rank-first{
+  color:#f5d477;
+  font-weight:bold;
+}
+
+#adminLeaderboard .rank-second{
+  color:#d5dce8;
+  font-weight:bold;
+}
+
+#adminLeaderboard .rank-third{
+  color:#d99a65;
+  font-weight:bold;
+}
 </style>
 </head>
 
@@ -62,6 +101,27 @@ textarea{min-height:90px;direction:rtl;text-align:right}
 <section id="managerPanel">
 
 <h1>پنل مدیریت ELORA</h1>
+
+<!-- رتبه‌بندی آنلاین اعضا -->
+<div class="card" id="adminLeaderboard">
+
+  <h2>🏆 رتبه‌بندی اعضای ELORA</h2>
+
+  <p class="hint">
+    امتیاز تجمعی تمام ممبرها از شب اول تا شب پانزدهم
+  </p>
+
+  <button id="refreshLeaderboard" type="button">
+    به‌روزرسانی رتبه‌بندی
+  </button>
+
+  <p id="leaderboardStatus" class="status-text">
+    در حال دریافت رتبه‌بندی...
+  </p>
+
+  <div id="leaderboardResults"></div>
+
+</div>
 
 <div id="nights"></div>
 
@@ -288,6 +348,129 @@ function addText(parent,tag,text,className){
   parent.appendChild(element);
   return element;
 }
+
+/* رتبه‌بندی آنلاین اعضای ELORA */
+
+async function loadAdminLeaderboard(){
+
+  const button = $("refreshLeaderboard");
+  const status = $("leaderboardStatus");
+  const results = $("leaderboardResults");
+
+  button.disabled = true;
+  status.textContent = "در حال دریافت امتیازهای ممبرها...";
+  results.replaceChildren();
+
+  try{
+
+    const {data,error} = await client.rpc(
+      "elora_get_overall_leaderboard",
+      {
+        p_up_to_day:15
+      }
+    );
+
+    if(error){
+      throw error;
+    }
+
+    if(!Array.isArray(data) || data.length === 0){
+      status.textContent =
+        "هنوز اطلاعاتی برای نمایش رتبه‌بندی وجود ندارد.";
+      return;
+    }
+
+    const table = document.createElement("table");
+
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+
+    [
+      "رتبه",
+      "شناسه ممبر",
+      "مجموع امتیاز"
+    ].forEach(label=>{
+      addText(headerRow,"th",label);
+    });
+
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+
+    data.forEach((member,index)=>{
+
+      const row = document.createElement("tr");
+
+      const rank = Number(member.rank) || index+1;
+
+      const memberId =
+        member.display_id ??
+        member.canonical_id ??
+        member.participant_id ??
+        member.id ??
+        "نامشخص";
+
+      const totalPoints =
+        Number(
+          member.total_points ??
+          member.total_score ??
+          member.points ??
+          0
+        );
+
+      const rankCell = addText(
+        row,
+        "td",
+        String(rank)
+      );
+
+      if(rank === 1){
+        rankCell.className = "rank-first";
+      }else if(rank === 2){
+        rankCell.className = "rank-second";
+      }else if(rank === 3){
+        rankCell.className = "rank-third";
+      }
+
+      addText(row,"td",String(memberId));
+
+      addText(
+        row,
+        "td",
+        totalPoints.toLocaleString("fa-IR")
+      );
+
+      tbody.appendChild(row);
+    });
+
+    table.appendChild(tbody);
+    results.appendChild(table);
+
+    status.textContent =
+      "تعداد ممبرهای نمایش‌داده‌شده: "+
+      data.length.toLocaleString("fa-IR")+
+      " نفر | آخرین دریافت: "+
+      new Date().toLocaleTimeString("fa-IR");
+
+  }catch(error){
+
+    console.error("Leaderboard error:",error);
+
+    status.textContent =
+      "خطا در دریافت رتبه‌بندی: "+error.message;
+
+  }finally{
+
+    button.disabled = false;
+
+  }
+}
+
+$("refreshLeaderboard").addEventListener(
+  "click",
+  loadAdminLeaderboard
+);
 
 function isGameOnlyDay(day){
   return [9,10,11,12,13,14,15].includes(Number(day));
@@ -558,6 +741,10 @@ async function showManager(){
   $("managerPanel").style.display = "block";
 
   await loadNights();
+
+  /* دریافت خودکار رتبه‌بندی پس از ورود مدیر */
+  await loadAdminLeaderboard();
+
   updateEditorVisibility();
   await loadNextStep(Number($("day").value));
   await loadSavedQuestions();
