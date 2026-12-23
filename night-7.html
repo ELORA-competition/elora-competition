@@ -319,6 +319,14 @@ async function loadQuestion(){
     await beginAnswerPhase();
     return;
   }
+  const audioAlreadyStarted =
+  currentQuestion.audio_started_at &&
+  Number(currentQuestion.audio_started_step) === currentStep;
+
+if(audioAlreadyStarted){
+  await playSong();
+  return;
+}
 
   const countdown = [3,2,1];
 
