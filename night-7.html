@@ -267,7 +267,7 @@ async function startAttempt(){
 }
 
 async function loadQuestion(){
-  if(!active || busy) return;
+  if(!active) return;
 
   cleanup();
   active = true;
