@@ -847,7 +847,7 @@ async function loadNights(){
         ? "شروع مسابقه سنگ، کاغذ، قیچی"
         : gameOnly ? "شروع بازی" : "شروع مسابقه";
 
-    start.disabled = !!night.started_at;
+    start.disabled = night.status === "live" || night.status === "closed";
 
     const end = document.createElement("button");
     end.textContent = isAirHockey
