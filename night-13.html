@@ -100,6 +100,17 @@ button{cursor:pointer}
   cursor:not-allowed;
 }
 
+.secondary-button{
+  width:100%;
+  border:1px solid rgba(217,184,102,.6);
+  border-radius:10px;
+  padding:12px;
+  background:#111e3b;
+  color:#f3dfaa;
+  font-weight:bold;
+  margin-top:9px;
+}
+
 .status{
   text-align:center;
   color:#f0d58f;
@@ -403,6 +414,22 @@ button{cursor:pointer}
     یک استوانه را انتخاب کن.
   </p>
 
+  <button
+    id="retryMoveButton"
+    class="primary-button hidden"
+    type="button"
+  >
+    تلاش دوباره برای ثبت همان حرکت
+  </button>
+
+  <button
+    id="cancelPendingMoveButton"
+    class="secondary-button hidden"
+    type="button"
+  >
+    لغو حرکت در انتظار
+  </button>
+
 </section>
 
 <section id="resultPanel" class="panel hidden">
@@ -495,10 +522,6 @@ const supabase = window.supabase.createClient(
 
 const $ = id => document.getElementById(id);
 
-/*
-  این ایموجی‌ها فقط نمایش نوع‌های عددی ۱ تا ۷ هستند.
-  چیدمان و ترتیب واقعی از سرور دریافت می‌شود.
-*/
 const EMOJIS = {
   1:"😀",
   2:"😎",
@@ -511,7 +534,6 @@ const EMOJIS = {
 
 const TOTAL_TUBES = 10;
 const TUBE_CAPACITY = 4;
-const TOTAL_EMOJIS = 28;
 const FULL_TUBES = 7;
 
 let attemptId = null;
@@ -532,7 +554,14 @@ let timeoutStarted = false;
 
 let timerInterval = null;
 let requestInProgress = false;
-  let pendingMoveRequestId = null;
+
+/*
+  حرکت در انتظار در حافظه مرورگر نگهداری می‌شود.
+  اگر پاسخ سرور گم شود، همان request_id و همان مبدا/مقصد
+  دوباره ارسال می‌شوند.
+*/
+let pendingMove = null;
+let pendingStorageKey = null;
 
 function unwrap(data){
   return Array.isArray(data) ? (data[0] || {}) : (data || {});
@@ -580,15 +609,103 @@ function stopTimer(){
   }
 }
 
+function createRequestId(){
+  if(
+    window.crypto &&
+    typeof window.crypto.randomUUID === "function"
+  ){
+    return window.crypto.randomUUID();
+  }
+
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+    const r=Math.random()*16|0;
+    const v=c==="x"?r:(r&0x3|0x8);
+    return v.toString(16);
+  });
+}
+
+function setupPendingStorage(){
+  pendingStorageKey = "elora_sort_pending_" + attemptId;
+
+  try{
+    const saved = localStorage.getItem(pendingStorageKey);
+
+    if(!saved){
+      pendingMove = null;
+      return;
+    }
+
+    const parsed = JSON.parse(saved);
+
+    if(
+      parsed &&
+      typeof parsed.id === "string" &&
+      Number.isInteger(parsed.fromTube) &&
+      Number.isInteger(parsed.toTube) &&
+      parsed.fromTube >= 1 &&
+      parsed.fromTube <= TOTAL_TUBES &&
+      parsed.toTube >= 1 &&
+      parsed.toTube <= TOTAL_TUBES
+    ){
+      pendingMove = parsed;
+    }else{
+      pendingMove = null;
+      localStorage.removeItem(pendingStorageKey);
+    }
+
+  }catch(error){
+    console.warn("Pending move storage read error:",error);
+    pendingMove = null;
+  }
+}
+
+function savePendingMove(){
+  if(!pendingStorageKey || !pendingMove) return;
+
+  try{
+    localStorage.setItem(
+      pendingStorageKey,
+      JSON.stringify(pendingMove)
+    );
+  }catch(error){
+    console.warn("Pending move storage save error:",error);
+  }
+}
+
+function clearPendingMove(){
+  pendingMove = null;
+
+  if(pendingStorageKey){
+    try{
+      localStorage.removeItem(pendingStorageKey);
+    }catch(error){
+      console.warn("Pending move storage clear error:",error);
+    }
+  }
+
+  $("retryMoveButton").classList.add("hidden");
+  $("cancelPendingMoveButton").classList.add("hidden");
+}
+
+function updatePendingControls(){
+  const hasPending = Boolean(pendingMove);
+
+  $("retryMoveButton").classList.toggle(
+    "hidden",
+    !hasPending || gameFinished
+  );
+
+  $("cancelPendingMoveButton").classList.toggle(
+    "hidden",
+    !hasPending || gameFinished
+  );
+}
+
 function getTubeValues(tubeNumber){
   const start = (tubeNumber - 1) * TUBE_CAPACITY;
   return board.slice(start,start + TUBE_CAPACITY).map(Number);
 }
 
-/*
-  آرایه سرور برای هر استوانه از پایین به بالا ذخیره شده است.
-  بنابراین آخرین خانه غیرصفر، شکلک بالایی است.
-*/
 function getTopSlot(tubeNumber){
   const values = getTubeValues(tubeNumber);
 
@@ -679,16 +796,14 @@ function renderBoard(){
       button.classList.add("selected");
     }
 
-    button.disabled = busy || gameFinished;
+    button.disabled =
+      busy ||
+      gameFinished ||
+      Boolean(pendingMove);
 
     const values = getTubeValues(tube);
     const top = getTopSlot(tube);
 
-    /*
-      ترتیب DOM از پایین به بالا است.
-      flex-direction:column-reverse باعث می‌شود
-      خانه اول در پایین استوانه دیده شود.
-    */
     for(let slot=0;slot<TUBE_CAPACITY;slot++){
 
       const cell = document.createElement("div");
@@ -718,6 +833,7 @@ function renderBoard(){
 
   $("tubeBoard").replaceChildren(fragment);
   updateStats();
+  updatePendingControls();
 }
 
 function startTimer(deadline){
@@ -775,6 +891,8 @@ async function startAttempt(id){
     throw new Error("اطلاعات تلاش از سرور کامل دریافت نشد.");
   }
 
+  setupPendingStorage();
+
   return attempt;
 }
 
@@ -797,12 +915,14 @@ async function startSortGame(){
   const status = getField(game,["status"]);
 
   if(status==="completed"){
+    clearPendingMove();
     points = Number(getField(game,["points"]) ?? 2);
     showResult(true,"این بازی قبلاً با موفقیت تکمیل شده است.",points);
     return;
   }
 
   if(["failed","expired"].includes(status)){
+    clearPendingMove();
     points = 0;
     showResult(false,"این تلاش قبلاً به پایان رسیده است.",0);
     return;
@@ -834,11 +954,13 @@ async function loadGameState(){
   points = Number(getField(state,["points"]) ?? 0);
 
   if(status==="completed"){
+    clearPendingMove();
     showResult(true,"تمام استوانه‌ها با موفقیت مرتب شدند.",points);
     return;
   }
 
   if(["expired","failed"].includes(status)){
+    clearPendingMove();
     showResult(false,"زمان مجاز بازی به پایان رسید.",0);
     return;
   }
@@ -865,12 +987,25 @@ async function loadGameState(){
   renderBoard();
   startTimer(deadline);
 
-  setGameStatus("بازی آماده است. یک استوانه را انتخاب کن.");
+  if(pendingMove){
+    setGameStatus(
+      "یک حرکت قبلی هنوز در انتظار تأیید است. برای جلوگیری از ثبت حرکت تکراری، همان درخواست را دوباره ارسال کن."
+    );
+  }else{
+    setGameStatus("بازی آماده است. یک استوانه را انتخاب کن.");
+  }
+
+  updatePendingControls();
 }
 
 async function chooseTube(tube){
 
-  if(gameFinished || busy || requestInProgress) return;
+  if(
+    gameFinished ||
+    busy ||
+    requestInProgress ||
+    pendingMove
+  ) return;
 
   if(
     deadlinePerformance===null ||
@@ -886,9 +1021,6 @@ async function chooseTube(tube){
 
   const top = getTopSlot(tube);
 
-  /*
-    انتخاب اول: باید استوانه خالی نباشد.
-  */
   if(selectedTube===null){
 
     if(!top){
@@ -906,9 +1038,6 @@ async function chooseTube(tube){
     return;
   }
 
-  /*
-    انتخاب دوباره همان استوانه، لغو انتخاب است.
-  */
   if(selectedTube===tube){
 
     selectedTube = null;
@@ -925,11 +1054,26 @@ async function moveEmoji(fromTube,toTube){
 
   if(gameFinished || busy || requestInProgress) return;
 
+  /*
+    اگر درخواست قبلی وجود دارد، هرگز شناسه جدید نساز.
+    همان مبدا، مقصد و request_id قبلی باید دوباره ارسال شود.
+  */
+  if(pendingMove){
+    fromTube = pendingMove.fromTube;
+    toTube = pendingMove.toTube;
+  }else{
+    pendingMove = {
+      id:createRequestId(),
+      fromTube:fromTube,
+      toTube:toTube
+    };
+
+    savePendingMove();
+  }
+
   busy = true;
   requestInProgress = true;
 
-  const previousSelection = selectedTube;
-  pendingMoveRequestId = crypto.randomUUID();
   selectedTube = null;
   renderBoard();
 
@@ -943,8 +1087,8 @@ async function moveEmoji(fromTube,toTube){
         p_attempt_id:attemptId,
         p_access_token:accessToken,
         p_from_tube:fromTube,
-        p_to_tube:toTube
-        p_request_id: pendingMoveRequestId
+        p_to_tube:toTube,
+        p_request_id:pendingMove.id
       }
     );
 
@@ -963,11 +1107,12 @@ async function moveEmoji(fromTube,toTube){
       );
 
       moveCount = Number(
-        getField(result,["move_count"]) ?? moveCount+1
+        getField(result,["move_count"]) ?? moveCount
       );
 
       points = Number(getField(result,["points"]) ?? 2);
 
+      clearPendingMove();
       renderBoard();
 
       showResult(
@@ -981,6 +1126,7 @@ async function moveEmoji(fromTube,toTube){
 
     if(status==="expired" || status==="failed"){
 
+      clearPendingMove();
       points = 0;
 
       showResult(
@@ -1001,10 +1147,15 @@ async function moveEmoji(fromTube,toTube){
     );
 
     moveCount = Number(
-      getField(result,["move_count"]) ?? moveCount+1
+      getField(result,["move_count"]) ?? moveCount
     );
 
     points = Number(getField(result,["points"]) ?? 0);
+
+    /*
+      فقط پس از دریافت پاسخ موفق، درخواست در انتظار پاک می‌شود.
+    */
+    clearPendingMove();
 
     renderBoard();
 
@@ -1015,26 +1166,29 @@ async function moveEmoji(fromTube,toTube){
     console.error("Sort move error:",error);
 
     /*
-      در صورت خطا، وضعیت واقعی را دوباره از سرور می‌خوانیم.
-      این کار مانع ناهماهنگی چیدمان مرورگر با دیتابیس می‌شود.
+      شناسه درخواست را پاک نمی‌کنیم.
+      ابتدا وضعیت سرور را می‌خوانیم؛ سپس کاربر می‌تواند
+      دقیقاً همان درخواست را با همان شناسه دوباره ارسال کند.
     */
-    selectedTube = previousSelection;
-
     try{
+
       await loadGameState();
 
       if(!gameFinished){
         setGameStatus(
-          "این حرکت انجام نشد: "+getErrorMessage(error)
+          "پاسخ حرکت دریافت نشد. برای اطمینان از ثبت نشدن دوباره، از دکمه تلاش دوباره استفاده کن. "+
+          getErrorMessage(error)
         );
       }
 
     }catch(stateError){
 
       setGameStatus(
-        "خطا در دریافت وضعیت بازی: "+
+        "ارتباط با سرور برقرار نشد. حرکت در انتظار حفظ شده است؛ دوباره تلاش کن. "+
         getErrorMessage(stateError)
       );
+
+      updatePendingControls();
     }
 
   }finally{
@@ -1047,6 +1201,75 @@ async function moveEmoji(fromTube,toTube){
     }
   }
 }
+
+/*
+  ارسال دوباره همان درخواست قبلی با همان request_id.
+*/
+$("retryMoveButton").addEventListener("click",async()=>{
+
+  if(
+    !pendingMove ||
+    gameFinished ||
+    busy ||
+    requestInProgress
+  ) return;
+
+  await moveEmoji(
+    pendingMove.fromTube,
+    pendingMove.toTube
+  );
+});
+
+/*
+  لغو فقط درخواست محلی:
+  ابتدا وضعیت واقعی سرور خوانده می‌شود.
+  این دکمه هیچ حرکت ثبت‌شده‌ای را از دیتابیس حذف یا برنمی‌گرداند.
+*/
+$("cancelPendingMoveButton").addEventListener("click",async()=>{
+
+  if(
+    !pendingMove ||
+    gameFinished ||
+    busy ||
+    requestInProgress
+  ) return;
+
+  busy = true;
+  requestInProgress = true;
+
+  setGameStatus("در حال همگام‌سازی وضعیت با سرور...");
+
+  try{
+
+    await loadGameState();
+
+    if(!gameFinished){
+      clearPendingMove();
+      selectedTube = null;
+      renderBoard();
+
+      setGameStatus(
+        "درخواست محلی کنار گذاشته شد. وضعیت صفحه از سرور دریافت شده است."
+      );
+    }
+
+  }catch(error){
+
+    setGameStatus(
+      "همگام‌سازی ناموفق بود؛ درخواست در انتظار حفظ شد. "+
+      getErrorMessage(error)
+    );
+
+  }finally{
+
+    requestInProgress = false;
+    busy = false;
+
+    if(!gameFinished){
+      renderBoard();
+    }
+  }
+});
 
 async function handleLocalTimeout(){
 
@@ -1109,6 +1332,8 @@ async function handleLocalTimeout(){
 
     if(status==="completed"){
 
+      clearPendingMove();
+
       showResult(
         true,
         "بازی با موفقیت تکمیل شده است.",
@@ -1119,6 +1344,8 @@ async function handleLocalTimeout(){
     }
 
     if(status==="expired" || status==="failed"){
+
+      clearPendingMove();
 
       showResult(
         false,
@@ -1267,6 +1494,7 @@ function showResult(success,description,finalPoints,statusText){
 
   points = Number(finalPoints || 0);
 
+  clearPendingMove();
   stopTimer();
 
   $("tubeBoard").querySelectorAll("button").forEach(button=>{
