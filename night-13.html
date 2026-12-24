@@ -350,7 +350,7 @@ button{cursor:pointer}
   <p class="subtitle">
     شکلک‌ها را مرتب کن تا هر استوانه فقط یک نوع شکلک داشته باشد.
     <br>
-    برای تکمیل تمام هفت استوانه در زمان مجاز، ۲ امتیاز می‌گیری.
+    برای تکمیل تمام هفت استوانه در زمان مجاز، ۱۰ امتیاز می‌گیری.
   </p>
 
   <label for="participantId">شناسه شرکت‌کننده</label>
@@ -446,7 +446,7 @@ button{cursor:pointer}
 
       <div class="result-stat">
         <span class="result-stat-label">امتیاز شب سیزدهم</span>
-        <span id="finalScore" class="result-stat-value">۰ از ۲</span>
+        <span id="finalScore" class="result-stat-value">۰ از ۱۰</span>
       </div>
 
       <div class="result-stat">
@@ -1512,7 +1512,7 @@ function showResult(success,description,finalPoints,statusText){
   $("resultDescription").textContent = description;
 
   $("finalScore").textContent =
-    toPersianNumber(points)+" از ۲";
+    toPersianNumber(points)+" از ۱۰";
 
   $("resultStatus").textContent =
     statusText || (
