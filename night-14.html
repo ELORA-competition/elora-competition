@@ -1083,14 +1083,13 @@ function finishGame(status){
   :"بازی به پایان رسید";
 
  $("resultText").textContent=won
-  ?"۳ امتیاز برای تو ثبت شد."
+  ?"۱۰ امتیاز برای تو ثبت شد."
   :"این بازی بدون امتیاز برای تو به پایان رسید.";
 
  $("leaderboardPanel").classList.remove("hidden");
 
  loadLeaderboard();
 }
-
 /* رتبه‌بندی کلی */
 async function loadLeaderboard(){
  const box=$("leaderboard");
