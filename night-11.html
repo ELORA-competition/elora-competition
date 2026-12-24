@@ -425,7 +425,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
       </div>
       <div class="stat">
         <span class="stat-label">حداکثر امتیاز</span>
-        <span class="stat-value">۲۰</span>
+        <span class="stat-value">۳۰</span>
       </div>
     </div>
 
@@ -479,7 +479,7 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
 
     <div class="score-card">
       <h3>امتیاز شب یازدهم</h3>
-      <div class="finish-score" id="finishScore">۰ از ۲۰</div>
+      <div class="finish-score" id="finishScore">۰ از ۳۰</div>
       <p class="score-description">
         امتیاز کسب‌شده در بازی پیدا کردن توپ
       </p>
@@ -524,10 +524,10 @@ button{font-family:inherit;font-size:16px;cursor:pointer}
       <li>سه سطل به مدت ۶ ثانیه جابه‌جا می‌شوند.</li>
       <li>ترتیب و تعداد جابه‌جایی‌ها در هر دور تصادفی است.</li>
       <li>بعد از توقف، یکی از سه سطل را انتخاب کن.</li>
-      <li>هر پاسخ درست ۲ امتیاز دارد.</li>
+      <li>هر پاسخ درست ۳ امتیاز دارد.</li>
       <li>پاسخ اشتباه امتیازی ندارد.</li>
       <li>راند بعدی به‌صورت خودکار شروع می‌شود.</li>
-      <li>حداکثر امتیاز این بازی ۲۰ است.</li>
+      <li>حداکثر امتیاز این بازی ۳۰ است.</li>
     </ul>
   </section>
 
@@ -931,7 +931,7 @@ async function chooseCup(selectedCup){
 
       showMessage(
         $("feedback"),
-        "آفرین! توپ را پیدا کردی. +۲ امتیاز",
+        "آفرین! توپ را پیدا کردی. +۳ امتیاز",
         "good"
       );
 
@@ -1013,7 +1013,7 @@ async function showFinish(){
 
   // امتیاز مستقل شب یازدهم
   $("finishScore").textContent =
-    faNumber(totalPoints)+" از ۲۰";
+    faNumber(totalPoints)+" از ۳۰";
 
   // امتیاز کلی از جدول رتبه‌بندی دریافت می‌شود
   $("finishOverallScore").textContent =
