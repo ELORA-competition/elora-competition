@@ -1050,14 +1050,13 @@ async function chooseTube(tube){
   await moveEmoji(selectedTube,tube);
 }
 
+
 async function moveEmoji(fromTube,toTube){
 
   if(gameFinished || busy || requestInProgress) return;
 
-  /*
-    اگر درخواست قبلی وجود دارد، هرگز شناسه جدید نساز.
-    همان مبدا، مقصد و request_id قبلی باید دوباره ارسال شود.
-  */
+  const isRetry = Boolean(pendingMove);
+
   if(pendingMove){
     fromTube = pendingMove.fromTube;
     toTube = pendingMove.toTube;
@@ -1073,7 +1072,6 @@ async function moveEmoji(fromTube,toTube){
 
   busy = true;
   requestInProgress = true;
-
   selectedTube = null;
   renderBoard();
 
@@ -1092,7 +1090,40 @@ async function moveEmoji(fromTube,toTube){
       }
     );
 
-    if(error) throw error;
+    /*
+      خطای برگشتی صریح از سرور، خطای عادی حرکت است؛
+      آن را با قطع ارتباط اشتباه نمی‌گیریم.
+    */
+    if(error){
+
+      const message = getErrorMessage(error);
+
+      const normalMoveErrors = [
+        "استوانه مبدأ خالی است",
+        "استوانه مقصد پر است",
+        "فقط ایموجی هم‌شکل قابل انتقال است",
+        "انتخاب استوانه معتبر نیست"
+      ];
+
+      const isNormalMoveError = normalMoveErrors.some(
+        item => message.includes(item)
+      );
+
+      if(isNormalMoveError){
+
+        clearPendingMove();
+        selectedTube = null;
+
+        setGameStatus(message);
+
+        return;
+      }
+
+      /*
+        خطاهای دیگر را برای بررسی وضعیت سرور نگه می‌داریم.
+      */
+      throw error;
+    }
 
     const result = unwrap(data);
 
@@ -1102,15 +1133,13 @@ async function moveEmoji(fromTube,toTube){
 
     if(status==="completed"){
 
-      board = validateBoard(
-        getField(result,["board"])
-      );
+      board = validateBoard(getField(result,["board"]));
 
       moveCount = Number(
         getField(result,["move_count"]) ?? moveCount
       );
 
-      points = Number(getField(result,["points"]) ?? 2);
+      points = Number(getField(result,["points"]) ?? 0);
 
       clearPendingMove();
       renderBoard();
@@ -1142,9 +1171,7 @@ async function moveEmoji(fromTube,toTube){
       throw new Error("وضعیت حرکت از سرور معتبر نیست.");
     }
 
-    board = validateBoard(
-      getField(result,["board"])
-    );
+    board = validateBoard(getField(result,["board"]));
 
     moveCount = Number(
       getField(result,["move_count"]) ?? moveCount
@@ -1152,11 +1179,7 @@ async function moveEmoji(fromTube,toTube){
 
     points = Number(getField(result,["points"]) ?? 0);
 
-    /*
-      فقط پس از دریافت پاسخ موفق، درخواست در انتظار پاک می‌شود.
-    */
     clearPendingMove();
-
     renderBoard();
 
     setGameStatus("حرکت ثبت شد. استوانه بعدی را انتخاب کن.");
@@ -1166,29 +1189,29 @@ async function moveEmoji(fromTube,toTube){
     console.error("Sort move error:",error);
 
     /*
-      شناسه درخواست را پاک نمی‌کنیم.
-      ابتدا وضعیت سرور را می‌خوانیم؛ سپس کاربر می‌تواند
-      دقیقاً همان درخواست را با همان شناسه دوباره ارسال کند.
+      فقط در خطاهای غیرعادی، وضعیت سرور را بررسی می‌کنیم.
+      شناسه درخواست تا زمان تعیین تکلیف پاک نمی‌شود.
     */
     try{
 
       await loadGameState();
 
       if(!gameFinished){
+
         setGameStatus(
-          "پاسخ حرکت دریافت نشد. برای اطمینان از ثبت نشدن دوباره، از دکمه تلاش دوباره استفاده کن. "+
-          getErrorMessage(error)
+          "پاسخ سرور هنوز مشخص نیست. برای ارسال دوباره همان حرکت از دکمه تلاش دوباره استفاده کن."
         );
+
       }
 
     }catch(stateError){
 
       setGameStatus(
-        "ارتباط با سرور برقرار نشد. حرکت در انتظار حفظ شده است؛ دوباره تلاش کن. "+
-        getErrorMessage(stateError)
+        "ارتباط با سرور برقرار نشد؛ حرکت در انتظار حفظ شده است. بعداً دوباره تلاش کن."
       );
 
       updatePendingControls();
+
     }
 
   }finally{
