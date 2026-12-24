@@ -77,7 +77,6 @@ input,button{font:inherit}
   color:white;
   margin:12px 0;
   outline:none;
-
   font-family:inherit!important;
   font-size:16px!important;
   font-weight:400!important;
@@ -341,7 +340,7 @@ button{cursor:pointer}
   <p class="subtitle">
     ۲۴ کارت را باز کن و ۱۲ جفت یکسان را پیدا کن.
     <br>
-    اگر تمام جفت‌ها را در زمان مجاز پیدا کنی، ۳ امتیاز می‌گیری.
+    اگر تمام جفت‌ها را در زمان مجاز پیدا کنی، ۱۰ امتیاز می‌گیری.
   </p>
 
   <label for="participantId">شناسه شرکت‌کننده</label>
@@ -391,7 +390,7 @@ button{cursor:pointer}
     <br>۱. در هر نوبت دو کارت انتخاب کن.
     <br>۲. اگر تصاویر مشابه باشند، کارت‌ها باز می‌مانند.
     <br>۳. اگر متفاوت باشند، دوباره پنهان می‌شوند.
-    <br>۴. برای گرفتن ۳ امتیاز باید تمام ۱۲ جفت را پیدا کنی.
+    <br>۴. برای گرفتن ۱۰ امتیاز باید تمام ۱۲ جفت را پیدا کنی.
   </div>
 
   <p id="gameStatus" class="status">منتظر انتخاب کارت هستیم.</p>
@@ -408,7 +407,7 @@ button{cursor:pointer}
     <div class="result-stats">
       <div class="result-stat">
         <span class="result-stat-label">امتیاز شب دوازدهم</span>
-        <span id="finalScore" class="result-stat-value">۰ از ۳</span>
+        <span id="finalScore" class="result-stat-value">۰ از ۱۰</span>
       </div>
 
       <div class="result-stat">
@@ -419,36 +418,36 @@ button{cursor:pointer}
 
     <p id="resultStatus" class="status"></p>
 
-<h2 style="margin-top:35px">رتبه‌بندی کلی ELORA</h2>
+    <h2 style="margin-top:35px">رتبه‌بندی کلی ELORA</h2>
 
-<div style="overflow-x:auto">
-  <table style="
-    width:100%;
-    border-collapse:collapse;
-    text-align:center;
-    margin-top:15px;
-    direction:rtl;
-  ">
-    <thead>
-      <tr style="color:#f3dfaa;background:#111e3b">
-        <th style="padding:13px;border-bottom:1px solid #78643a">رتبه</th>
-        <th style="padding:13px;border-bottom:1px solid #78643a">شناسه ممبر</th>
-        <th style="padding:13px;border-bottom:1px solid #78643a">مجموع امتیاز</th>
-      </tr>
-    </thead>
-    <tbody id="overallLeaderboard">
-      <tr>
-        <td colspan="3" style="padding:18px">
-          در حال دریافت رتبه‌بندی...
-        </td>
-      </tr>
-    </tbody>
-  </table>
-</div>
+    <div style="overflow-x:auto">
+      <table style="
+        width:100%;
+        border-collapse:collapse;
+        text-align:center;
+        margin-top:15px;
+        direction:rtl;
+      ">
+        <thead>
+          <tr style="color:#f3dfaa;background:#111e3b">
+            <th style="padding:13px;border-bottom:1px solid #78643a">رتبه</th>
+            <th style="padding:13px;border-bottom:1px solid #78643a">شناسه ممبر</th>
+            <th style="padding:13px;border-bottom:1px solid #78643a">مجموع امتیاز</th>
+          </tr>
+        </thead>
+        <tbody id="overallLeaderboard">
+          <tr>
+            <td colspan="3" style="padding:18px">
+              در حال دریافت رتبه‌بندی...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
-<p class="result-note">
-  رتبه‌بندی بر اساس مجموع امتیاز شب‌های اول تا دوازدهم است.
-</p>
+    <p class="result-note">
+      رتبه‌بندی بر اساس مجموع امتیاز شب‌های اول تا دوازدهم است.
+    </p>
   </div>
 </section>
 
@@ -802,7 +801,7 @@ function updateProgress(){
     (pairsFound/TOTAL_PAIRS*100)+"%";
 
   $("score").textContent =
-    toPersianNumber(pairsFound === TOTAL_PAIRS ? 3 : 0);
+    toPersianNumber(pairsFound === TOTAL_PAIRS ? 10 : 0);
 }
 
 /* نمایش نتیجه */
@@ -833,17 +832,12 @@ function showResult(success,description,points,statusText){
   $("resultDescription").textContent = description;
 
   $("finalScore").textContent =
-    toPersianNumber(points)+" از ۳";
+    toPersianNumber(points)+" از ۱۰";
 
   $("resultStatus").textContent =
     statusText || (success
       ? "هر ۱۲ جفت با موفقیت پیدا شدند."
       : "امتیاز این بازی صفر است.");
-
-  /*
-    لیدربورد بعد از ثبت نتیجه در سرور دریافت می‌شود.
-    امتیاز شب جاری و مجموع امتیازها جدا هستند.
-  */
 
   loadOverallScore();
 }
@@ -884,7 +878,6 @@ async function handleLocalTimeout(){
     const status = getField(result,["status"]);
     const points = Number(getField(result,["points"]) ?? 0);
 
-    // اگر سرور هنوز زمان باقی‌مانده داشته باشد
     if(status === "playing"){
 
       const remaining = Number(
@@ -910,7 +903,6 @@ async function handleLocalTimeout(){
       return;
     }
 
-    // بازی با موفقیت تکمیل شده است
     if(status === "completed"){
 
       showResult(
@@ -922,7 +914,6 @@ async function handleLocalTimeout(){
       return;
     }
 
-    // زمان بازی تمام شده است
     if(status === "expired" || status === "failed"){
 
       showResult(
@@ -1003,10 +994,15 @@ async function startMemoryGame(){
 
   if(status === "completed"){
 
+    // اگر سرور امتیاز بازی قبلی را برگرداند، همان امتیاز حفظ می‌شود.
+    const previousPoints = Number(
+      getField(game,["points"]) ?? 3
+    );
+
     showResult(
       true,
       "این بازی قبلاً با موفقیت تکمیل شده است.",
-      3
+      previousPoints
     );
 
     return;
@@ -1158,8 +1154,6 @@ async function chooseCard(index){
 
     const isMatch = getField(result,["match"]);
 
-    /* انتخاب اول */
-
     if(status === "first_card"){
 
       const emoji = singleEmoji;
@@ -1189,8 +1183,6 @@ async function chooseCard(index){
 
       return;
     }
-
-    /* پاسخ انتخاب دوم */
 
     if(
       status !== "matched" &&
@@ -1245,8 +1237,6 @@ async function chooseCard(index){
 
     firstSelected = null;
 
-    /* جفت درست */
-
     if(status === "matched" || status === "completed"){
 
       if(isMatch !== true){
@@ -1273,7 +1263,7 @@ async function chooseCard(index){
           getField(result,["points"]) ?? 0
         );
 
-        if(points !== 3 || matchedCards.size !== TOTAL_CARDS){
+        if(points !== 10 || matchedCards.size !== TOTAL_CARDS){
 
           throw new Error(
             "تکمیل بازی از طرف سرور تأیید کامل نشده است."
@@ -1283,7 +1273,7 @@ async function chooseCard(index){
         showResult(
           true,
           "تمام ۱۲ جفت را پیدا کردی. نتیجه با موفقیت در سرور ثبت شد.",
-          3
+          10
         );
 
         return;
@@ -1302,8 +1292,6 @@ async function chooseCard(index){
 
       return;
     }
-
-    /* جفت اشتباه */
 
     if(status === "mismatch" && isMatch === false){
 
